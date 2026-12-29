@@ -1,0 +1,403 @@
+{
+ "project": {
+  "name": "Example Glassworks (made up)",
+  "site_type": "manufacturing",
+  "example": true
+ },
+ "design": {
+  "water_demand_m3_day": 90,
+  "operating_days": 310,
+  "target_power_factor": 0.98,
+  "floor_area_m2": 5200
+ },
+ "floors": [
+  {
+   "id": "G",
+   "name": "Ground",
+   "height_m": 5
+  }
+ ],
+ "zones": [
+  {
+   "id": "PH",
+   "floor": "G",
+   "name": "Pump house"
+  },
+  {
+   "id": "UT",
+   "floor": "G",
+   "name": "Utility block"
+  }
+ ],
+ "assets": [
+  {
+   "tag": "TK-01",
+   "name": "Clean water sump",
+   "system": "water",
+   "type": "tank",
+   "zone": "PH",
+   "rating": "100 m³",
+   "engineering": {
+    "inside_length_m": 6,
+    "inside_width_m": 5,
+    "water_depth_m": 2.8,
+    "low_level_m": 0.3,
+    "level_drop_m": 0.04,
+    "level_drop_hours": 6
+   },
+   "value_sources": {
+    "engineering.inside_length_m": {
+     "file": "sump-drawing.dxf",
+     "place": "model space",
+     "method": "cad",
+     "confidence": "high"
+    },
+    "engineering.water_depth_m": {
+     "file": "notes.jpg",
+     "place": "page 1",
+     "method": "handwritten",
+     "confidence": "medium",
+     "checked": false
+    }
+   }
+  },
+  {
+   "tag": "TK-02",
+   "name": "Overhead tank",
+   "system": "water",
+   "type": "tank",
+   "zone": "PH",
+   "rating": "20,000 L"
+  },
+  {
+   "tag": "TK-03",
+   "name": "Fire water tank",
+   "system": "water",
+   "type": "tank",
+   "zone": "PH",
+   "rating": "150 m³"
+  },
+  {
+   "tag": "P-01",
+   "name": "Transfer pump 1",
+   "system": "water",
+   "type": "pump",
+   "zone": "PH",
+   "rating": "11 kW",
+   "pipe_dn_mm": 100,
+   "breaker_a": 32,
+   "phases": 3,
+   "engineering": {
+    "flow_m3h": 42,
+    "head_m": 48,
+    "input_kw": 10.4,
+    "hours_per_day": 9,
+    "needed_hours_per_day": 7,
+    "required_head_m": 40,
+    "pump_efficiency_percent": 74,
+    "motor_efficiency_percent": 90
+   }
+  },
+  {
+   "tag": "P-02",
+   "name": "Transfer pump 2",
+   "system": "water",
+   "type": "pump",
+   "zone": "PH",
+   "rating": "11 kW"
+  },
+  {
+   "tag": "P-03",
+   "name": "Booster pump",
+   "system": "water",
+   "type": "pump",
+   "zone": "PH",
+   "rating": "2.2 kW",
+   "engineering": {
+    "rated_flow_m3h": 30,
+    "rated_head_m": 60
+   }
+  },
+  {
+   "tag": "FP-01",
+   "name": "Fire pump",
+   "system": "water",
+   "type": "pump",
+   "zone": "PH",
+   "rating": "55 kW"
+  },
+  {
+   "tag": "L-01",
+   "name": "Pump house to sump line",
+   "system": "water",
+   "type": "pipe",
+   "zone": "PH",
+   "pipe_dn_mm": 80,
+   "engineering": {
+    "flow_m3h": 42,
+    "pipe_length_m": 120,
+    "roughness_c": 130
+   }
+  },
+  {
+   "tag": "TR-01",
+   "name": "Transformer 1",
+   "system": "electrical",
+   "type": "transformer",
+   "zone": "UT",
+   "rating": "500 kVA",
+   "phases": 3,
+   "engineering": {
+    "volts": 415,
+    "amps": 480,
+    "power_factor": 0.88
+   }
+  },
+  {
+   "tag": "CH-01",
+   "name": "Process chiller",
+   "system": "hvac",
+   "type": "chiller",
+   "zone": "UT",
+   "rating": "60 TR",
+   "engineering": {
+    "flow_m3h": 32,
+    "supply_c": 8,
+    "return_c": 12.2,
+    "input_kw": 46,
+    "rated_cop": 4.4,
+    "hours_per_day": 16
+   }
+  },
+  {
+   "tag": "CH-02",
+   "name": "Glycol chiller",
+   "system": "hvac",
+   "type": "chiller",
+   "zone": "UT",
+   "medium": "glycol mix",
+   "engineering": {
+    "flow_m3h": 10,
+    "supply_c": -4,
+    "return_c": 1,
+    "input_kw": 20
+   }
+  }
+ ],
+ "devices": [
+  {
+   "tag": "EM-01",
+   "description": "Energy meter",
+   "asset": "TR-01",
+   "zone": "UT",
+   "status": "existing",
+   "protocol": "Modbus RTU"
+  },
+  {
+   "tag": "WM-01",
+   "description": "Water meter",
+   "zone": "PH",
+   "status": "existing"
+  },
+  {
+   "tag": "WM-02",
+   "description": "Water meter",
+   "zone": "PH",
+   "status": "existing"
+  },
+  {
+   "tag": "WM-03",
+   "description": "Water meter",
+   "zone": "PH",
+   "status": "existing"
+  },
+  {
+   "tag": "LT-01",
+   "description": "Level transmitter",
+   "asset": "TK-01",
+   "zone": "PH",
+   "status": "new"
+  }
+ ],
+ "boundaries": [
+  {
+   "id": "W1",
+   "name": "Factory water",
+   "includes": [
+    "TK-01"
+   ],
+   "meters": [
+    "WM-01",
+    "WM-02",
+    "WM-03"
+   ]
+  }
+ ],
+ "consumption": [
+  {
+   "id": "E-01",
+   "name": "Grid supply",
+   "medium": "electricity",
+   "unit": "kWh",
+   "from": "2025-01-01",
+   "to": "2025-01-31",
+   "quantity": 41000,
+   "cost": 348000,
+   "source": "bill, page 1"
+  },
+  {
+   "id": "E-02",
+   "name": "Grid supply",
+   "medium": "electricity",
+   "unit": "kWh",
+   "from": "2025-02-01",
+   "to": "2025-02-28",
+   "quantity": 37500,
+   "cost": 320000,
+   "source": "bill, page 1"
+  },
+  {
+   "id": "E-03",
+   "name": "Grid supply",
+   "medium": "electricity",
+   "unit": "kWh",
+   "from": "2025-03-01",
+   "to": "2025-03-31",
+   "quantity": 42000,
+   "cost": 356000,
+   "source": "bill, page 1"
+  },
+  {
+   "id": "E-04",
+   "name": "Grid supply",
+   "medium": "electricity",
+   "unit": "kWh",
+   "from": "2025-04-01",
+   "to": "2025-04-30",
+   "quantity": 45500,
+   "cost": 384000,
+   "source": "bill, page 1"
+  },
+  {
+   "id": "E-05",
+   "name": "Grid supply",
+   "medium": "electricity",
+   "unit": "kWh",
+   "from": "2025-05-01",
+   "to": "2025-05-31",
+   "quantity": 72000,
+   "cost": 596000,
+   "source": "bill, page 1"
+  },
+  {
+   "id": "E-06",
+   "name": "Grid supply",
+   "medium": "electricity",
+   "unit": "kWh",
+   "from": "2025-06-01",
+   "to": "2025-06-30",
+   "quantity": 47000,
+   "cost": 396000,
+   "source": "bill, page 1"
+  },
+  {
+   "id": "E-07",
+   "name": "Grid supply",
+   "medium": "electricity",
+   "unit": "kWh",
+   "from": "2025-07-01",
+   "to": "2025-07-31",
+   "quantity": 45000,
+   "cost": 380000,
+   "source": "bill, page 1"
+  },
+  {
+   "id": "E-08",
+   "name": "Grid supply",
+   "medium": "electricity",
+   "unit": "kWh",
+   "from": "2025-08-01",
+   "to": "2025-08-31",
+   "quantity": 44500,
+   "cost": 376000,
+   "source": "bill, page 1"
+  },
+  {
+   "id": "E-09",
+   "name": "Grid supply",
+   "medium": "electricity",
+   "unit": "kWh",
+   "from": "2025-09-01",
+   "to": "2025-09-30",
+   "quantity": 43000,
+   "cost": 364000,
+   "source": "bill, page 1"
+  },
+  {
+   "id": "E-10",
+   "name": "Grid supply",
+   "medium": "electricity",
+   "unit": "kWh",
+   "from": "2025-10-01",
+   "to": "2025-10-31",
+   "quantity": 42500,
+   "cost": 360000,
+   "source": "bill, page 1"
+  },
+  {
+   "id": "E-11",
+   "name": "Grid supply",
+   "medium": "electricity",
+   "unit": "kWh",
+   "from": "2025-11-01",
+   "to": "2025-11-30",
+   "quantity": 40500,
+   "cost": 344000,
+   "source": "bill, page 1"
+  },
+  {
+   "id": "E-12",
+   "name": "Grid supply",
+   "medium": "electricity",
+   "unit": "kWh",
+   "from": "2025-12-01",
+   "to": "2025-12-31",
+   "quantity": 41500,
+   "cost": 352000,
+   "source": "bill, page 1"
+  },
+  {
+   "id": "W-1",
+   "medium": "water",
+   "unit": "kL",
+   "from": "2025-12-01",
+   "to": "2025-12-31",
+   "quantity": 2700,
+   "meter": "WM-01",
+   "boundary": "W1",
+   "side": "in"
+  },
+  {
+   "id": "W-2",
+   "medium": "water",
+   "unit": "m3",
+   "from": "2025-12-01",
+   "to": "2025-12-31",
+   "quantity": 1400,
+   "meter": "WM-02",
+   "boundary": "W1",
+   "side": "out"
+  },
+  {
+   "id": "W-3",
+   "medium": "water",
+   "unit": "m³",
+   "from": "2025-12-01",
+   "to": "2025-12-31",
+   "quantity": 1030,
+   "meter": "WM-03",
+   "boundary": "W1",
+   "side": "out"
+  }
+ ]
+}
