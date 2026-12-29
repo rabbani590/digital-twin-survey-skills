@@ -14,7 +14,7 @@ Claude skills that turn a building or plant survey into the documents a digital 
 | [photo-reader](skills/photo-reader) | An equipment list from your site photos and nameplates, with everything unreadable marked |
 | [io-summary](skills/io-summary) | An Excel IO list with totals by panel, spare capacity and module counts, with standard points for 96 equipment types |
 | [bom-preparation](skills/bom-preparation) | An Excel bill of materials that shows where each quantity came from, a price request list and a copy for the client. Options, replaced meters and items on hold are kept apart. Your company's makes, controllers and settings can be saved |
-| [digital-twin-3d](skills/digital-twin-3d) | One offline HTML page with a 3D view of rooms, equipment and sensors, for one or several buildings, with optional readings |
+| [digital-twin-3d](skills/digital-twin-3d) | One offline HTML page with a 3D view of rooms, equipment and sensors, for one or several buildings, with optional readings from a file. No live data |
 | [solution-document](skills/solution-document) | A Word proposal for the client with an ROI story: cost, savings and payback in a low, base and high case |
 | [revision-update](skills/revision-update) | All documents made again after a change, with a list of what changed from one revision to the next |
 | [final-check](skills/final-check) | A list of what to fix before sending: numbers that differ between files, wrong names, error cells, hidden sheets, leftover text |
@@ -217,7 +217,7 @@ python3 skills/solution-document/scripts/solution_document.py examples/survey.js
 - All examples and tests here use made-up surveys, including five written as rough notes in [tests/trials](tests/trials). The skills were also improved after a private check against real survey reports, which are not in this repository. No engineer has reviewed the results yet.
 - Missing data is listed as a gap. Prices stay blank until you supply them, and no ROI is shown without real cost figures.
 - ROI results are estimates, not a guarantee. The figures in the example are made up.
-- The 3D page shows the survey. It has no live data and is not a CAD or BIM model.
+- The 3D page shows survey data and readings loaded from a file only. It has no live connection, by any protocol, and is not a CAD or BIM model.
 - Remove client and personal details from a survey before you share any output.
 
 ## Contributing

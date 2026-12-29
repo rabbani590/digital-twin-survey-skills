@@ -38,6 +38,13 @@ class Page(unittest.TestCase):
     def survey(self, **extra):
         return {"project": {"name": "T"}, "floors": [{"id": "G", "height_m": 4}], "zones": [{"id": "Z", "floor": "G", "polygon": L_ROOM}], **extra}
 
+    def test_no_live_connection(self):
+        self.build(self.survey(devices=[{"tag": "M1", "zone": "Z", "protocol": "MQTT"}]))
+        self.assertIn("This page has no live connection", self.html)
+        self.assertIn('<div id="badge">Survey data, not live</div>', self.html)
+        self.assertIn("connect-src 'none'", self.html)
+        self.assertFalse(re.findall(r"\bfetch\(|WebSocket|XMLHttpRequest|EventSource|sendBeacon", self.html))
+
     def test_site_types(self):
         for name in ("factory", "office-tower"):
             m = self.build(HERE / "files" / f"{name}.json")

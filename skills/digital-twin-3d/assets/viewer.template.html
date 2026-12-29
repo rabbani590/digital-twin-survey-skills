@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="connect-src 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>__TITLE__</title>
 <style>
@@ -73,7 +74,7 @@ details summary{cursor:pointer;min-height:27px}
 </head>
 <body>
 <aside id="side" aria-label="Survey controls">
- <section><h1 id="title"></h1><p class="meta" id="meta"></p></section>
+ <section><h1 id="title"></h1><p class="meta" id="meta"></p><p class="meta" id="source">Survey data and loaded readings only. This page has no live connection.</p></section>
  <div id="controls">
   <section>
    <label class="field">Floor<select id="floor"></select></label>
@@ -100,7 +101,7 @@ details summary{cursor:pointer;min-height:27px}
  <div id="bar">
   <button id="vReset">Fit view</button><button id="vTop">Top</button><button id="vFront">Front</button><button id="vShot">Save image</button>
  </div>
- <div id="badge" hidden></div>
+ <div id="badge">Survey data, not live</div>
  <div id="tip" hidden></div>
  <div id="info" role="region" aria-label="Selected item" hidden></div>
  <div id="fail" hidden><p>This browser could not start the 3D view.<br>The item list and details still work.</p></div>
@@ -250,7 +251,7 @@ function drawReadings(skipped) {
   const all = Object.values(loaded).map(s => s.at(-1)), at = all.filter(r => !isNaN(r.at)).sort((a, b) => a.at - b.at).at(-1), bad = Object.keys(loaded).filter(t => outside(pointOf[t], latest(t)));
   $("rinfo").textContent = `Loaded from ${loadedFile}, not live. ${all.length} of ${Object.keys(pointOf).length} signals have a value.` + (at ? ` Latest: ${at.time}.` : "") +
     (bad.length ? ` Outside sensor range: ${bad.join(", ")}.` : "") + (skipped.size ? ` Skipped ${skipped.size} unknown tag${skipped.size > 1 ? "s" : ""}: ${[...skipped].slice(0, 5).join(", ")}${skipped.size > 5 ? "…" : ""}.` : "");
-  $("valuesRow").hidden = false; $("badge").hidden = false; $("badge").textContent = "Loaded readings, not live" + (at ? " · latest " + at.time : "");
+  $("valuesRow").hidden = false; $("badge").textContent = "Loaded readings, not live" + (at ? " · latest " + at.time : "");
 }
 function trend(tag) {
   const s = loaded[tag].filter(r => r.n != null); if (s.length < 3) return null;

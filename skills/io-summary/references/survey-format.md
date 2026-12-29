@@ -1,6 +1,6 @@
 # Survey format
 
-All five skills read one file, `survey.json`. Convert notes, photos, spreadsheets or a PDF into this shape once, then reuse it.
+All the skills read one file, `survey.json`. Convert notes, photos, spreadsheets or a PDF into this shape once, then reuse it.
 
 Rules:
 
@@ -23,6 +23,8 @@ Rules:
 | `findings[]` | `system`, `location`, `observation`, `evidence`, `priority` (high, medium, low), `urgent` (true or false), `recommendation`, `photos` |
 | `gaps[]` | `item`, `why_it_matters`, `action`, `owner` |
 | `boundaries[]` | What one energy or water balance covers: `id`, `name`, `includes` (asset tags), `meters` (device tags), `excludes` (list of text), `status` |
+
+`protocol` may name several, separated by commas. Use these spellings: Modbus RTU, Modbus ASCII, Modbus TCP, BACnet MS/TP, BACnet/IP, OPC UA, MQTT, LoRaWAN, EnOcean, M-Bus. Leave it out when nobody has seen it.
 
 Values with a fixed list:
 

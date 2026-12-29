@@ -158,6 +158,22 @@ def is_life_safety(device, asset=None):
     return bool(re.search(SAFETY, f"{own_text(device)} {around(asset or {})}", re.I))
 
 
+# One spelling for each protocol. The first pattern that fits a part of the text wins.
+PROTOCOLS = (("BACnet MS/TP", r"ms[\s/-]*tp"), ("BACnet/IP", r"bacnet"), ("Modbus TCP", r"modbus.*(tcp|ip\b|ethernet)"), ("Modbus ASCII", r"modbus.*ascii"), ("Modbus RTU", r"modbus|\brtu\b"),
+             ("OPC UA", r"\bopc\b"), ("MQTT", r"mqtt"), ("LoRaWAN", r"lora"), ("EnOcean", r"enocean"), ("M-Bus", r"m-?bus"), ("KNX", r"\bknx\b"), ("DALI", r"\bdali\b"), ("SNMP", r"snmp"), ("OCPP", r"ocpp"),
+             ("Zigbee", r"zigbee"), ("Wi-Fi", r"wi-?fi"), ("4-20 mA", r"4\s*-\s*20|0\s*-\s*20 ?ma"), ("0-10 V", r"0\s*-\s*10 ?v"), ("Pulse", r"pulse"), ("Volt-free contact", r"contact|\brelay\b"))
+
+
+def protocols(text):
+    """The protocols that a text names, in one spelling: 'modbus rtu, BACnet MSTP' gives ['Modbus RTU', 'BACnet MS/TP']. Unknown words are left out."""
+    out = []
+    for part in re.split(r"[,;+&\n]|\band\b|\bor\b", str(text or "")):
+        name = next((n for n, rx in PROTOCOLS if re.search(rx, part, re.I)), None)
+        if name and name not in out:
+            out.append(name)
+    return out
+
+
 def is_line(a):
     """True for a pipe or a route. 'Tank to garden line' names a tank but is not one."""
     return str(a.get("type") or "").lower() == "pipe" or bool(re.search(r"\b(line|pipe|header|riser|inlet|outlet|feed|supply|make-?up|distribution|overflow)\b(?! (tank|sump))|\u2192|->", str(a.get("name")), re.I))

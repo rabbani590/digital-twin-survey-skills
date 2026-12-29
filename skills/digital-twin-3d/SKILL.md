@@ -7,7 +7,9 @@ description: Build a self-contained HTML page with an interactive 3D view of a s
 
 Turns `survey.json` into one HTML file that opens in any modern browser, works offline and can be sent with the site survey report. It needs Python 3 and nothing else.
 
-The page is a visual index of the survey: room outlines, recognisable equipment shapes and sensor markers. It is not a CAD or BIM model, and it has no live connection. Say this if the user seems to expect either.
+The page is a visual index of the survey: room outlines, recognisable equipment shapes and sensor markers. It is not a CAD or BIM model.
+
+**No live data, for any protocol.** The page shows survey data and readings loaded from a file, and nothing else. Don't add or promise a connection by MQTT, BACnet, Modbus, OPC UA or anything else. A protocol may appear as a survey fact, such as what a meter supports. If someone asks for a live view, say that this page doesn't do it, and that live values belong in the BMS or dashboard.
 
 ## Steps
 

@@ -35,6 +35,13 @@ class Pack(unittest.TestCase):
         r = subprocess.run([sys.executable, str(ROOT / "tests" / "build_plugin.py"), "--check"], capture_output=True, text=True)
         self.assertEqual(r.returncode, 0, r.stderr)
 
+    def test_protocol_spelling(self):
+        sys.path.insert(0, str(ROOT / "shared"))
+        import survey_common as sc
+        for text, want in (("modbus rtu, BACnet MSTP", ["Modbus RTU", "BACnet MS/TP"]), ("Modbus TCP/IP", ["Modbus TCP"]), ("BACnet IP and MQTT", ["BACnet/IP", "MQTT"]),
+                           ("M-Bus", ["M-Bus"]), ("Modbus", ["Modbus RTU"]), ("RS-485", []), (None, []), ("LoRaWAN; OPC-UA", ["LoRaWAN", "OPC UA"])):
+            self.assertEqual(sc.protocols(text), want, text)
+
     def test_report(self):
         run("site-survey-report/scripts/survey_report.py", SURVEY, self.out / "report.docx")
         self.assertGreater((self.out / "report.docx").stat().st_size, 10_000)
