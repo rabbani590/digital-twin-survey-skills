@@ -1,0 +1,51 @@
+---
+name: full-package
+description: Make the complete set of digital twin site survey documents in one go - survey report, IO summary, BOM with supplier price request, 3D page and solution document with ROI - from survey notes, photos, spreadsheets or a survey file. Use when someone asks for the full package, all documents, everything from a survey, or names several of these outputs in one request for a building, hospital, hotel, plant or campus.
+---
+
+# Full package
+
+Runs the other survey skills in order, so that all documents come from one survey file and agree with each other. It needs these skills beside it: `site-survey-report`, `io-summary`, `bom-preparation`, `digital-twin-3d` and `solution-document`. A missing one is skipped and named.
+
+## Steps
+
+1. **Make `survey.json` first.** Follow the "After the visit" steps in the `site-survey-report` skill, up to a clean `--check`. All other documents copy its mistakes, so spend the time here.
+2. **Ask once, in one list,** and only for what changes the result:
+   - which assets the client wants connected, when that is not clear
+   - whether the system may only read, or may also control
+   - revision and project number, if the company uses them
+   - for the ROI: 12 months of energy and water bills, maintenance cost, quotation and running cost
+   - missing sizes and ratings that hold many BOM lines
+
+   Continue without the answers if the user has none. The documents then show the gaps.
+3. **Run everything.**
+
+   ```bash
+   python3 <skill folder>/scripts/make_all.py survey.json package [--roi roi-inputs.json] [--prices prices.xlsx] [--currency INR]
+   ```
+
+   - Signals from standard practice are added for connected equipment and marked as assumed. `--all-equipment` does this for equipment with no decision too. `--include-control` adds start, stop and valve commands: use it only when the client agreed to control.
+   - Without `--roi`, the script writes an empty ROI inputs file into the `internal` folder. Fill it with the user's figures and run again.
+   - A `company-profile.json` beside the survey gives every document the company's look.
+4. **Read every `CHECK` and `WARNING` line,** correct `survey.json`, and run again. Never correct one document by hand while the others keep the old value.
+5. **Open the documents** and look at them as the client would.
+6. **Hand over** the files and say, in a few lines:
+   - the urgent findings
+   - what must be settled before ordering
+   - what was assumed
+   - that only the `client` folder may be sent out
+
+## What it makes
+
+| Folder | Files |
+|---|---|
+| `client` | Site survey report, IO summary, BOM without prices and makes, 3D page, solution document |
+| `internal` | Full BOM, supplier price request, open points for your team, ROI inputs, the survey file that was used, and `package.json` with the counts |
+
+The price request goes to suppliers. It is in `internal` because it is not for the client.
+
+## Rules
+
+- The 3D page and IO summary hold survey text. Check them for names and notes that the client should not see.
+- An engineer must check the IO summary and BOM before anyone orders.
+- If a step fails, fix the cause it names and run the whole package again, so that no old file stays in the set.

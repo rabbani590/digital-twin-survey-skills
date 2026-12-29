@@ -18,6 +18,7 @@ for skill in sorted((root / "skills").iterdir()):
         if not b.exists() or a.read_bytes() != b.read_bytes():
             stale.append(str(b.relative_to(root)))
             if "--check" not in sys.argv:
+                b.parent.mkdir(exist_ok=True)
                 shutil.copyfile(a, b)
 if "--check" in sys.argv and stale:
     sys.exit("Out of date: " + ", ".join(stale))
