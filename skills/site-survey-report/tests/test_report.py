@@ -205,5 +205,30 @@ class Checklist(unittest.TestCase):
         self.assertEqual(used, listed)
 
 
+class GapCheck(unittest.TestCase):
+    def test_what_did_we_miss(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            survey, out = pathlib.Path(tmp, "s.json"), pathlib.Path(tmp, "walk.docx")
+            pump = {"type": "pump", "system": "water", "zone": "Z", "rating": "5 kW"}
+            data = {"project": {"name": "T", "site_type": "real_estate", "site_subtype": "Hotel"}, "floors": [{"id": "G", "name": "Ground"}, {"id": "R", "name": "Roof"}],
+                    "zones": [{"id": "Z", "floor": "G", "name": "Pump room", "length_m": 5, "width_m": 4}],
+                    "assets": [{"tag": "P-1", "name": "Pump 1", **pump}, {"tag": "P-2", "name": "Pump 2", **pump},
+                               {"tag": "P-3", "name": "Fire pump", **pump, "monitor": False},
+                               {"tag": "P-4", "name": "Full pump", **pump, "monitor": True, "make": "A", "model": "B", "condition": "good", "photos": [{"file": "a.jpg"}], "integration": "Modbus"}],
+                    "devices": [{"tag": "WM-1", "description": "Water meter", "spec": "Pulse", "system": "water", "zone": "Z", "status": "new"},
+                                {"tag": "SUM", "description": "Total", "source": "calculated"}]}
+            survey.write_text(json.dumps(data))
+            script = pathlib.Path(__file__).resolve().parent.parent / "scripts" / "gap_check.py"
+            r = subprocess.run([sys.executable, str(script), str(survey), str(out)], capture_output=True, text=True)
+            self.assertEqual(r.returncode, 0, r.stderr)
+            self.assertIn("P-1, P-2 Pump: starter or drive", r.stdout)
+            self.assertRegex(r.stdout, r"WM-1 Water meter: cable route.*pipe outside diameter.*straight pipe")
+            self.assertIn("Nothing is recorded on: Roof", r.stdout)
+            self.assertIn("laundry", r.stdout)
+            for quiet in ("P-3", "P-4 Full", "SUM"):
+                self.assertNotIn(quiet, r.stdout)
+            self.assertTrue(out.exists())
+
+
 if __name__ == "__main__":
     unittest.main()

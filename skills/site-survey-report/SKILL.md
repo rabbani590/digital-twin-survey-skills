@@ -1,11 +1,11 @@
 ---
 name: site-survey-report
-description: Plan a site survey for a digital twin and turn the notes, photos or spreadsheets into a structured survey file and a Word report. Use for surveys of any factory, plant, hospital, office, hotel, mall, data centre or other building that cover electrical, water, HVAC or air quality systems.
+description: Plan a site survey for a digital twin, find what was missed before the team leaves the site, and turn the notes, photos or spreadsheets into a structured survey file and a Word report. Use for surveys of any factory, plant, hospital, office, hotel, mall, data centre or other building that cover electrical, water, HVAC or air quality systems.
 ---
 
 # Site survey report
 
-This skill has two uses: giving the surveyor a checklist before the visit, and producing the report after it. The survey file it creates is also the input for the `io-summary`, `bom-preparation` and `digital-twin-3d` skills.
+This skill has three uses: a checklist before the visit, a check for gaps while the team is on site, and the report after it. The survey file it creates is also the input for the `io-summary`, `bom-preparation` and `digital-twin-3d` skills.
 
 ## Before the visit
 
@@ -24,6 +24,22 @@ This skill has two uses: giving the surveyor a checklist before the visit, and p
    Add questions that only this site needs, such as a complaint the client mentioned. If someone asks where a rule comes from, use [references/sources.md](references/sources.md).
 
 Record the broad type in `site_type` and the exact type in `site_subtype`.
+
+## While the team is still on site
+
+When someone asks "what did we miss?" or sends notes during the visit:
+
+1. Put the notes so far into `survey.json`, quickly. Rough is fine.
+2. Run the gap check:
+
+   ```bash
+   python3 <skill folder>/scripts/gap_check.py survey.json walk-list.docx
+   ```
+
+   It lists what is missing, room by room in walking order. What can be asked later by phone is counted at the end, and `--all` shows it.
+3. **Answer short, for a phone.** Give the five to ten items that would cost a second visit first: pipe and breaker sizes, straight pipe length, meter connections, cable routes, and photos of nameplates. Then the rest by room.
+4. Look at the photos sent so far. Ask for a new one now when a nameplate cannot be read.
+5. Never ask anyone to open a live panel, switch equipment or enter a closed area to fill a gap. Write "confirm with the site's electrician" instead.
 
 ## After the visit
 
