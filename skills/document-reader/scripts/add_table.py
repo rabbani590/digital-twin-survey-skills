@@ -83,9 +83,7 @@ def main():
         base = {"kind": a.kind, "item": tag, "file": key, "place": r["place"], "method": method, "confidence": level}
         for c, (field, unit) in use.items():
             if field != "item" and (r[c] or "").strip():
-                # a measured length in a CAD table is computed, so its number is not in the text of the drawing
-                quote = "" if method == "table" or "cad-blocks" in table.name else (r.get("text inside") or r.get("text") or "")
-                new.append({**base, "field": field, "value": r[c].strip(), "unit": unit, "quote": quote, "method": method})
+                new.append({**base, "field": field, "value": r[c].strip(), "unit": unit})
         new += [{**base, "field": f, "value": val, "file": "user", "place": "", "method": "told"} for f, val in fixed]
     v.write(a.values, old + new)
     print(f"Added {len(new)} value(s) for {len(set(items))} item(s) to {a.values}")

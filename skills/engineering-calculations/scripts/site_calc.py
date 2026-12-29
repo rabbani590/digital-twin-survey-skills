@@ -111,7 +111,7 @@ def kind(a):
     text = f"{a.get('type') or ''} {a.get('name') or ''}".lower().replace("_", " ")
     if a.get("type") == "pipe":
         return "pipe"
-    for name, rx in (("chiller", r"\bchillers?\b(?!.*\b(pump|panel)s?\b)"), ("tower", r"cooling tower(?!.*\b(pump|fan)s?\b)"), ("pump", r"\bpumps?\b(?!.*\b(panel|room|starter)\b)"), ("transformer", r"transformer"),
+    for name, rx in (("chiller", r"\bchillers?\b(?!.*\b(pump|panel)s?\b)"), ("tower", r"cooling tower(?!.*\b(pump|fan)s?\b)"), ("pump", r"(?<!heat )(?<!vacuum )\bpumps?\b(?!.*\b(panel|room|starter)\b)"), ("transformer", r"transformer"),
                      ("compressor", r"air compressor"), ("boiler", r"\bboiler\b"), ("air", r"\bahu\b|air handling|\bfans?\b|\bfcu\b"), ("tank", r"\b(tank|sump|reservoir|cistern)\b"),
                      ("board", r"main (lt|lv)? ?(panel|switchboard|distribution board|board)|\bmdb\b|\bpcc\b")):
         if re.search(rx, text) and not (name in ("tank", "air") and sc.is_line(a) and a.get("type") not in ("tank", "water_tank", "ahu")):
@@ -120,7 +120,8 @@ def kind(a):
 
 
 def is_safety(a):
-    return bool(re.search(sc.SAFETY, sc.around(a), re.I))
+    shared = kind(a) == "tank" and re.search(r"domestic|potable|drinking|treated|raw|soft|\band\b|&|\+|combined", str(a.get("name")), re.I)  # a tank that also serves daily use
+    return bool(re.search(sc.SAFETY, sc.around(a), re.I)) and not shared
 
 
 def is_water(a):
@@ -228,6 +229,8 @@ class Site:
 
     def pipe(self, a):
         tag, e, dn = a["tag"], a.get("engineering") or {}, a.get("pipe_dn_mm")
+        if not e:
+            return
         flow = self.eng(a, "flow_m3h")
         if flow.value is None and e.get("rated_flow_m3h") is not None:
             flow = self.eng(a, "rated_flow_m3h")
@@ -270,7 +273,7 @@ class Site:
             if use.result and use.result > 100:
                 self.check(tag, f"The load is {use.result:.0f}% of the rating. Check the reading and the rating")
         pf, target = e.get("power_factor"), self.design.get("target_power_factor")
-        if pf is not None and kind(a) in ("transformer", "board", "") and (target is None or pf < target):
+        if pf is not None and (kind(a) in ("transformer", "board") or not kind(a) and power.value is not None) and (target is None or pf < target):
             kvar = self.add(tag, "Capacitor power to reach the target power factor", "P*(TAN(ACOS(p1))-TAN(ACOS(p2)))", "kVAr",
                             {"P": power, "p1": self.eng(a, "power_factor"), "p2": In("Target power factor, from the tariff or the client", target, "", "Survey, design" if target else "Missing")}, "capacitor", digits=1,
                             note="Use the average power of a normal day. An engineer checks harmonics before capacitors are chosen")

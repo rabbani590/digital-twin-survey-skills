@@ -108,6 +108,7 @@ def read_pdf(d):
     n = len(pdf)
     if n > d.opt.max_pages:
         d.notes.append(f"only the first {d.opt.max_pages} of {n} pages were read. Use --max-pages {n}")
+    cad = bool(re.search(r"autocad|dwg|cad", pdf.get_metadata_dict().get("Creator") or "", re.I))
     look = []
     for i in range(min(n, d.opt.max_pages)):
         page, place = pdf[i], f"page {i + 1}"
@@ -126,15 +127,14 @@ def read_pdf(d):
                     where = f"{place} table {t}" if t > 1 else f"{place} table"
                     d.grid(where, found, [f"{where} row {r}" for r in range(1, len(found) + 1)])
             plain.close()
-        drawing = large or curves >= 3000
+        drawing = large or cad or curves >= 3000
         if empty or drawing or images or d.opt.pictures == "all":
             look.append(f"{i + 1} ({'no text, only a picture' if empty else 'drawing' if drawing else 'has pictures'})")
             longest = 2200 if drawing or empty else 1600
             d.picture(page.render(scale=longest / max(w, h)).to_pil(), f"p{i + 1:03}")
     if look:
         d.notes.append("look at the picture of page " + ", ".join(look))
-    creator = (pdf.get_metadata_dict().get("Creator") or "")
-    if re.search(r"autocad|dwg|cad", creator, re.I):
+    if cad:
         d.info["cad_print"] = True
         d.notes.append("printed from a CAD program: lettering drawn as lines is missing from the text, and symbols are not counted. Ask for the DXF")
 
@@ -222,6 +222,15 @@ def read_docx(d, path=None):
                     last = c._tc
                 rows.append(cells)
             d.grid(f"table {t}", rows, [f"table {t} row {i}" for i in range(1, len(rows) + 1)])
+    W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
+    boxes = []
+    for box in doc.element.body.iter(W + "txbxContent"):  # flow charts are often drawn with text boxes
+        text = clean(" ".join("".join(t.text or "" for t in line.iter(W + "t")) for line in box.iter(W + "p")))
+        if text and (not boxes or boxes[-1] != text):  # Word keeps each box twice, for old versions
+            boxes.append(text)
+    d.places.update({f"text box {i}": text for i, text in enumerate(boxes, 1)})
+    if boxes:
+        d.notes.append(f"{len(boxes)} text box(es) were read, but not the lines and arrows between them. Look at the original for the flow")
     images = [r for r in doc.part.rels.values() if "image" in r.reltype and not r.is_external]
     if images:
         folder = d.work / "pages" / f"{d.key}-photos"
@@ -277,7 +286,7 @@ def read_dxf(d, path=None):
         if kind in ("TEXT", "MTEXT", "ATTRIB"):
             text, at = plain_text(e), e.dxf.get("insert")
             if text and at is not None:
-                texts.append([text, layer, where(at.x), where(at.y), layout])
+                texts.append([text, layer, where(at.x), where(at.y), layout, depth > 0])
         elif kind == "INSERT":
             values = {a.dxf.tag: plain_text(a) or clean(a.dxf.get("text")) for a in e.attribs}
             name = e.dxf.name
@@ -321,11 +330,13 @@ def read_dxf(d, path=None):
     for place in dict.fromkeys(t[4] for t in texts):
         d.places[place] = "\n".join(t[0] for t in texts if t[4] == place)
     d.table("cad text", ["text", "layer", f"x ({u})", f"y ({u})"], [t[:4] for t in texts], [t[4] for t in texts])
+    rooms = find_rooms(d, shapes, [t for t in texts if t[4] == "model space"], blocks, where, k, u)
     names = list(dict.fromkeys(n for b in blocks for n in b[4]))
     places = [f"block {i}" for i in range(1, len(blocks) + 1)]
-    for p, b in zip(places, blocks):
-        d.places[p] = " | ".join([b[0], *(v for v in b[4].values() if v)])
-    d.table("cad blocks", ["block", "layer", f"x ({u})", f"y ({u})", "copies", "on", *names], [[b[0], b[1], b[2], b[3], b[6], b[5], *(b[4].get(n, "") for n in names)] for b in blocks], places)
+    rows = [[b[0], b[1], b[2], b[3], b[6], b[5], rooms.get(i, ""), *(b[4].get(n, "") for n in names)] for i, b in enumerate(blocks)]
+    for p, r in zip(places, rows):
+        d.places[p] = " | ".join(clean(c) for c in r if c not in ("", None))
+    d.table("cad blocks", ["block", "layer", f"x ({u})", f"y ({u})", "copies", "on", "inside room", *names], rows, places)
     totals = {}
     for b in blocks:
         totals[b[0]] = totals.get(b[0], 0) + b[6]
@@ -339,7 +350,6 @@ def read_dxf(d, path=None):
     if typed:
         d.notes.append(f"{typed} dimension(s) have a typed number that differs from the drawn length. See 'typed over it' in the dimension table")
     d.table("cad layers", ["layer", "objects"], [[n, ", ".join(f"{c} {t}" for t, c in sorted(v.items()))] for n, v in sorted(layers.items())], ["whole drawing"] * len(layers))
-    rooms(d, shapes, [t for t in texts if t[4] == "model space"], where, k, u)
     draw(d, doc)
 
 
@@ -351,8 +361,8 @@ def inside(x, y, pts):
     return hit
 
 
-def rooms(d, shapes, texts, where, k, u):
-    """Closed outlines that hold text. They are candidates: an outline can also be a machine or a title box."""
+def find_rooms(d, shapes, texts, blocks, where, k, u):
+    """Closed outlines that hold text, as a table. They are candidates: an outline can also be a machine or a title box. Returns {block number: room text}."""
     found = []
     for layer, pts, arcs in shapes:
         pts = [(where(x), where(y)) for x, y in pts]
@@ -362,15 +372,23 @@ def rooms(d, shapes, texts, where, k, u):
             continue
         found.append((area, layer, pts, arcs, max(xs) - min(xs), max(ys) - min(ys), min(xs), min(ys)))
     found.sort(key=lambda f: f[0])
-    used, rows = set(), []
+    used, held, rows, spots = set(), {}, [], [(i, b) for i, b in enumerate(blocks) if b[5] == "model space"]
     for area, layer, pts, arcs, wide, deep, x, y in found:
         words = [i for i, t in enumerate(texts) if i not in used and inside(t[2], t[3], pts)]
         used.update(words)  # the smallest outline around a text owns it
-        if words:
-            box = area > 0.98 * wide * deep
-            rows.append([" / ".join(texts[i][0] for i in words)[:200], layer, round(x, 3), round(y, 3), round(wide, 3), round(deep, 3), round(area, 2),
-                         "" if box else json.dumps([[round(a, 3), round(b, 3)] for a, b in pts]), "curved side drawn straight" if arcs else ""])
-    d.table("cad rooms", ["text inside", "layer", f"x ({u})", f"y ({u})", f"length ({u})", f"width ({u})", "area" + (" (m²)" if k else ""), "polygon", "note"], rows, ["model space"] * len(rows))
+        own = [texts[i][0] for i in words if not texts[i][5]] or [texts[i][0] for i in words]  # a room label may itself be a block
+        if own:
+            name = " / ".join(own)[:200]
+            within = [(i, b) for i, b in spots if i not in held and inside(b[2], b[3], pts)]
+            held.update({i: name for i, _ in within})
+            rows.append([name, layer, round(x, 3), round(y, 3), round(wide, 3), round(deep, 3), round(area, 2),
+                         "" if area > 0.98 * wide * deep else json.dumps([[round(a, 3), round(b, 3)] for a, b in pts]),
+                         ", ".join(next((v for v in b[4].values() if v), b[0]) for _, b in within)[:300], "curved side drawn straight" if arcs else ""])
+    places = [f"room {i}" for i in range(1, len(rows) + 1)]
+    for p, r in zip(places, rows):
+        d.places[p] = " | ".join(clean(c) for c in r if c != "")
+    d.table("cad rooms", ["text inside", "layer", f"x ({u})", f"y ({u})", f"length ({u})", f"width ({u})", "area" + (" (m²)" if k else ""), "polygon", "blocks inside", "note"], rows, places)
+    return held
 
 
 def draw(d, doc):

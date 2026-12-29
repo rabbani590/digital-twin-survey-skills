@@ -109,6 +109,13 @@ class Documents:
         return found[0] if len(found) == 1 else None
 
 
+def holds(text, value):
+    """A number must stand there as a whole: '2' is not in '42 m3/h'."""
+    if number(value) is None:
+        return squash(value) in squash(text)
+    return bool(re.search(rf"(?<![\d.])(?<!\d,){re.escape(value.strip())}(?![\d]|[.,]\d)", str(text)))
+
+
 def judge(row, docs):
     """(level, [reasons]). The script can only lower the reader's level. A person's check settles it."""
     if yes(row["checked"]):
@@ -127,11 +134,12 @@ def judge(row, docs):
     text = doc["places"].get(row["place"]) if doc else None
     if text is None:
         return "low", why + [f"the place '{row['place']}' is not in the text of this file"]
-    here, quote = squash(text), squash(row["quote"] or row["value"])
-    if quote not in here:
+    if squash(row["quote"] or row["value"]) not in squash(text):
         return "low", why + ["the quoted words are not at that place"]
-    if row["quote"] and squash(row["value"]) not in quote:
+    if not holds(row["quote"] or text, row["value"]):
         return "low", why + ["the value is not in the quoted words"]
+    if row["method"] == "text" and not row["quote"] and number(row["value"]) is not None:
+        rank, why = min(rank, 1), why + ["a number without quoted words may come from another line"]
     return LEVELS[rank], why
 
 
