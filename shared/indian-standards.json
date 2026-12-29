@@ -78,8 +78,8 @@
    "link": "https://cea.nic.in/notification/central-electricity-authority-measures-relating-to-safety-and-electric-supply-regulations-2023/?lang=en",
    "checked_on": "2026-12-29",
    "verified": true,
-   "evidence": "CEA page with title and date (16 June 2023) read. The text of the regulations could not be opened",
-   "note": "The regulation numbers for each topic, and the repeal of the 2010 regulations, were not checked."
+   "evidence": "CEA page with title and date (16 June 2023) read, and the 2010 regulations found in its list of repealed regulations. The text of the 2023 regulations could not be opened",
+   "note": "The regulation numbers for each topic were not checked."
   },
   {
    "id": "CEA-SAFETY-A1",
@@ -276,9 +276,7 @@
    "publisher": "Bureau of Indian Standards",
    "kind": "standard",
    "status": "current",
-   "replaces": [
-    "IS 3043:1987"
-   ],
+   "replaces": [],
    "domains": [
     "electrical"
    ],
@@ -495,9 +493,7 @@
    "publisher": "Bureau of Indian Standards",
    "kind": "standard",
    "status": "current",
-   "replaces": [
-    "IS 7098 (Part 1):1988"
-   ],
+   "replaces": [],
    "domains": [
     "electrical"
    ],
