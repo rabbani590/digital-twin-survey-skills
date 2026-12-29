@@ -82,7 +82,7 @@ class Final(unittest.TestCase):
                 got = self.check()
                 self.assertIn(want, got)
                 self.assertEqual(got.count("- CHECK"), 1, got)
-        self.word("a.docx", "IS 3043:2018, IS 7098 (Part 1):2025, IS 7098 (Part 2):2011, SP 7:2026, IS/IEC 62305-2:2010 and IS 16444 (Part 1):2015.", "SP 7:2026 replaced NBC 2016.")
+        self.word("a.docx", "IS 3043:2018, IS 7098 (Part 1):2025, IS 7098 (Part 2):2011, SP 7:2026, IS/IEC 62305-2:2010 and IS 16444 (Part 1):2015.", "SP 7:2026 replaced NBC 2016.", "Successor of the National Building Code of India 2016.")
         self.assertIn("No problem found", self.check())
 
     def test_workbook(self):

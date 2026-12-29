@@ -240,7 +240,7 @@ def standards(d, listed):
             m = re.search(CLAIM, part, re.I)
             if m and re.search(RULE, part) and not re.search(NO_CLAIM, part, re.I):
                 d.add("CHECK", f"claim of compliance, which needs recorded evidence: \u2026{around(part, m)}\u2026")
-        if re.search(r"\b(replac|supersed|withdr|older|previous|earlier)", b, re.I):
+        if re.search(r"\b(replac|supersed|withdr|successor|older|previous|earlier)", b, re.I):
             continue  # the text itself says that it is an old edition
         told = set()
         for pattern, name, e in old:

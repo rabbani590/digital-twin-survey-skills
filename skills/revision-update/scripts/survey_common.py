@@ -123,6 +123,9 @@ def names_tag(tag, text, ranges=None):
         return False
     if re.search(rf"(?<![\w-]){re.escape(tag)}(?![\w-])", text, re.I):
         return True
+    m = re.fullmatch(r"(.*?)(\d+)([-.][A-Za-z][\w.-]*)", tag)  # 'AHU-1-SAT to AHU-4-SAT' names AHU-2-SAT
+    if m:
+        return any(int(a) <= int(m[2]) <= int(b) for a, b in re.findall(rf"(?<![\w-]){re.escape(m[1])}(\d+){re.escape(m[3])} to {re.escape(m[1])}(\d+){re.escape(m[3])}(?![\w-])", text, re.I))
     m = re.fullmatch(r"(.*?)(\d+)", tag)
     return bool(m) and any(m[1].lower() == stem and a <= int(m[2]) <= b and len(m[2]) == max(w, len(str(int(m[2]))))
                            for stem, a, b, w in (tag_ranges(text) if ranges is None else ranges))
