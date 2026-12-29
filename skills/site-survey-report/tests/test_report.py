@@ -50,6 +50,15 @@ class Report(unittest.TestCase):
         self.assertIn("Act on these now", t)
         self.assertLess(t.index("danger"), t.index("small"))
 
+    def test_room_photo_is_shown(self):
+        (self.dir / "photos").mkdir()
+        Image.new("RGB", (40, 30), "red").save(self.dir / "photos" / "room.png")
+        Image.new("RGB", (40, 30), "red").save(self.dir / "room.jpg")  # an upright copy with another ending
+        self.survey["zones"][0]["photos"] = [{"file": "room.jpg", "caption": "Seen from the door"}]
+        r = self.build()
+        self.assertNotIn("photos are not used", r.stderr)
+        self.assertIn("Z: Seen from the door", text(self.dir / "r.docx"))
+
     def test_photo_loses_location_and_bad_paths_are_refused(self):
         im = Image.new("RGB", (3000, 2000), "red")
         exif = im.getexif()

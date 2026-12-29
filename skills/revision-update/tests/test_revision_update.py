@@ -43,7 +43,7 @@ class Revisions(unittest.TestCase):
         new["points"].pop()
         new["devices"].append({"tag": "PT-01", "description": "Pressure transmitter", "spec": "0-10 bar, 4-20 mA", "system": "water", "zone": "Z", "status": "new", "panel": "C1", "cable": {"type": "2-core", "length_m": 5}})
         new["points"].append({"tag": "PT-01.P", "device": "PT-01", "signal": "AI"})
-        new["assets"][0].update(make="Make B", rating="5 kW")
+        new["assets"][0].update(make="Make B", rating="5 kW", serial="SN-1", photo_values={"make": {"photo": "a.jpg", "confidence": "high"}})
         new["gaps"] = []
         return new
 
@@ -53,7 +53,9 @@ class Revisions(unittest.TestCase):
         text = self.run_it(SCRIPT, "a.json", "b.json", "c.docx")
         for line in ("R01 \u2192 R02", "changed WM-01 to WM-04 (Water meter), 4 items: specification: DN50, pulse \u2192 DN80, pulse", "removed WM-05", "added PT-01", "Make A \u2192 Make B", "closed Pipe size"):
             self.assertIn(line, text)
-        self.assertNotIn("Make", self.run_it(SCRIPT, "a.json", "b.json", "--client"))
+        self.assertIn("serial number", text)
+        for private in ("Make", "SN-1", "read from photos"):
+            self.assertNotIn(private, self.run_it(SCRIPT, "a.json", "b.json", "--client"))
         self.assertIn("No difference", self.run_it(SCRIPT, "a.json", "a.json"))
 
     def test_same_number_and_new_tag(self):

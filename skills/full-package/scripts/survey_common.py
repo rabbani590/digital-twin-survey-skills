@@ -374,7 +374,12 @@ def check(data):
     for i, f in enumerate(data["findings"]):
         if f.get("urgent") not in (None, True, False):
             errors.append(f"findings[{i}]: urgent must be true or false")
-    for name in ("assets", "devices", "findings"):
+    for r in data["assets"] + data["devices"]:
+        read = r.get("photo_values")
+        if read is not None and not (isinstance(read, dict) and all(
+                isinstance(v, dict) and v.get("confidence") in ("high", "medium") and v.get("checked") in (None, True, False) for v in read.values())):
+            errors.append(f"{r.get('tag')}: photo_values must name each value with a confidence of high or medium")
+    for name in ("zones", "assets", "devices", "findings"):
         for i, row in enumerate(data[name]):
             photos = row.get("photos")
             if photos is not None and not (isinstance(photos, list) and all(
