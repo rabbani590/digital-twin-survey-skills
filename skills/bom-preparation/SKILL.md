@@ -63,7 +63,7 @@ Every line has one status:
 - **Allowance**: a usual accessory added by a rule. Reasonable to quote, worth a look before ordering.
 - **Confirm first**: a size, length or decision is missing. Do not order yet.
 
-Leave make / model empty unless the user, the survey or the company settings name one. Specify by function (range, accuracy, output, protocol) so that suppliers can compete.
+Leave make / model empty unless the user, the survey or the company settings name one. Specify by function (range, accuracy, output, protocol) so that suppliers can compete. For a site in India, `references/indian-standards.json` (`documents` has `bom`) shows which standard to name in `spec`, as "quote with evidence of conformity to ...". Follow its `wording` and never say that an item complies.
 
 ## Reply to the user
 

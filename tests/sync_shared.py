@@ -7,6 +7,7 @@ root = pathlib.Path(__file__).resolve().parent.parent
 stale = []
 XLSX = ("io-summary", "bom-preparation")
 DRAWS = ("system-architecture", "solution-document")
+STANDARDS = ("site-survey-report", "io-summary", "bom-preparation", "solution-document", "final-check")
 NO_STYLE = ("final-check", "photo-reader")  # skills that make no styled document
 NO_SURVEY = ("company-setup", "final-check")  # skills that never read a survey
 for skill in sorted((root / "skills").iterdir()):
@@ -16,7 +17,13 @@ for skill in sorted((root / "skills").iterdir()):
     if skill.name in XLSX:
         files += [("xlsx_common.py", "scripts"), ("engineering.py", "scripts")]
     if skill.name in DRAWS:
+<<<<<<< HEAD
         files += [("architecture.py", "scripts"), ("engineering.py", "scripts")]
+=======
+        files.append(("architecture.py", "scripts"))
+    if skill.name in STANDARDS:
+        files.append(("indian-standards.json", "references"))
+>>>>>>> b578d10d72dedb8b3aa2b49daac9254af7302c57
     for src, dst in files:
         a, b = root / "shared" / src, skill / dst / src
         if not b.exists() or a.read_bytes() != b.read_bytes():
