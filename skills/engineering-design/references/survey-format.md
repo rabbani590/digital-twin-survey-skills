@@ -26,6 +26,7 @@ Rules:
 | `network_nodes[]` | Network equipment and platforms that the site has or the design names: `tag`, `name`, `kind`, `status`, `scope`, `links` (tags that it sends data to, towards the dashboards), `protocol` (on those links), `zone`, `spec`, `notes`. Leave out what nobody has named: the architecture drawing shows it as "To confirm" |
 | `decisions[]` | A choice of solution or equipment, open or made: `id`, `question`, `status` (open, decided), `chosen` (name of an option), `reason`, `decided_by`, `date`, `based_on`, `results_in`, `criteria`, `options`. See below |
 | `risks[]` | Risks that a person named: `id`, `risk`, `cause`, `effect`, `likelihood`, `impact` (high, medium, low), `response`, `owner`, `status` (open, closed, accepted) |
+| `consumption[]` | Bills and meter readings: `id`, `name`, `medium` (electricity, water, gas, diesel, steam, heat, other), `unit`, `from`, `to` (first and last day, both included, as 2026-04-01), `quantity`, `cost`, `meter` (device tag), `boundary` (id), `side` (`in` or `out` of that boundary), `source` |
 
 `protocol` may name several, separated by commas. Use these spellings: Modbus RTU, Modbus ASCII, Modbus TCP, BACnet MS/TP, BACnet/IP, OPC UA, MQTT, LoRaWAN, EnOcean, M-Bus. Leave it out when nobody has seen it.
 
@@ -70,6 +71,9 @@ Use these only when the source says so. Every one is optional.
 | `leads_to` | On a finding: tags of the items, or ids of the decisions, that answer it |
 | `history_days`, `buffer_hours` | In `design`: how long history is kept, and how long a gateway must store readings when the link is down, when the client has agreed it |
 | `poll_seconds` | In `design`: seconds between two readings sent to the platform, when the client has agreed it |
+| `engineering` | On an asset: numbers for calculations. See the list below |
+| `value_sources` | Which file and place a value came from. See below |
+| `water_demand_m3_day`, `operating_days`, `target_power_factor`, `floor_area_m2` | In `design`: figures for the calculations, only from the client, a bill or a standard that someone named |
 | `protocol` on a panel | Every protocol that the panel can read, with commas between them. Only what its label or manual says |
 
 `decisions[]` keeps the reason for each choice. `based_on` lists finding ids, gap ids or tags. `results_in` lists the tags that the choice brings. A criterion is `{"name": "Running cost", "weight": 3, "needed": "what the site requires"}`. An option is `{"name", "description", "gains", "limits", "evidence", "scores": {"Running cost": 4}, "values": {"Running cost": "2 batteries in 10 years"}, "cost", "cost_source"}`. Scores run from 1 (poor) to 5 (good). `scores` and `weight` come only from a person. A score that Claude proposes goes into `suggested_scores`, needs `evidence`, and never decides alone. A `cost` needs a `cost_source`, and a decided question needs `decided_by`.
@@ -83,6 +87,20 @@ A `high` finding counts as urgent, to act on now, with or without the project. S
 `monitor` is the client's decision about an asset. `true` means it should be connected to the twin. `false` means it is only recorded, because the client doesn't need it or it must not be connected. Leave it out when nobody has decided. No skill may add sensors, signals or cost for an asset marked `false`.
 
 `serial` on an asset or device is the serial number as printed. `photo_values` on an asset or device says which of its values were read from a photo, such as `{"model": {"photo": "work/copies/IMG_1.jpg", "confidence": "medium", "checked": false}}`. `confidence` is `high` or `medium`; a value read with less confidence stays out of the survey and is listed in `gaps`. `checked` is `true` only when a person confirmed the value. Both fields are for your own team.
+
+`value_sources` does the same for values read from documents: `{"make": {"file": "list.xlsx", "place": "Pumps row 4", "method": "table", "confidence": "high", "checked": false, "as_written": "..."}}`. `method` is `text`, `table`, `cad`, `drawing` or `handwritten`. A value inside `engineering` is named `engineering.flow_m3h`. It is for your own team too, and stays out of client documents.
+
+`engineering` holds numbers only, each with the unit in its name. Leave out what nobody measured or printed.
+
+| For | Fields |
+|---|---|
+| Pump, as measured | `flow_m3h`, `head_m` (total head: discharge minus suction), `input_kw` (electrical, from a meter), `hours_per_day`, `needed_hours_per_day`, `required_head_m` |
+| Pump, from the plate | `rated_flow_m3h`, `rated_head_m`, `motor_kw`, `pump_efficiency_percent`, `motor_efficiency_percent` |
+| Tank | `inside_length_m`, `inside_width_m` or `inside_diameter_m` (upright tank), `water_depth_m` (floor to overflow), `low_level_m` (lowest usable level), `volume_m3` (as stated), `fire_reserve_m3`, `daily_use_m3`, and for a night test with inlet and outlets closed `level_drop_m`, `level_drop_hours` |
+| Pipe | `flow_m3h`, `inside_diameter_mm`, `pipe_length_m`, `roughness_c` (Hazen-Williams C) |
+| Electrical | `volts` (between lines when three phase), `amps`, `power_factor`, `input_kw`, `rated_kva`, `hours_per_day` |
+| Chiller or cooling coil | `flow_m3h` (of the water), `supply_c`, `return_c`, `input_kw`, `rated_cooling_kw`, `rated_cop` |
+| Liquid other than water | `density_kg_m3`, `specific_heat_kj_kgk` |
 
 `photos` is a list of `{"file": "photos/IMG_0012.jpg", "caption": "Seal leak at P-01"}`. The path is relative to `survey.json`.
 

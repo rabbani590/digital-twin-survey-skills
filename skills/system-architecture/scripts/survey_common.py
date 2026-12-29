@@ -3,6 +3,7 @@
 The master copy is shared/survey_common.py. Each skill carries its own copy so
 that it can be installed alone. Run `python3 tests/sync_shared.py` after a change.
 """
+import datetime
 import json
 import math
 import re
@@ -20,9 +21,21 @@ CONTROL = {"monitor": "Monitoring only. Nothing is switched or adjusted by the s
            "automatic": "Automatic control, within limits agreed with the site."}
 DEFAULT_MODULES = {"AI": 8, "AO": 4, "DI": 16, "DO": 8}
 DEFAULT_SPARE = 20  # percent
-LISTS = ("floors", "zones", "assets", "panels", "devices", "points", "findings", "gaps", "boundaries", "network_nodes", "decisions", "risks")
+LISTS = ("floors", "zones", "assets", "panels", "devices", "points", "findings", "gaps", "boundaries", "network_nodes", "decisions", "risks", "consumption")
 LEVELS = ("high", "medium", "low")
 NETWORK_KINDS = ("switch", "router", "firewall", "network", "gateway", "edge", "server", "cloud", "application")
+
+# Numbers for calculations, in 'engineering' of an asset. The unit is the last part of the name.
+ENGINEERING = {
+    "flow_m3h": "m³/h", "head_m": "m", "input_kw": "kW", "hours_per_day": "h/day", "needed_hours_per_day": "h/day", "required_head_m": "m",
+    "rated_flow_m3h": "m³/h", "rated_head_m": "m", "motor_kw": "kW", "pump_efficiency_percent": "%", "motor_efficiency_percent": "%",
+    "inside_length_m": "m", "inside_width_m": "m", "inside_diameter_m": "m", "water_depth_m": "m", "low_level_m": "m", "volume_m3": "m³", "fire_reserve_m3": "m³",
+    "daily_use_m3": "m³/day", "level_drop_m": "m", "level_drop_hours": "h",
+    "inside_diameter_mm": "mm", "pipe_length_m": "m", "roughness_c": "",
+    "volts": "V", "amps": "A", "power_factor": "", "rated_kva": "kVA",
+    "supply_c": "°C", "return_c": "°C", "rated_cooling_kw": "kW", "rated_cop": "", "density_kg_m3": "kg/m³", "specific_heat_kj_kgk": "kJ/kg·K"}
+MEDIA = ("electricity", "water", "gas", "diesel", "steam", "heat", "other")
+DESIGN_NUMBERS = ("water_demand_m3_day", "operating_days", "target_power_factor", "floor_area_m2")
 
 
 def load(path):
@@ -379,6 +392,7 @@ def check(data):
         if read is not None and not (isinstance(read, dict) and all(
                 isinstance(v, dict) and v.get("confidence") in ("high", "medium") and v.get("checked") in (None, True, False) for v in read.values())):
             errors.append(f"{r.get('tag')}: photo_values must name each value with a confidence of high or medium")
+    errors.extend(check_calculation_data(data, devices))
     for name in ("zones", "assets", "devices", "findings"):
         for i, row in enumerate(data[name]):
             photos = row.get("photos")
@@ -465,6 +479,60 @@ def check(data):
     return errors, warnings
 
 
+def check_calculation_data(data, devices):
+    """Errors in 'engineering', 'value_sources', 'consumption' and the design figures for calculations."""
+    errors, seen = [], set()
+    for a in data["assets"]:
+        numbers = a.get("engineering")
+        if numbers is None:
+            continue
+        if not isinstance(numbers, dict):
+            errors.append(f"asset {a.get('tag')}: engineering must be an object")
+            continue
+        for k, v in numbers.items():
+            if k not in ENGINEERING:
+                errors.append(f"asset {a.get('tag')}: engineering.{k} is not a known field")
+            elif not is_num(v) or v < 0 and not k.endswith("_c") or k.endswith("_percent") and v > 100 or k == "power_factor" and v > 1 or k.endswith("hours_per_day") and v > 24:
+                errors.append(f"asset {a.get('tag')}: engineering.{k} is not a valid number ({v!r})")
+    for name in ("floors", "zones", "assets", "panels", "devices"):
+        for r in data[name]:
+            read = r.get("value_sources")
+            if read is not None and not (isinstance(read, dict) and all(isinstance(v, dict) and v.get("file") and v.get("confidence") in ("high", "medium") for v in read.values())):
+                errors.append(f"{r.get('tag') or r.get('id')}: value_sources must name each value with a file and a confidence of high or medium")
+    boundaries = {b.get("id") for b in data.get("boundaries") or []}
+    for i, c in enumerate(data.get("consumption") or []):
+        name = c.get("id")
+        if not name or not isinstance(name, str) or name in seen:
+            errors.append(f"consumption[{i}] needs its own text 'id'")
+        seen.add(str(name))
+        if c.get("medium") not in MEDIA:
+            errors.append(f"consumption {name}: medium must be one of {', '.join(MEDIA)}")
+        if not c.get("unit"):
+            errors.append(f"consumption {name}: unit is missing")
+        dates = []
+        for k in ("from", "to"):
+            try:
+                dates.append(datetime.date.fromisoformat(str(c.get(k))))
+            except ValueError:
+                errors.append(f"consumption {name}: '{k}' must be a date such as 2026-04-01")
+        if len(dates) == 2 and dates[1] < dates[0]:
+            errors.append(f"consumption {name}: 'to' is before 'from'")
+        for k in ("quantity", "cost"):
+            if c.get(k) is not None and (not is_num(c[k]) or c[k] < 0):
+                errors.append(f"consumption {name}: '{k}' is not a valid number ({c[k]!r})")
+        if c.get("side") not in (None, "", "in", "out"):
+            errors.append(f"consumption {name}: side must be in or out")
+        if c.get("meter") and c["meter"] not in devices:
+            errors.append(f"consumption {name}: meter '{c['meter']}' is not defined")
+        if c.get("boundary") and c["boundary"] not in boundaries:
+            errors.append(f"consumption {name}: boundary '{c['boundary']}' is not defined")
+    for k in DESIGN_NUMBERS:
+        v, top = data["design"].get(k), {"operating_days": 366, "target_power_factor": 1}.get(k)
+        if v is not None and (not is_num(v) or v <= 0 or top and v > top):
+            errors.append(f"design.{k} is not a valid number ({v!r})")
+    return errors
+
+
 def check_network(data, panels, zones, taken):
     """Errors in 'network_nodes' and in 'connects_to' of the panels."""
     nodes, errors, seen = data.get("network_nodes") or [], [], set()
@@ -514,7 +582,7 @@ def check_network(data, panels, zones, taken):
 def check_design(data, tags):
     """Errors in the fields that the engineering design documents read: decisions, risks, links, alarms and phases."""
     errors, ids = [], {}
-    for name in ("findings", "gaps", "decisions", "risks"):
+    for name in ("findings", "gaps", "decisions", "risks", "consumption"):
         for i, row in enumerate(data.get(name) or []):
             v = row.get("id")
             if v is None and name in ("findings", "gaps"):

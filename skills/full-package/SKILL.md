@@ -5,11 +5,11 @@ description: Make the complete set of digital twin site survey documents in one 
 
 # Full package
 
-Runs the other survey skills in order, so that all documents come from one survey file and agree with each other. It needs these skills beside it: `site-survey-report`, `io-summary`, `bom-preparation`, `digital-twin-3d`, `system-architecture`, `technical-specification`, `implementation-plan`, `engineering-design` and `solution-document`. A missing one is skipped and named.
+Runs the other survey skills in order, so that all documents come from one survey file and agree with each other. It needs these skills beside it: `site-survey-report`, `io-summary`, `bom-preparation`, `digital-twin-3d`, `system-architecture`, `technical-specification`, `implementation-plan`, `engineering-calculations`, `engineering-design` and `solution-document`. A missing one is skipped and named.
 
 ## Steps
 
-1. **Make `survey.json` first.** Follow the "After the visit" steps in the `site-survey-report` skill, up to a clean `--check`. All other documents copy its mistakes, so spend the time here.
+1. **Make `survey.json` first.** Follow the "After the visit" steps in the `site-survey-report` skill, up to a clean `--check`. For PDF, Excel, CAD files, scans and handwritten notes, use the `document-reader` skill. All other documents copy its mistakes, so spend the time here.
 2. **Ask once, in one list,** and only for what changes the result:
    - which assets the client wants connected, when that is not clear
    - whether the system may only read, or may also control
@@ -43,7 +43,7 @@ Runs the other survey skills in order, so that all documents come from one surve
 | Folder | Files |
 |---|---|
 | `client` | Site survey report, IO summary, BOM without prices and makes, 3D page, solution document, system architecture drawings, technical specification, implementation plan |
-| `internal` | Full BOM, BOQ with blank rates, supplier price request, open points for your team, ROI inputs, plan inputs, the engineering design drafts in `design` (DED, FDS, integration specification, risk and gap register, options), the survey file that was used, and `package.json` with the counts |
+| `internal` | Full BOM, BOQ with blank rates, supplier price request, open points for your team, ROI inputs, plan inputs, the calculation workbook when the survey has figures for it, the engineering design drafts in `design` (DED, FDS, integration specification, risk and gap register, options), the survey file that was used, and `package.json` with the counts |
 
 The price request goes to suppliers, and the BOQ goes to whoever quotes for supply and installation. Both are in `internal` because rates are not for the client.
 

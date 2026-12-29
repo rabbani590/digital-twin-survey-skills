@@ -6,7 +6,7 @@
     {
       "name": "digital-twin-survey-skills",
       "source": "./",
-      "description": "Turn a building or plant site survey into a survey report, IO summary, BOM, BOQ, 3D page, system architecture, technical specification, implementation plan and solution document with ROI"
+      "description": "Turn a building or plant site survey into a survey report, IO summary, BOM, BOQ, 3D page, system architecture, technical specification, implementation plan, engineering design, calculations, test and handover documents, and solution document with ROI"
     }
   ]
 }

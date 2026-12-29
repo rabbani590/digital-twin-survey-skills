@@ -10,6 +10,7 @@ import unittest
 
 import openpyxl
 from docx import Document
+from docx.oxml import OxmlElement
 
 SKILL = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(SKILL / "scripts"))
@@ -131,6 +132,16 @@ class Files(unittest.TestCase):
         pdf = pdf_out.convert(self.out / "short.docx")
         self.assertEqual(pdf_out.lost_text(self.out / "short.docx", pdf), 0)
         self.assertGreater(pdf_out.lost_text(self.out / "long.docx", pdf), 90)
+
+    def test_pdf_copy_keeps_the_header_with_two_rows(self):
+        import pdf_out
+        d = Document()
+        t = d.add_table(rows=20, cols=2)
+        t.rows[0]._tr.get_or_add_trPr().append(OxmlElement("w:tblHeader"))
+        d.save(self.out / "a.docx")
+        pdf_out.safe_copy(self.out / "a.docx", self.out / "b.docx")
+        kept = [r.cells[1].paragraphs[0].paragraph_format.keep_with_next for r in Document(self.out / "b.docx").tables[0].rows]
+        self.assertEqual(kept, [True] * 3 + [None] * 17)
 
     def test_empty_survey(self):
         f = self.out / "empty.json"

@@ -2,13 +2,18 @@
 
 ## 1.4.0 (2026-12-29)
 
+### Corrected
+- **PDF files made with 1.3.0 can lack table rows.** LibreOffice can drop the rest of a long table at a page end. The Word files were complete. Make those PDFs again, or compare them with the Word files. The correction covers the tables of every document. A PDF that lacks 3% or more of the words is refused, and without `pdftotext` a warning says that the text was not compared.
+
 ### New
+- **Document reader:** reads PDF, Excel, CSV, Word, DXF, scans and handwritten notes. Each value keeps its source. Values that disagree become gaps.
+- **Engineering calculations:** tanks, pipes, pumps, transformer load, power factor, chillers, bills and balances, as live formulas with the source of each input.
 - **Engineering design:** drafts of the DED, the FDS, an integration specification with a mapping sheet for each protocol, a risk, gap and traceability register, and a comparison of options. Scores and weights come only from people.
 - **Testing and handover:** installation schedule with sensor layouts, FAT and SAT procedures, and one Excel test record. The filled record gives the commissioning report, as-built documents, handover report and O&M manual. Empty results stay empty, and a pass needs a name and a date. Life-safety equipment gets no commands.
-- **Full package:** puts the design drafts in `internal/design`. The files for the client are the same as before.
+- **Full package:** puts the design drafts in `internal/design`. It adds the calculations when the survey has figures for them. The files for the client are the same as before.
 
 ### Survey format
-- New optional fields, among them `decisions`, `risks`, `leads_to`, `data_type`, `scale` and `byte_order`. Old survey files work as before.
+- New optional fields, among them `engineering`, `value_sources`, `consumption`, `decisions`, `risks`, `leads_to`, `data_type`, `scale` and `byte_order`. Old survey files work as before.
 
 ## 1.3.0 (2026-12-29)
 

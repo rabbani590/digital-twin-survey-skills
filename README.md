@@ -14,12 +14,14 @@ Claude skills that turn a building or plant survey into the documents a digital 
 | [company-setup](skills/company-setup) | Your logo, document numbers, colour, font, preferred makes and controller sizes, saved once and used by every skill |
 | [site-survey-report](skills/site-survey-report) | A printable checklist before the visit for 39 industries and building types, with full question sets for hospitals, hotels, dairies, airports and commercial real estate, a phone form to fill in room by room, a "what did we miss?" list while you are on site, and a Word report with photos, a metering schedule and a flow diagram after it |
 | [photo-reader](skills/photo-reader) | An equipment list from your site photos and nameplates, with a confidence level for each value, a check sheet for doubtful ones, and repeated photos pointed out |
+| [document-reader](skills/document-reader) | Survey data from PDF, Excel, Word, DXF drawings, scans and handwritten notes, with the source of each value, a check sheet for doubtful ones, and a list of documents that disagree |
 | [io-summary](skills/io-summary) | An Excel IO list with totals by panel, spare capacity and module counts, with standard points for 96 equipment types, gateway sizing and a communication map |
 | [bom-preparation](skills/bom-preparation) | An Excel bill of materials that shows where each quantity came from, a price request list, a BOQ with separate supply and installation rates, and a copy for the client. It also sizes controllers and 24 V supplies and lists the cables. Options, replaced meters and items on hold are kept apart. Your company's makes, controllers and settings can be saved |
 | [digital-twin-3d](skills/digital-twin-3d) | One offline HTML page with a 3D view of rooms, equipment and sensors, for one or several buildings, with status colours and the history of readings loaded from a file. No live data |
 | [system-architecture](skills/system-architecture) | Drawings of the system, the network and the field devices, with existing, proposed, optional and unconfirmed items marked |
 | [technical-specification](skills/technical-specification) | A Word specification of what each device, controller, network and cable must do, with missing values marked |
 | [implementation-plan](skills/implementation-plan) | Tasks, order and responsibilities, with dates and a bar chart once you give the durations |
+| [engineering-calculations](skills/engineering-calculations) | An Excel workbook with live formulas for tanks, pipes, pumps, transformer load, power factor, chillers, bills and energy or water balances. A missing input leaves the result open |
 | [engineering-design](skills/engineering-design) | Drafts for your engineer: detailed engineering design (DED), functional design specification (FDS), integration specification with a mapping sheet for each protocol, a risk, gap and traceability register, and a comparison of options |
 | [testing-handover](skills/testing-handover) | Installation schedule with sensor layouts, FAT and SAT procedures and one Excel test record. From the filled record: commissioning report, as-built documents, handover report and O&M manual |
 | [solution-document](skills/solution-document) | A Word proposal for the client with an ROI story: cost, savings and payback in a low, base and high case |
@@ -63,6 +65,8 @@ You don't need special commands. Ask in your own words and attach what you have:
 | IO summary | IO summary, IO list, IO count, point list, BMS points, controller sizing |
 | BOM preparation | BOM, BOQ, material list, parts list, what to buy |
 | 3D page | 3D digital twin page, 3D view, 3D site model |
+| Document reader | read this PDF, drawing, scan or handwritten notes |
+| Engineering calculations | tank size, pump power, pipe velocity, power factor, water or energy balance |
 | Engineering design | DED, FDS, integration specification, point mapping, risk register, gap analysis, compare options |
 | Testing and handover | FAT, SAT, commissioning, sensor layout, installation schedule, punch list, O&M manual, as-built, handover |
 | Solution document | solution document, proposal, business case, ROI, payback, savings |
@@ -127,6 +131,14 @@ The form works without a signal and keeps the survey on the phone until you save
 - "Which values are you not sure about? Make a sheet for my engineer to check."
 - "Are any of these photos the same machine?"
 
+### Drawings, PDFs and handwritten notes
+
+- "Read this PDF and the Excel list, and add what they say to the survey."
+- "Read my handwritten notes. Show me each value that you are not sure about."
+- "Take the rooms and tagged symbols from this DXF drawing."
+- "Do these documents disagree anywhere?"
+- "Where did this value come from?"
+
 ### Survey report
 
 - "Here are my survey notes and photos. Write the site survey report."
@@ -186,6 +198,14 @@ The form works without a signal and keeps the survey on the phone until you save
 - "Which values are missing before we can order?"
 - "Make the implementation plan. Which durations do you need from us?"
 - "Here are the delivery times and working days. Show the schedule with a bar chart."
+
+### Engineering calculations
+
+- "How many hours does the water tank last at today's use?"
+- "Check the pump power and the pipe velocity from these figures."
+- "How loaded is the transformer, and what does a better power factor need?"
+- "Make a water balance from these meter readings and bills."
+- "Which figures do you still need for the calculations?"
 
 ### Engineering design
 
@@ -280,6 +300,9 @@ python3 skills/solution-document/scripts/solution_document.py examples/survey.js
 - Missing data is listed as a gap. Prices stay blank until you supply them, and no ROI is shown without real cost figures.
 - The design documents are drafts until a qualified engineer signs them. Registers, limits and loads that nobody gave stay open.
 - Test reports and as-built documents show only what people recorded on site. An empty test never counts as passed. No engineer has reviewed the test methods or the maintenance intervals yet.
+- A DWG drawing must be exported as DXF first. How well handwriting is read has not been measured, so check those values.
+- No engineer has reviewed the calculations.
+- PDF files are made with LibreOffice and compared with the Word file. The comparison needs `pdftotext`. Without it you get a warning: compare the two yourself.
 - Architecture drawings show how data flows. They are not wiring diagrams. Anything that the survey does not confirm is marked "To confirm".
 - Gateway, power supply and cable results depend on datasheet values. Until someone enters them, they stay open.
 - A confidence level for a photo is a judgement, not a measured probability.
