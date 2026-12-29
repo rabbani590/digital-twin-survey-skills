@@ -33,7 +33,7 @@ Turns `survey.json` into five documents that agree with the IO summary, the BOM 
    python3 scripts/design_documents.py survey.json design
    ```
 
-   `--only ded,fds` makes some of them. `--calculations calculations.json` adds the results of the engineering-calculations skill.
+   `--only ded,fds` makes some of them. `--pdf` also saves the Word files as PDF, which needs LibreOffice. `--calculations calculations.json` adds the results of the engineering-calculations skill.
 6. **Read them as the engineer would.** Correct `survey.json` and run again. Do not correct numbers in Word or Excel.
 7. **Report** the open release checks first, then the high risks, the items without a recorded reason, and the questions without a decision.
 
@@ -46,7 +46,7 @@ Turns `survey.json` into five documents that agree with the IO summary, the BOM 
 - "Same tag. To confirm" in the traceability sheet is only a match by name, not a reason.
 - Life-safety equipment is only read. Commands on it are left out, and the script names them.
 - The 3D page has no live connection. Never describe it as part of the data path.
-- Name standards only as something to check. Never write that the design meets one.
+- Name standards only as something to check. The detailed design takes them from [references/indian-standards.json](references/indian-standards.json). Never write that the design meets one.
 - Write no password, join key or certificate in any file.
 - The technical specification, implementation plan, FAT, SAT and handover documents have their own skills. Refer to them, and do not repeat them.
 

@@ -97,11 +97,17 @@ class Files(unittest.TestCase):
 
     def test_calculations_are_shown_as_given(self):
         f = self.out / "calc.json"
-        f.write_text(json.dumps([{"item": "WT-01", "title": "Stored volume", "result": 10, "unit": "m3", "status": "calculated"}, {"item": "P-01", "title": "Pump head", "result": None, "unit": "m", "status": "open"}]))
+        f.write_text(json.dumps({"calculations": [
+            {"item": "WT-01", "title": "Stored volume", "result": 10, "unit": "m3", "status": "Calculated", "inputs": [{"name": "Length", "from": "private-notes.xlsx"}]},
+            {"item": "P-01", "title": "Pump head", "result": None, "unit": "m", "status": "Open", "missing": ["discharge pressure"]},
+            {"item": "P-01", "title": "Pump efficiency", "result": 137.5, "unit": "%", "status": "Check the inputs"}]}))
         r = self.run_script(CLINIC, self.out / "c", "--only", "ded", "--calculations", f)
         self.assertEqual(r.returncode, 0, r.stderr)
         text = words(self.out / "c/detailed-engineering-design.docx")
-        self.assertIn("Stored volume", text)
+        for word in ("Stored volume", "Missing: discharge pressure", "Not used"):
+            self.assertIn(word, text)
+        for word in ("137.5", "private-notes"):
+            self.assertNotIn(word, text)
         self.assertEqual([p.name for p in (self.out / "c").iterdir()], ["detailed-engineering-design.docx"])
 
     def test_final_check_finds_nothing_to_stop(self):
@@ -111,6 +117,20 @@ class Files(unittest.TestCase):
         names = ("detailed-engineering-design.docx", "functional-design-specification.docx", "integration-specification.xlsx")
         r = subprocess.run([sys.executable, str(check), *(str(self.out / "d" / n) for n in names), "--client", "--survey", str(CLINIC)], capture_output=True, text=True)
         self.assertNotIn("STOP", r.stdout)
+
+    def test_pdf_with_lost_rows_is_refused(self):
+        import pdf_out
+        if not pdf_out.shutil.which("pdftotext") or not pdf_out.office():
+            self.skipTest("LibreOffice and pdftotext are needed")
+        long, short = Document(), Document()
+        for i in range(60):
+            long.add_paragraph("Several ordinary words in this line")
+        short.add_paragraph("Several ordinary words in this line")
+        long.save(self.out / "long.docx")
+        short.save(self.out / "short.docx")
+        pdf = pdf_out.convert(self.out / "short.docx")
+        self.assertEqual(pdf_out.lost_text(self.out / "short.docx", pdf), 0)
+        self.assertGreater(pdf_out.lost_text(self.out / "long.docx", pdf), 90)
 
     def test_empty_survey(self):
         f = self.out / "empty.json"

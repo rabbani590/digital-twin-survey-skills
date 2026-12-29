@@ -1,4 +1,4 @@
-"""Word helpers for the technical specification and the implementation plan."""
+"""Word helpers for the technical specification, the implementation plan and the design documents."""
 import sys
 
 import house_style
@@ -80,7 +80,9 @@ class Page:
                     self.shade(c, "FFF2CC")
                 for p in c.paragraphs:
                     p.paragraph_format.space_after = self.Pt(2)
-                    p.paragraph_format.keep_with_next = len(rows) <= 11 and i < len(rows) - 1
+                    # Short tables stay whole. Long ones keep the header with two rows: LibreOffice can lose all later rows
+                    # in the PDF when only one row fits under a repeated header at the end of a page.
+                    p.paragraph_format.keep_with_next = i < len(rows) - 1 and (len(rows) <= 11 or i < 3)
                     for run in p.runs:
                         run.font.size = self.Pt(size)
                         run.bold = i == 0 or bold_first and j == 0
