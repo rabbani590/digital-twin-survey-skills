@@ -20,7 +20,8 @@ CONTROL = {"monitor": "Monitoring only. Nothing is switched or adjusted by the s
            "automatic": "Automatic control, within limits agreed with the site."}
 DEFAULT_MODULES = {"AI": 8, "AO": 4, "DI": 16, "DO": 8}
 DEFAULT_SPARE = 20  # percent
-LISTS = ("floors", "zones", "assets", "panels", "devices", "points", "findings", "gaps", "boundaries")
+LISTS = ("floors", "zones", "assets", "panels", "devices", "points", "findings", "gaps", "boundaries", "network_nodes")
+NETWORK_KINDS = ("switch", "router", "firewall", "network", "gateway", "edge", "server", "cloud", "application")
 
 
 def load(path):
@@ -417,6 +418,7 @@ def check(data):
         errors.append(f"project.control_scope must be one of {', '.join(CONTROL)}")
     if data["project"].get("control_scope") in ("monitor", "advise") and any(p.get("signal") in ("AO", "DO") for p in data["points"]):
         warnings.append("the project only monitors, but the points include commands (AO or DO)")
+    errors.extend(check_network(data, panels, zones, assets | devices))
     by_floor = {f.get("id"): f for f in data["floors"]}
     for f in data["floors"]:
         parent = f.get("mezzanine_of")
@@ -446,6 +448,52 @@ def check(data):
             if s not in HARDWIRED or not isinstance(n, int) or isinstance(n, bool) or n < 1:
                 errors.append(f"design.module_channels.{s} must be a whole number for AI, AO, DI or DO")
     return errors, warnings
+
+
+def check_network(data, panels, zones, taken):
+    """Errors in 'network_nodes' and in 'connects_to' of the panels."""
+    nodes, errors, seen = data.get("network_nodes") or [], [], set()
+    for i, n in enumerate(nodes):
+        tag = n.get("tag")
+        if not tag or not isinstance(tag, str):
+            errors.append(f"network_nodes[{i}] has no text 'tag'")
+        elif tag in seen or tag in panels or tag in taken:
+            errors.append(f"network_nodes: duplicate tag '{tag}'")
+        else:
+            seen.add(tag)
+    onward = {}
+    for n in nodes:
+        tag, links = n.get("tag"), n.get("links")
+        if n.get("kind") not in NETWORK_KINDS:
+            errors.append(f"network node {tag}: kind must be one of {', '.join(NETWORK_KINDS)}")
+        if n.get("status", "unknown") not in STATUSES:
+            errors.append(f"network node {tag}: unknown status '{n['status']}'")
+        if n.get("scope") not in (None, "", *SCOPES):
+            errors.append(f"network node {tag}: scope must be base, optional or conditional")
+        if n.get("zone") and n["zone"] not in zones:
+            errors.append(f"network node {tag}: zone '{n['zone']}' is not defined")
+        if links is not None and not (isinstance(links, list) and all(isinstance(t, str) for t in links)):
+            errors.append(f"network node {tag}: links must be a list of tags")
+            continue
+        errors.extend(f"network node {tag}: links '{t}' is not defined" for t in links or [] if t not in seen and t not in panels)
+        onward[tag] = list(links or [])
+    for p in data["panels"]:
+        to = p.get("connects_to")
+        if to in (None, ""):
+            continue
+        if not isinstance(to, str) or to not in seen and to not in panels:
+            errors.append(f"panel {p.get('tag')}: connects_to '{to}' is not defined")
+        else:
+            onward.setdefault(p.get("tag"), []).append(to)
+    left = {t: set(v) for t, v in onward.items()}  # take away the ends again and again; what stays is a loop
+    while True:
+        ends = {t for v in left.values() for t in v if t not in left} | {t for t, v in left.items() if not v}
+        if not ends:
+            break
+        left = {t: v - ends for t, v in left.items() if t not in ends}
+    if left:
+        errors.append(f"the network links form a loop: {', '.join(sorted(map(str, left)))}. Give 'links' only in the direction of the dashboards")
+    return errors
 
 
 def report_checks(data, stream=sys.stderr):

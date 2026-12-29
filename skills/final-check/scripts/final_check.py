@@ -269,7 +269,7 @@ def against_survey(docs, path):
     except (OSError, ValueError) as e:
         sys.exit(f"Cannot read {path}: {e}")
     out, pr = [], s.get("project") or {}
-    known = {str(r.get("tag")) for k in ("assets", "panels", "devices", "points") for r in s.get(k) or []}
+    known = {str(r.get("tag")) for k in ("assets", "panels", "devices", "points", "network_nodes") for r in s.get(k) or []}
     shapes = {re.sub(r"\d+", "0", t) for t in known}
     counts = {"assets": len(s.get("assets") or []), "devices": len(s.get("devices") or []), "points": len(s.get("points") or []), "findings": len(s.get("findings") or [])}
     options = {str(r.get("tag")) for r in s.get("devices") or [] if r.get("scope") in ("optional", "conditional")}
