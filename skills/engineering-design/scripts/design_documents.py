@@ -45,9 +45,9 @@ def main():
             found = json.loads(pathlib.Path(a.calculations).read_text(encoding="utf-8-sig"))
         except (OSError, ValueError) as e:
             sys.exit(f"Cannot read {a.calculations}: {e}")
-        found = found.get("results") if isinstance(found, dict) else found
+        found = found.get("calculations") if isinstance(found, dict) else found
         if not isinstance(found, list) or not all(isinstance(r, dict) for r in found):
-            sys.exit(f"{a.calculations}: expected a list of results")
+            sys.exit(f"{a.calculations}: expected the calculations.json of the engineering-calculations skill")
         x.calculations = found
     if a.start_decisions:
         path = pathlib.Path(a.start_decisions)

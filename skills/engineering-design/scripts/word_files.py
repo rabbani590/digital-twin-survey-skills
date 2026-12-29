@@ -69,12 +69,15 @@ def calculations(w, results):
     """Results of the engineering-calculations skill, as they stand. Nothing is calculated here."""
     rows = []
     for r in results:
-        value = r.get("result")
-        rows.append([r.get("item"), r.get("title"), "Open" if value is None else f"{value:g}" if sc.is_num(value) else value, r.get("unit") or "-", str(r.get("status") or "open").capitalize()])
+        value, status, lacks = r.get("result"), str(r.get("status") or "Open"), r.get("missing") or []
+        doubt = status.lower().startswith("check")  # contradicting inputs: a value here would be read as a design value
+        shown = "Not used" if doubt else "Open" if value is None or status == "Open" else f"{value:,.10g}" if sc.is_num(value) else value
+        lacks = ", ".join(map(str, lacks)) if isinstance(lacks, list) else str(lacks)
+        rows.append([r.get("item"), r.get("title"), shown, r.get("unit") if shown not in ("Open", "Not used") and r.get("unit") else "-", status + (f". Missing: {lacks}" if lacks else "")])
     if rows:
         w.heading("Equipment calculations")
         w.para("Taken from the engineering calculations. That workbook shows each formula and input.")
-        w.table(["Item", "Calculation", "Result", "Unit", "Status"], rows, [3.4, 6, 2.6, 2, 3])
+        w.table(["Item", "Calculation", "Result", "Unit", "Status"], rows, [2.6, 5, 2.4, 1.8, 5.2])
 
 
 def detailed_design(x, look, path):
