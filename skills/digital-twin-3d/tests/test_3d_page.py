@@ -2,6 +2,7 @@
 import json
 import pathlib
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -157,6 +158,77 @@ class Page(unittest.TestCase):
         data["project"]["name"] = "</script><img src=x onerror=alert(1)>__MODEL__"
         self.assertEqual(self.build(data)["site"]["name"], data["project"]["name"])
         self.assertNotIn("<img src=x", self.html)
+
+    def test_like_equipment_stands_in_a_row_without_overlap(self):
+        data = self.survey(assets=[{"tag": f"CH{i}", "type": "chiller", "zone": "Z"} for i in range(4)] + [{"tag": "P1", "type": "pump", "zone": "Z", "x": 15, "y": 10}])
+        data["zones"] = [{"id": "Z", "floor": "G", "x": 0, "y": 0, "length_m": 30, "width_m": 20}]
+        e = self.build(data)["equipment"]
+        for i, a in enumerate(e):
+            for b in e[i + 1:]:
+                self.assertTrue(abs(a["x"] - b["x"]) >= (a["w"] + b["w"]) / 2 or abs(a["y"] - b["y"]) >= (a["d"] + b["d"]) / 2, (a["id"], b["id"]))
+        self.assertTrue(len({c["x"] for c in e[:4]}) == 1 or len({c["y"] for c in e[:4]}) == 1)
+        self.assertEqual((e[4]["x"], e[4]["y"]), (15, 10))
+
+    def test_cabinets_and_room_sensors_stand_at_a_wall(self):
+        m = self.build(self.survey(assets=[{"tag": "DB", "type": "panel", "zone": "Z"}], panels=[{"tag": "GW", "zone": "Z", "status": "new"}], devices=[{"tag": "IAQ", "zone": "Z"}]))
+        for e in m["equipment"]:
+            self.assertLess(page.wall_distance(L_ROOM, e["x"], e["y"]), .5)
+            self.assertGreater(page.wall_distance(L_ROOM, e["x"], e["y"]), 0)
+        self.assertLess(page.wall_distance(L_ROOM, m["points"][0]["x"], m["points"][0]["y"]), .2)
+
+    def test_full_room_and_clashing_measurements_are_reported(self):
+        data = self.survey(assets=[{"tag": f"CT{i}", "type": "cooling tower", "zone": "Z"} for i in range(6)])
+        self.assertTrue(any("no clear space" in n for n in self.build(data)["notes"]))
+        box = {"zone": "Z", "x": 1.5, "y": 1.5, "z": 0, "size_m": [1, 1, 1]}
+        self.assertTrue(any("A and B" in n and "overlap" in n for n in self.build(self.survey(assets=[{"tag": "A", **box}, {"tag": "B", **box, "x": 2}]))["notes"]))
+        self.assertFalse(any("overlap" in n for n in self.build(self.survey(assets=[{"tag": "A", **box}, {"tag": "B", **box, "z": 1}]))["notes"]))
+
+    def test_status_facts_reach_the_page(self):
+        m = self.build(self.survey(
+            assets=[{"tag": "P1", "zone": "Z", "condition": "poor", "pipe_dn_mm": 80, "photos": [{"file": "private/a.jpg", "caption": "Seal"}]}],
+            panels=[{"tag": "GW", "zone": "Z", "status": "new", "connects_to": "PLC"}, {"tag": "PLC", "zone": "Z", "status": "existing"}],
+            devices=[{"tag": "OLD", "zone": "Z", "status": "existing"}, {"tag": "NEW", "zone": "Z", "status": "new", "replaces": "OLD", "panel": "GW"},
+                     {"tag": "OPT", "zone": "Z", "status": "new", "scope": "optional", "panel": "GW"}],
+            points=[{"tag": "N.F", "device": "NEW", "signal": "AI"}, {"tag": "O.F", "device": "OPT", "signal": "AI"}],
+            findings=[{"location": "P1", "priority": "high"}, {"location": "P1", "priority": "high", "urgent": False}]))
+        asset, gateway, _ = m["equipment"]
+        old, new, opt = m["points"]
+        self.assertEqual((asset["condition"], gateway["to"], old["replaced_by"], new["replaces"], opt["scope"]), ("poor", "PLC", "NEW", "OLD", "optional"))
+        self.assertIn(["Pipe size", "DN 80"], asset["details"])
+        self.assertIn(["Photos in survey", "Seal (a.jpg)"], asset["details"])
+        self.assertIn(["Signals wired, base scope", "AI 1"], gateway["details"])  # the option is not counted
+        self.assertEqual([f["urgent"] for f in m["findings"]], [True, False])
+
+    def test_team_only_fields_stay_out(self):
+        m = self.build(self.survey(devices=[{"tag": "M", "zone": "Z", "serial": "SER-1", "address": "10.0.0.9", "power_w": 6, "photo_values": {"model": {"photo": "x.jpg", "confidence": "high"}}}]))
+        self.assertNotRegex(json.dumps(m), "SER-1|10.0.0.9|x.jpg")
+        self.assertIn(["Power use", "6 W"], m["points"][0]["details"])
+
+    @unittest.skipUnless(shutil.which("node"), "needs Node.js")
+    def test_history_and_old_values(self):
+        viewer = (HERE.parent / "assets" / "viewer.template.html").read_text(encoding="utf-8")
+        code = viewer[viewer.index("const number = v"):viewer.index("const round = n")]
+        script = """
+const box = {}, $ = id => box[id] || (box[id] = {options: [{value: "readings"}], setAttribute() {}}), state = {layers: {}, at: null};
+const pointOf = {A: {range: "0-10", unit: "bar"}, B: {}, C: {}}; let loaded = {}, loadedFile = ""; const refresh = () => {}, drawInfo = () => {}, requestAnimationFrame = f => f();
+""" + code + """
+const out = {}, rows = [];
+for (let h = 10; h < 24; h++) rows.push(["A", h === 23 ? "11" : "5", `2026-01-01 ${h}:00`, ""]);
+for (let h = 10; h < 14; h++) rows.push(["B", "1", `2026-01-01T${h}:00`, ""]);
+useReadings(rows.reverse(), "f.csv");
+out.end = [latest("A").value, outside(pointOf.A, latest("A")), isOld("A"), isOld("B"), $("badge").textContent];
+$("when").value = 3; goTo(3); out.back = [latest("A").value, outside(pointOf.A, latest("A")), isOld("B"), $("badge").textContent];
+goTo(0); out.none = latest("C");
+useReadings([["A", "1", "01/02/2026", ""], ["A", "2", "02/02/2026", ""]], "g.csv"); out.other = [latest("A").value, $("history").hidden, isOld("A")];
+console.log(JSON.stringify(out));"""
+        r = subprocess.run(["node", "-e", script], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        got = json.loads(r.stdout)
+        self.assertEqual(got["end"], ["11", True, False, True, "Loaded readings, not live · newest 2026-01-01 23:00"])
+        self.assertEqual(got["back"][:3], ["5", False, False])
+        self.assertIn("not live · history at 2026-01-01", got["back"][3])
+        self.assertIsNone(got["none"])
+        self.assertEqual(got["other"], ["2", True, False])
 
 
 if __name__ == "__main__":

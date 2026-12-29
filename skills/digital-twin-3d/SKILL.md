@@ -44,12 +44,28 @@ PT-01.P,4.2,2026-01-16T10:00,bar
 ```
 
 - `tag` is the tag of a signal in `points`, not of the device. The script lists tags it doesn't know. Fix those with the user, and don't guess a match.
-- Repeat a tag to show a trend. The page shows the last value by time. Use times such as `2026-01-16T10:00`, because other date styles are kept in file order.
+- Repeat a tag to give it a history. When every row has a time such as `2026-01-16T10:00`, the page gets a slider that shows the values as they were at any time in the file. With other date styles the values stay in file order and there is no slider.
+- A time without a zone is shown as written. Don't mix times with and without a zone in one file.
+- A value is marked old when its signal stopped more than five of its usual intervals before the time shown. A signal with one value is old as soon as the file holds a later time.
 - A value outside the signal's `range` is marked. It usually means a sensor, wiring or scaling fault. It is not an alarm limit.
 - The limit is 50,000 rows. For more, ask for a shorter period or a longer interval.
 - If a device marked `new` has readings, it has been installed since the survey. Ask the user before changing its status.
 
 The reader can also load a newer CSV with the button on the page. That file stays on their computer and isn't saved into the page.
+
+## Colour views
+
+"Colour by" changes what the colours mean. Each view has a legend with counts, and clearing a line hides those items. Every colour comes from a survey field or a loaded file:
+
+| View | From |
+|---|---|
+| Project status | `status`, `scope`, `action` and `replaces` of devices and panels. Surveyed equipment is grey, because the survey has no such status for it |
+| Condition | `condition` of equipment |
+| Findings | The most serious finding whose `location` names the tag |
+| Monitoring | Whether a device names the equipment in `asset`, and `monitor: false`. It says nothing about whether data arrives |
+| Loaded readings | The loaded file: inside or outside the sensor range, old, or no value |
+
+Fill in these fields when the source gives them. Don't set a condition or status to make a view look complete.
 
 ## Missing data
 
@@ -57,7 +73,7 @@ Never invent a coordinate, size or reading to make the page look complete. Leave
 
 | Missing | What the page shows |
 |---|---|
-| Position of an item | Placed inside its room, or beside its equipment, with a dashed outline |
+| Position of an item | Placed inside its room with a dashed outline: cabinets and room sensors at a wall, like equipment in a row, other devices beside their equipment |
 | Size of equipment | A typical size for its type, with a dashed outline |
 | Known type of equipment | A plain box. Set `type` to a common word such as pump, ahu, chiller, tank or panel to get its shape |
 | Position or size of a room | A room with a dashed outline beside the measured rooms, 6 x 5 m if the size is missing too |
@@ -66,15 +82,17 @@ Never invent a coordinate, size or reading to make the page look complete. Leave
 | Place of a building on the site | Beside the other buildings, each starting at ground level |
 | Any link to a room | Listed on the page but not drawn |
 
-Each case appears under "Survey gaps and assumptions" on the page. That list also flags overlapping rooms, items placed outside their room, and rooms whose written size differs from the drawn shape, which usually mean a typing mistake or mixed units.
+Each case appears under "Survey gaps and assumptions" on the page. That list also flags overlapping rooms, items placed outside their room, measured equipment that overlaps or is taller than its floor, rooms too full for their equipment, and rooms whose written size differs from the drawn shape, which usually mean a typing mistake or mixed units.
 
 ## What the reader can do on the page
 
 - Choose a building or a floor, spread the floors apart, and switch systems on or off
 - Tell existing devices (balls) from new ones (diamonds) and unconfirmed ones (pyramids)
-- Load readings, and see the last value and trend of each signal
+- Colour the model by system, project status, condition, findings, monitoring or loaded readings
+- Load readings, move through their history, and see a chart of each signal
 - Search by tag, name or room, and click an item for its details, signals, findings and connections
-- Save the current view, with its labels, as a PNG for the report
+- Save the current view, with its labels, legend and "not live" note, as a PNG for the report
+- Open the page at one item by adding its tag to the address, such as `digital-twin-3d.html#P-01`
 
 Floors start slightly apart so that lower floors are visible. Set the slider to zero for true heights.
 
@@ -87,7 +105,7 @@ Floors start slightly apart so that lower floors are visible. Set the slider to 
 
 ## Before sharing
 
-All survey text is inside the HTML file, including client name, surveyor, notes gaps and any readings. For wider sharing, build the page from a copy of `survey.json` with private details removed.
+All survey text is inside the HTML file, including client name, surveyor, notes, gaps, photo names and any readings. For wider sharing, build the page from a copy of `survey.json` with private details removed.
 
 ## Changing the page
 

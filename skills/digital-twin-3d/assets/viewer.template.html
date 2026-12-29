@@ -16,6 +16,7 @@ h2{font-size:13px;margin:0 0 6px}
 button,select,input{font:inherit;color:inherit}
 button,select,input[type=search]{border:1px solid var(--line);background:#fff;border-radius:6px;padding:6px 9px;min-height:34px}
 button{cursor:pointer}
+button:disabled{opacity:.45;cursor:default}
 button:hover{background:#f3f6f8}
 :focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 #side{background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
@@ -49,7 +50,10 @@ label .n{margin-left:auto;color:var(--mute);font-variant-numeric:tabular-nums}
 #labels span.warn{background:#ffe0b8;color:#1c2733}
 #badge{position:absolute;left:12px;bottom:12px;background:#fff4d6;border:1px solid #e5cf94;border-radius:6px;padding:4px 9px;font-size:12px;max-width:calc(100% - 24px)}
 .val{background:#eef4f8;border-radius:5px;padding:4px 7px;margin-top:4px}.val.warn{background:#ffe0b8}
-.trend svg{display:block;width:100%;height:34px;margin-top:4px}.trend polyline{fill:none;stroke:var(--accent);stroke-width:1.5}
+.steps{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;font-variant-numeric:tabular-nums}#whenText{text-align:center;font-size:13px}
+#legend input{margin:0}#legend .n{padding-left:8px}
+.trend{margin-top:6px}.trend text{font-size:10px;fill:var(--mute)}.trend .axis{stroke:var(--line)}.trend .now{stroke:#d1005d;stroke-dasharray:3 2}.trend .band{fill:#eef4f8}
+.trend svg{display:block;width:100%;height:auto;margin-top:4px}.trend path{fill:none;stroke:var(--accent);stroke-width:1.5}
 #tip{position:absolute;pointer-events:none;background:var(--ink);color:#fff;padding:4px 8px;border-radius:5px;font-size:12px;max-width:260px;z-index:3}
 #info{position:absolute;right:12px;top:12px;width:300px;max-width:calc(100% - 24px);max-height:calc(100% - 24px);overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px;z-index:2}
 #info header{display:flex;gap:8px;align-items:flex-start;justify-content:space-between}
@@ -67,6 +71,7 @@ details summary{cursor:pointer;min-height:27px}
 @media(max-width:760px){
  body{grid-template-columns:minmax(0,1fr);grid-template-rows:55vh auto;height:auto;overflow:auto}
  #stage{order:-1}#side{border:0}#controls{max-height:none}#list{max-height:50vh}
+ #badge{bottom:auto;top:56px}
  #info{top:auto;bottom:8px;right:8px;width:calc(100% - 16px);max-height:42%}
 }
 @media print{#side,#bar{display:none}body{display:block}#stage{height:100vh}}
@@ -80,11 +85,14 @@ details summary{cursor:pointer;min-height:27px}
    <label class="field">Floor<select id="floor"></select></label>
    <label class="field" id="explodeWrap">Spread floors apart<input id="explode" type="range" min="0" max="12" step="0.5" value="0"></label>
   </section>
+  <section><label class="field">Colour by<select id="view"></select></label><div id="legend"></div><p class="meta" id="vnote"></p></section>
   <section><h2>Systems</h2><div id="systems"></div></section>
   <section><h2>Show</h2><div id="layers"></div></section>
   <section><h2>Readings</h2>
    <button id="rload">Load readings (CSV)</button><input id="rfile" type="file" accept=".csv,.txt,text/csv" hidden>
    <label id="valuesRow" hidden><input id="valuesOn" type="checkbox">Show loaded values</label>
+   <div id="history" hidden><label class="field">Show values as at<input id="when" type="range" min="0" step="1"></label>
+    <div class="steps"><button id="back" aria-label="Previous reading time">Back</button><output id="whenText" for="when"></output><button id="next" aria-label="Next reading time">Next</button></div></div>
    <p class="meta" id="rinfo" aria-live="polite">Optional. The file stays on this computer.</p></section>
   <section id="about" hidden><details><summary>Survey summary</summary><p></p></details></section>
   <section id="finds" hidden><details><summary></summary><ul></ul></details></section>
@@ -120,13 +128,54 @@ const floors = by(M.floors), zones = by(M.zones);
 const items = [...M.equipment.map(e => ({...e, kind: "equipment"})), ...M.points.map(p => ({...p, kind: "point"}))];
 items.forEach(i => i.key = i.kind + ":" + i.id);
 const equip = Object.fromEntries(items.filter(i => i.kind === "equipment").map(i => [i.id, i]));
-const state = {floor: "", q: "", explode: M.floors.length > 1 ? 3 : 0, sel: null, sys: new Set(SYS.map(s => s.id)),
+const state = {floor: "", q: "", explode: M.floors.length > 1 ? 3 : 0, sel: null, view: "system", hide: new Set(), at: null, sys: new Set(SYS.map(s => s.id)),
   layers: {equipment: true, existing: true, new: true, unknown: true, rooms: true, feeds: true, tags: false}};
 const STATUS = {existing: "Existing", new: "New, to be supplied", unknown: "Not confirmed"};
 
 const findingText = f => [f.priority && f.priority[0].toUpperCase() + f.priority.slice(1) + " priority", f.location, f.observation, f.recommendation].filter(Boolean).map(t => t.replace(/\.$/, "")).join(". ") + ".";
 
+/* ---------- colour views: every colour comes from the survey or from a loaded file ---------- */
+const GREY = "#b4bdc5", worst = (ids, list) => ids.find(x => list.includes(x));
+const devicesOf = i => items.filter(p => p.kind === "point" && p.asset === i.id);
+const findingsOf = Object.fromEntries(items.map(i => [i.id, M.findings.filter(f => f.tags.includes(i.id))]));
+const VIEWS = {
+  system: {name: "System", cats: SYS.map(s => [s.id, s.name, s.color]), of: i => i.system},
+  project: {name: "Project status", cats: [["existing", "Existing, stays", "#0072b2"], ["new", "New", "#009e73"], ["replacement", "New, replaces an old one", "#56b4e9"], ["out", "Existing, to be replaced", "#d55e00"],
+    ["option", "Option or conditional", "#cc79a7"], ["unknown", "Not confirmed", "#e69f00"], ["site", "Surveyed equipment", GREY]],
+    of: i => i.kind === "equipment" && !i.panel_item ? "site" : i.scope && i.scope !== "base" ? "option" : i.replaced_by || (i.status === "existing" && i.action === "replace") ? "out"
+      : i.action === "integrate_or_replace" ? "unknown" : i.status === "new" && i.replaces ? "replacement" : i.status},
+  condition: {name: "Condition", cats: [["good", "Good", "#009e73"], ["fair", "Fair", "#e69f00"], ["poor", "Poor", "#d55e00"], ["unknown", "Condition not recorded", "#56b4e9"], ["na", "Sensors and panels", GREY]],
+    of: i => i.kind !== "equipment" || i.panel_item ? "na" : ["good", "fair", "poor"].includes(i.condition) ? i.condition : "unknown"},
+  findings: {name: "Findings", cats: [["urgent", "Urgent", "#a50f3c"], ["high", "High priority", "#d55e00"], ["medium", "Medium priority", "#e69f00"], ["low", "Low priority", "#56b4e9"], ["none", "No finding names it", GREY]],
+    note: "Only findings that name a tag can be coloured.", of: i => worst(["urgent", "high", "medium", "low"], findingsOf[i.id].map(f => f.urgent ? "urgent" : f.priority.toLowerCase())) || "none"},
+  monitor: {name: "Monitoring", cats: [["now", "Has an existing device", "#0072b2"], ["plan", "New device planned", "#009e73"], ["open", "Device not confirmed or optional", "#e69f00"], ["never", "Recorded only, not to be connected", "#4b5563"], ["none", "No device on it", "#d55e00"], ["na", "Sensors and panels", GREY]],
+    note: "Devices are sensors, meters and interfaces. This shows where they are, not whether they send data.",
+    of: i => { if (i.kind !== "equipment" || i.panel_item) return "na"; if (i.monitor === false) return "never"; const d = devicesOf(i).map(VIEWS.project.of);
+      return d.includes("existing") ? "now" : d.some(x => x === "new" || x === "replacement") ? "plan" : d.length ? "open" : "none"; }},
+  readings: {name: "Loaded readings", cats: [["bad", "Outside the sensor range", "#d55e00"], ["old", "Old value", "#cc79a7"], ["ok", "Inside the sensor range", "#009e73"], ["free", "Value, no range to check", "#56b4e9"], ["none", "No loaded value", GREY]],
+    note: "From the loaded file, not live. Equipment takes the colour of the sensor on it that needs most attention. Old means that other signals in the file go on for much longer.",
+    of: i => i.kind === "equipment" ? worst(["bad", "old", "ok", "free"], devicesOf(i).map(VIEWS.readings.of)) || "none"
+      : worst(["bad", "old", "ok", "free"], i.signals.map(p => { const v = latest(p.tag); return !v ? "" : outside(p, v) ? "bad" : isOld(p.tag) ? "old" : hasRange(p, v) ? "ok" : "free"; })) || "none"},
+};
+Object.entries(VIEWS).forEach(([k, v]) => { v.color = Object.fromEntries(v.cats.map(c => [c[0], c[2]])); v.label = Object.fromEntries(v.cats.map(c => [c[0], c[1]])); });
+let catOf = {}; // item key -> category in the current view, refilled before each redraw
+const colorOf = i => VIEWS[state.view].color[catOf[i.key]] || GREY;
+function drawView() {
+  const v = VIEWS[state.view]; catOf = Object.fromEntries(items.map(i => [i.key, v.of(i)]));
+  $("vnote").textContent = v.note || ""; $("vnote").hidden = !v.note; $("legend").hidden = state.view === "system";
+  for (const sw of $("systems").querySelectorAll(".sw")) sw.hidden = state.view !== "system"; // these colours belong to the system view
+  if (state.view === "system") return;
+  const count = {}; for (const i of items) count[catOf[i.key]] = (count[catOf[i.key]] || 0) + 1;
+  const focus = document.activeElement && document.activeElement.dataset.cat;
+  $("legend").replaceChildren();
+  for (const [id, name, color] of v.cats) if (count[id]) { const sw = el("span", {className: "sw"}); sw.style.background = color; const c = toggle($("legend"), name, sw, count[id], !state.hide.has(id));
+    c.dataset.cat = id; c.onchange = e => { e.target.checked ? state.hide.delete(id) : state.hide.add(id); refresh(); }; if (focus === id) c.focus(); }
+}
+function setView(k) { state.view = k; state.hide.clear(); $("view").value = k; refresh(); drawInfo(); }
+
 /* ---------- side panel ---------- */
+$("view").append(...Object.entries(VIEWS).map(([k, v]) => el("option", {value: k, textContent: v.name, disabled: k === "readings"})));
+$("view").onchange = e => setView(e.target.value);
 $("title").textContent = M.site.name;
 $("meta").textContent = M.site.meta.join(" · ");
 if (M.site.company) $("meta").after(el("p", {className: "meta", textContent: M.site.company}));
@@ -170,7 +219,7 @@ if (M.site.summary) { $("about").hidden = false; $("about").querySelector("p").t
 $("q").oninput = e => { state.q = e.target.value.trim().toLowerCase(); refresh(); };
 
 const where = i => i.floor ? [sites.length > 1 && floors[i.floor].building, floors[i.floor].name, zones[i.zone] && zones[i.zone].name].filter(Boolean).join(", ") : "Location not recorded";
-const visible = i => shown(i.floor) && state.sys.has(i.system) &&
+const visible = i => shown(i.floor) && !state.hide.has(catOf[i.key]) && state.sys.has(i.system) &&
   (i.kind === "equipment" ? state.layers.equipment : state.layers[i.status]) &&
   (!state.q || (i.id + " " + i.name + " " + i.type + " " + where(i)).toLowerCase().includes(state.q));
 
@@ -178,40 +227,46 @@ function drawList() {
   const v = items.filter(visible);
   $("count").textContent = v.length + " of " + items.length + " items";
   $("list").replaceChildren(...v.map(i => {
-    const sh = el("span", {className: "shape " + (i.kind === "equipment" ? "" : {existing: "dot", new: "dia", unknown: "tri"}[i.status])}); sh.style.background = sysOf[i.system].color;
-    const b = el("button", {}, sh, el("span", {className: "t"}, i.id, el("small", {textContent: [i.name, where(i)].filter(Boolean).join(" · ")})));
+    const sh = el("span", {className: "shape " + (i.kind === "equipment" ? "" : {existing: "dot", new: "dia", unknown: "tri"}[i.status])}); sh.style.background = colorOf(i);
+    const b = el("button", {}, sh, el("span", {className: "t"}, i.id, el("small", {textContent: [state.view !== "system" && VIEWS[state.view].label[catOf[i.key]], i.name, where(i)].filter(Boolean).join(" · ")})));
     b.setAttribute("aria-current", state.sel === i); b.onclick = () => select(i, true);
     return el("li", {}, b);
   }));
 }
-function drawInfo() {
-  const box = $("info"), i = state.sel; box.hidden = !i; box.replaceChildren(); if (!i) return;
+function drawInfo(keep) {
+  const box = $("info"), i = state.sel, top = box.scrollTop; box.hidden = !i; box.replaceChildren(); if (!i) return;
   const close = el("button", {textContent: "Close"}); close.onclick = () => select(null);
   const dl = el("dl"), row = (k, v) => v != null && v !== "" && dl.append(el("dt", {textContent: k}), el("dd", {textContent: v}));
   row("Name", i.name); row("Type", i.type); row("System", sysOf[i.system].name); row("Location", where(i));
-  if (i.status) row("Status", STATUS[i.status]);
+  if (i.status) row("Status", i.replaced_by || i.replaces || (i.scope && i.scope !== "base") ? VIEWS.project.label[VIEWS.project.of(i)] : STATUS[i.status]);
   for (const [k, v] of i.details) row(k, v);
   if (i.floor) row("Position", `x ${i.x.toFixed(1)}, y ${i.y.toFixed(1)}, z ${i.z.toFixed(1)} m`);
   box.append(el("header", {}, el("h2", {textContent: i.id}), close), dl);
   if (i.approx.length) box.append(el("p", {className: "note", textContent: "Approximate. Not in the survey: " + i.approx.join(", ") + "."}));
   for (const f of M.findings) if (f.tags.includes(i.id)) box.append(el("p", {className: "note", textContent: findingText(f)}));
   if ((i.signals || []).length) box.append(el("h2", {textContent: "Signals"}), el("ul", {className: "sig"}, ...i.signals.map(p => el("li", {}, el("b", {textContent: p.signal}), " " + (p.description || p.tag),
-    el("small", {textContent: [p.tag, p.range && "range " + p.range, p.unit, p.reading != null && p.reading !== "" && "seen during survey: " + p.reading, p.assumed && "assumed, not surveyed"].filter(Boolean).join(" · ")}), latest(p.tag) ? el("div", {className: outside(p, latest(p.tag)) ? "val warn" : "val"}, el("b", {textContent: valueText(p)}), el("small", {textContent: "Loaded value" + (latest(p.tag).time ? ", " + latest(p.tag).time : "") + (outside(p, latest(p.tag)) ? ". Outside the sensor range, check the sensor or scaling" : "")})) : null, latest(p.tag) && trend(p.tag)))));
+    el("small", {textContent: [p.tag, p.range && "range " + p.range, p.unit, p.reading != null && p.reading !== "" && "seen during survey: " + p.reading, p.assumed && "assumed, not surveyed"].filter(Boolean).join(" · ")}), latest(p.tag) ? el("div", {className: outside(p, latest(p.tag)) || isOld(p.tag) ? "val warn" : "val"}, el("b", {textContent: valueText(p)}), el("small", {textContent: "Loaded value" + (latest(p.tag).time ? ", " + latest(p.tag).time : "") + (outside(p, latest(p.tag)) ? ". Outside the sensor range, check the sensor or scaling" : "") + (isOld(p.tag) ? ". Old value, this signal stopped before the others" : "")})) : null, loaded[p.tag] && trend(p)))));
   const links = (title, arr) => { if (arr.length) box.append(el("h2", {textContent: title}), el("ul", {}, ...arr.map(o => { const b = el("button", {textContent: o.id + (o.name ? " · " + o.name : "")}); b.onclick = () => select(o, true); return el("li", {}, b); }))); };
   if (i.kind === "equipment") {
     links("Devices", items.filter(p => p.kind === "point" && (p.asset === i.id || p.panel === i.id)));
     links("Supplied by", equip[i.fed_by] ? [equip[i.fed_by]] : []);
     links("Supplies", items.filter(e => e.fed_by === i.id));
-  } else { links("Installed on", equip[i.asset] ? [equip[i.asset]] : []); links("Wired to", equip[i.panel] ? [equip[i.panel]] : []); }
-  box.scrollTop = 0;
+    links("Reports to", equip[i.to] ? [equip[i.to]] : []);
+    links("Panels that report here", items.filter(e => e.to === i.id));
+  } else { links("Installed on", equip[i.asset] ? [equip[i.asset]] : []); links("Wired to", equip[i.panel] ? [equip[i.panel]] : []);
+    const dev = t => items.filter(o => o.kind === "point" && t(o)); links("Reads", dev(o => i.reads.includes(o.id))); links("Read by", dev(o => o.reads.includes(i.id)));
+    links("Replaces", dev(o => o.id === i.replaces)); links("Replaced by", dev(o => o.id === i.replaced_by)); }
+  box.scrollTop = keep ? top : 0;
 }
 function select(i, fly) {
   // An item picked through a link may be on a hidden floor or filtered out: reveal it.
   if (i && !visible(i)) {
     if (i.floor && !shown(i.floor)) { state.floor = i.floor; $("floor").value = i.floor; }
     if (state.q) { state.q = ""; $("q").value = ""; }
+    if (state.hide.size) state.hide.clear();
   }
-  state.sel = i; refresh(); drawInfo(); if (i && fly && i.mesh) { flyTo(i); if (innerWidth <= 760) $("stage").scrollIntoView(); }
+  state.sel = i; try { history.replaceState(null, "", i ? "#" + encodeURIComponent(i.id) : "#"); } catch (e) { /* some viewers block this */ }
+  refresh(); drawInfo(); if (i && fly && i.mesh) { flyTo(i); if (innerWidth <= 760) $("stage").scrollIntoView(); }
 }
 addEventListener("keydown", e => { if (e.key === "Escape" && state.sel) select(null); });
 
@@ -234,31 +289,72 @@ function parseCSV(text) {
   return out;
 }
 const number = v => /^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(v) ? +v : null;
-const iso = t => /^\d{4}-\d\d-\d\d/.test(t) ? Date.parse(t.replace(" ", "T")) : NaN;
+// A time without a zone is read as written, so the page shows the same history on every computer.
+const iso = t => { const m = /^(\d{4}-\d\d-\d\d)(?:[T ](\d\d:\d\d(?::\d\d(?:\.\d+)?)?)\s*(Z|[+-]\d\d:?\d\d)?)?$/i.exec(t); return m ? Date.parse(m[1] + "T" + (m[2] || "00:00") + (m[3] || "Z").toUpperCase()) : NaN; };
+let times = [], timeText = {}, step = {}, readInfo = "";
 function useReadings(rows, file) {
   const next = {}; let skipped = new Set();
-  for (const [tag, value, time, unit] of rows) if (pointOf[tag]) (next[tag] = next[tag] || []).push({value, n: number(value), time, unit: unit || pointOf[tag].unit || "", at: iso(time)}); else skipped.add(tag);
+  for (const [tag, value, time, unit] of rows) if (Object.hasOwn(pointOf, tag)) (next[tag] = next[tag] || []).push({value, n: number(value), time, unit: unit || pointOf[tag].unit || "", at: iso(time)}); else skipped.add(tag);
   if (!Object.keys(next).length) throw Error("No tag in this file matches a signal tag in the survey, such as " + (Object.keys(pointOf)[0] || "(none)") + ".");
-  // Other date styles are ambiguous (01/02 could be January or February), so those files keep their own order.
-  for (const s of Object.values(next)) if (s.every(r => !isNaN(r.at))) s.sort((a, b) => a.at - b.at);
-  loaded = next; loadedFile = file; state.layers.values = true; $("valuesOn").checked = true; drawReadings(skipped); refresh(); drawInfo();
+  // Other date styles are ambiguous (01/02 could be January or February), so those files keep their own order and get no history slider.
+  const all = Object.values(next), timed = all.every(s => s.every(r => !isNaN(r.at)));
+  for (const s of all) if (s.every(r => !isNaN(r.at))) s.sort((a, b) => a.at - b.at);
+  loaded = next; loadedFile = file; state.at = null; timeText = {}; step = {};
+  if (timed) for (const [tag, s] of Object.entries(next)) { for (const r of s) timeText[r.at] = r.time; const gaps = s.slice(1).map((r, i) => r.at - s[i].at).filter(g => g > 0).sort((a, b) => a - b); step[tag] = gaps[gaps.length >> 1] || 0; }
+  times = Object.keys(timeText).map(Number).sort((a, b) => a - b);
+  $("history").hidden = times.length < 2; $("when").max = times.length - 1; $("when").value = times.length - 1; if (times.length) state.at = times.at(-1);
+  state.layers.values = true; $("valuesOn").checked = true; $("valuesRow").hidden = false; [...$("view").options].find(o => o.value === "readings").disabled = false;
+  readInfo = `Loaded from ${loadedFile}, not live. ${all.length} of ${Object.keys(pointOf).length} signals have values.` + (timed ? "" : " No history slider, because some times are missing or not written like 2026-01-16 10:00.") +
+    (skipped.size ? ` Skipped ${skipped.size} unknown tag${skipped.size > 1 ? "s" : ""}: ${[...skipped].slice(0, 5).join(", ")}${skipped.size > 5 ? "…" : ""}.` : "");
+  showTime();
 }
-const latest = tag => loaded[tag] && loaded[tag].at(-1);
+function latest(tag) { // the last value at or before the chosen time
+  const s = Object.hasOwn(loaded, tag) ? loaded[tag] : null; if (!s || state.at == null) return s ? s.at(-1) : null;
+  let lo = 0, hi = s.length; while (lo < hi) { const m = (lo + hi) >> 1; s[m].at <= state.at ? lo = m + 1 : hi = m; } return s[lo - 1] || null;
+}
+// Old: the signal stopped more than five of its own usual intervals before the chosen time.
+// With one value only there is no usual interval, so any later time in the file makes it old.
+const isOld = tag => { const r = latest(tag); return !!r && state.at != null && state.at - r.at > 5 * step[tag]; };
+const RANGE = /^\s*(-?\d+(?:\.\d+)?)\s*(?:-|–|to|\.\.)\s*(-?\d+(?:\.\d+)?)\s*$/;
+const hasRange = (p, r) => r.n != null && (!r.unit || !p.unit || r.unit === p.unit) && RANGE.exec(p.range || "");
 function outside(p, r) { // outside the measuring range in the survey, which means a wiring, scaling or sensor problem, not an alarm
-  const m = /^\s*(-?\d+(?:\.\d+)?)\s*(?:-|–|to|\.\.)\s*(-?\d+(?:\.\d+)?)\s*$/.exec(p.range || ""); return !!m && r.n != null && (!r.unit || !p.unit || r.unit === p.unit) && (r.n < +m[1] || r.n > +m[2]);
+  const m = hasRange(p, r); return !!m && (r.n < +m[1] || r.n > +m[2]);
 }
-function drawReadings(skipped) {
-  const all = Object.values(loaded).map(s => s.at(-1)), at = all.filter(r => !isNaN(r.at)).sort((a, b) => a.at - b.at).at(-1), bad = Object.keys(loaded).filter(t => outside(pointOf[t], latest(t)));
-  $("rinfo").textContent = `Loaded from ${loadedFile}, not live. ${all.length} of ${Object.keys(pointOf).length} signals have a value.` + (at ? ` Latest: ${at.time}.` : "") +
-    (bad.length ? ` Outside sensor range: ${bad.join(", ")}.` : "") + (skipped.size ? ` Skipped ${skipped.size} unknown tag${skipped.size > 1 ? "s" : ""}: ${[...skipped].slice(0, 5).join(", ")}${skipped.size > 5 ? "…" : ""}.` : "");
-  $("valuesRow").hidden = false; $("badge").textContent = "Loaded readings, not live" + (at ? " · latest " + at.time : "");
+const age = at => { const d = Math.floor((Date.now() - at) / 864e5); return d >= 1 ? `, ${d} day${d > 1 ? "s" : ""} ago` : ""; };
+function showTime() {
+  const tags = Object.keys(loaded), bad = tags.filter(t => latest(t) && outside(pointOf[t], latest(t))), old = tags.filter(isOld), last = times.at(-1), some = a => a.slice(0, 6).join(", ") + (a.length > 6 ? ` and ${a.length - 6} more` : "");
+  if (times.length) { const n = +$("when").value; $("whenText").textContent = timeText[state.at]; $("when").setAttribute("aria-valuetext", timeText[state.at]); $("back").disabled = n === 0; $("next").disabled = n === times.length - 1; }
+  $("rinfo").textContent = readInfo + (last == null ? "" : ` Newest value: ${timeText[last]}${age(last)}.`) + (bad.length ? ` Outside sensor range: ${some(bad)}.` : "") + (old.length ? ` Old values: ${some(old)}.` : "");
+  $("badge").textContent = "Loaded readings, not live" + (state.at == null ? "" : state.at === last ? " · newest " + timeText[last] : " · history at " + timeText[state.at]);
+  refresh(); drawInfo(true);
 }
-function trend(tag) {
-  const s = loaded[tag].filter(r => r.n != null); if (s.length < 3) return null;
-  const lo = Math.min(...s.map(r => r.n)), hi = Math.max(...s.map(r => r.n)), timed = s.every(r => !isNaN(r.at)) && s.at(-1).at > s[0].at, NS = "http://www.w3.org/2000/svg";
-  const svg = document.createElementNS(NS, "svg"), line = document.createElementNS(NS, "polyline"); svg.setAttribute("viewBox", "0 0 240 34"); svg.setAttribute("role", "img"); svg.setAttribute("aria-label", `Trend from ${lo} to ${hi}`);
-  line.setAttribute("points", s.map((r, i) => `${(2 + 236 * (timed ? (r.at - s[0].at) / (s.at(-1).at - s[0].at) : i / (s.length - 1))).toFixed(1)},${(hi === lo ? 17 : 31 - 28 * (r.n - lo) / (hi - lo)).toFixed(1)}`).join(" ")); svg.append(line);
-  return el("div", {className: "trend"}, svg, el("small", {textContent: `Lowest ${lo}, highest ${hi}, ${s.length} values${s[0].time ? ", from " + s[0].time : ""}`}));
+let waiting = false;
+function goTo(n) { $("when").value = n; state.at = times[$("when").value]; if (!waiting) { waiting = true; requestAnimationFrame(() => { waiting = false; showTime(); }); } }
+$("when").oninput = e => goTo(e.target.value); $("back").onclick = () => goTo(+$("when").value - 1); $("next").onclick = () => goTo(+$("when").value + 1);
+
+const round = n => String(+n.toPrecision(5));
+function trend(p) {
+  const s = loaded[p.tag].filter(r => r.n != null); if (s.length < 3) return null;
+  let lo = Infinity, hi = -Infinity, sum = 0; for (const r of s) { lo = Math.min(lo, r.n); hi = Math.max(hi, r.n); sum += r.n; }
+  const timed = times.length > 1, a = timed ? times[0] : 0, b = timed ? times.at(-1) : s.length - 1, W = 268, H = 92, L = 4, T = 14, B = 76;
+  const X = (r, i) => L + (W - 2 * L) * ((timed ? r.at : i) - a) / (b - a), Y = n => hi === lo ? (T + B) / 2 : B - (B - T) * (n - lo) / (hi - lo), onOff = /^D[IO]$/.test(p.signal);
+  const svg = (tag, at, text) => { const e = document.createElementNS("http://www.w3.org/2000/svg", tag); for (const k in at) e.setAttribute(k, at[k]); if (text != null) e.textContent = text; return e; };
+  // Long histories keep the lowest and highest value of each small slice, so short peaks stay visible.
+  let pts = s.map((r, i) => [X(r, i), Y(r.n), timed && i && r.at - s[i - 1].at > 5 * step[p.tag]]);
+  if (pts.length > 1200) { const out = [], size = Math.ceil(pts.length / 400); for (let i = 0; i < pts.length; i += size) { const part = pts.slice(i, i + size), up = part.reduce((m, q) => q[1] < m[1] ? q : m), down = part.reduce((m, q) => q[1] > m[1] ? q : m);
+    const two = up === down ? [up] : part.indexOf(up) < part.indexOf(down) ? [up, down] : [down, up]; out.push(...two.map((q, k) => [q[0], q[1], k === 0 && part.some(z => z[2])])); } pts = out; }
+  const line = pts.map(([x, y, gap], i) => (!i || gap ? "M" : onOff ? `H${x.toFixed(1)}V` : "L") + (!i || gap || !onOff ? x.toFixed(1) + " " : "") + y.toFixed(1)).join("");
+  const unit = s.at(-1).unit ? " " + s.at(-1).unit : "", box = svg("svg", {viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": `History of ${p.tag}, from ${round(lo)} to ${round(hi)}${unit}`});
+  box.append(svg("line", {class: "axis", x1: 0, x2: W, y1: B + 2, y2: B + 2}), svg("text", {x: 0, y: 9}, round(hi) + unit));
+  if (hi !== lo) box.append(svg("text", {x: W, y: 9, "text-anchor": "end"}, "lowest " + round(lo) + unit));
+  box.append(svg("path", {d: line}));
+  if (timed) { const x = L + (W - 2 * L) * (state.at - a) / (b - a); box.append(svg("line", {class: "now", x1: x, x2: x, y1: T - 2, y2: B + 2}), svg("text", {x: 0, y: H - 3}, timeText[a]), svg("text", {x: W, y: H - 3, "text-anchor": "end"}, timeText[b])); }
+  const change = s.at(-1).n - s[0].n;
+  const facts = [`${s.length} values`, !onOff && `average of values ${round(sum / s.length)}${unit}`, !onOff && `first to last ${change > 0 ? "+" : ""}${round(change)}${unit}`];
+  const say = el("small", {textContent: facts.filter(Boolean).join(" · ")}), wrap = el("div", {className: "trend"}, box, say);
+  box.onpointermove = e => { const q = box.getBoundingClientRect(), x = (e.clientX - q.left) / q.width * W; let k = 0, best = Infinity; s.forEach((r, i) => { const d = Math.abs(X(r, i) - x); if (d < best) { best = d; k = i; } }); say.textContent = `${s[k].time ? s[k].time + ": " : ""}${s[k].value}${unit}`; };
+  box.onpointerleave = () => say.textContent = facts.filter(Boolean).join(" · ");
+  return wrap;
 }
 const valueText = p => { const r = latest(p.tag); return r ? r.value + (r.unit ? " " + r.unit : "") : ""; };
 $("rload").onclick = () => $("rfile").click();
@@ -266,12 +362,15 @@ $("rfile").onchange = async e => { const f = e.target.files[0]; e.target.value =
 $("valuesOn").onchange = e => { state.layers.values = e.target.checked; refresh(); };
 
 /* ---------- 3D ---------- */
-let refresh = drawList, fit = () => {}, flyTo = () => {};
+let refresh = () => { drawView(); drawList(); }, fit = () => {}, flyTo = () => {};
 let renderer;
 try { renderer = new THREE.WebGLRenderer({antialias: true}); } catch (e) { $("fail").hidden = false; $("bar").hidden = true; }
 if (renderer) start3d();
 refresh();
 if (M.readings) try { useReadings(M.readings.rows, M.readings.file); } catch (err) { $("rinfo").textContent = M.readings.file + " was not loaded. " + err.message; }
+
+const openLink = () => { let t = ""; try { t = decodeURIComponent(location.hash.slice(1)); } catch (e) { return; } const i = items.find(x => x.id === t); if (i && i !== state.sel) select(i, true); };
+addEventListener("hashchange", openLink); openLink();
 
 function start3d() {
 const T = THREE, stage = $("stage"), scene = new T.Scene(), V = (x, y, z) => new T.Vector3(x, z, -y); // survey: x east, y north, z up
@@ -327,11 +426,13 @@ const SHAPES = {
     const r = Math.min(D, H) * .4; c("x", 0, H / 2, 0, r, L, 0); for (const x of [-.49, 0, .49]) c("x", L * x, H / 2, 0, r * 1.25, Math.min(.06, L * .04), -.4); },
   machine: (b, c, L, D, H) => { b(0, 0, 0, L, H * .3, D, -.35); b(L * -.12, H * .3, 0, L * .7, H * .6, D * .9); b(L * -.12, H * .42, 0, L * .5, H * .34, D * .93, .5); b(L * .38, H * .3, 0, L * .06, H * .4, D * .1, -.5); b(L * .38, H * .62, 0, L * .2, H * .2, D * .16, -.65); c("y", L * -.4, H * .95, 0, Math.min(L, D) * .025, H * .1, .4); },
 };
+const recolour = m => { const i = m.userData, hex = colorOf(i); if (i.hex === hex) return; i.hex = hex; if (i.kind !== "equipment") return void m.material.color.set(hex);
+  const at = m.geometry.attributes.color, made = {}; i.shades.forEach((sh, n) => { const k = made[sh] || (made[sh] = shadeOf(hex, sh)); at.setXYZ(n, k.r, k.g, k.b); }); at.needsUpdate = true; };
 const shadeOf = (hex, s) => new T.Color(hex).lerp(new T.Color(s < 0 ? "#10181f" : "#ffffff"), Math.abs(s));
 function equipmentGeometry(i, hex) {
-  const turn = i.d > i.w, L = turn ? i.d : i.w, D = turn ? i.w : i.d, H = i.h, pos = [], nor = [], col = [];
+  const turn = i.d > i.w, L = turn ? i.d : i.w, D = turn ? i.w : i.d, H = i.h, pos = [], nor = [], col = []; i.shades = [];
   const add = (g, x, y, z, s) => { g.translate(x, y - H / 2, z); if (turn) g.rotateY(Math.PI / 2); const n = g.toNonIndexed(), k = shadeOf(hex, s || 0), p = n.attributes.position;
-    pos.push(...p.array); nor.push(...n.attributes.normal.array); for (let q = 0; q < p.count; q++) col.push(k.r, k.g, k.b); };
+    pos.push(...p.array); nor.push(...n.attributes.normal.array); for (let q = 0; q < p.count; q++) { col.push(k.r, k.g, k.b); i.shades.push(s || 0); } };
   const b = (x, y, z, sx, sy, sz, s) => add(new T.BoxGeometry(sx, sy, sz), x, y + sy / 2, z, s);
   const c = (axis, x, y, z, r, len, s, rBottom) => { const g = new T.CylinderGeometry(r, rBottom || r, len, 24); if (axis === "x") g.rotateZ(Math.PI / 2); if (axis === "z") g.rotateX(Math.PI / 2); add(g, x, y, z, s); };
   (SHAPES[i.shape] || SHAPES.box)(b, c, L, D, H);
@@ -403,22 +504,23 @@ flyTo = i => { const p = i.mesh.getWorldPosition(new T.Vector3()), d = cam.posit
 $("vReset").onclick = () => fit(); $("vTop").onclick = () => look(new T.Vector3(0, 1, 0.001)); $("vFront").onclick = () => look(new T.Vector3(0, 0.12, 1));
 
 refresh = () => {
+  drawView();
   for (const f of M.floors) { const g = groups[f.id]; g.position.set(f.dx, f.elev + f.level * state.explode, 0); g.visible = shown(f.id); }
   slabs.forEach(m => m.opacity = floors[state.floor] || M.floors.length === 1 ? 0.95 : 0.45);
-  for (const m of meshes) m.visible = visible(m.userData);
+  for (const m of meshes) { m.visible = visible(m.userData); recolour(m); }
   scene.updateMatrixWorld(true);
-  for (const l of links) { l.ln.visible = state.layers.feeds && visible(l.a) && visible(l.b); if (!l.ln.visible) continue;
+  for (const l of links) { l.ln.visible = state.layers.feeds && visible(l.a) && visible(l.b); l.ln.material.color.set(state.view === "system" ? sysOf[l.b.system].color : "#5b6b7a"); if (!l.ln.visible) continue;
     const a = l.a.mesh.getWorldPosition(new T.Vector3()), b = l.b.mesh.getWorldPosition(new T.Vector3()); a.y += l.a.h / 2; b.y += l.b.h / 2;
     const y = Math.max(a.y, b.y) + 0.35; l.ln.geometry.setFromPoints([a, new T.Vector3(a.x, y, a.z), new T.Vector3(b.x, y, a.z), new T.Vector3(b.x, y, b.z), b]); l.ln.geometry.computeBoundingSphere(); }
   const s = state.sel; halo.visible = !!s && !!s.mesh && s.mesh.visible && groups[s.floor].visible;
   if (halo.visible) { s.mesh.getWorldPosition(halo.position); s.kind === "equipment" ? halo.scale.set(s.w + 0.4, s.h + 0.4, s.d + 0.4) : halo.scale.setScalar(ptSize * 4); }
   for (const l of labels) if (l.item && l.item.signals) { // first reading of the device, or the first one outside its range
-    const got = state.layers.values ? l.item.signals.filter(p => latest(p.tag)) : [], bad = got.find(p => outside(p, latest(p.tag))), p = bad || got[0];
+    const got = state.layers.values ? l.item.signals.filter(p => latest(p.tag)) : [], bad = got.find(p => outside(p, latest(p.tag))) || got.find(p => isOld(p.tag)), p = bad || got[0];
     l.value = !!p; l.warn = !!bad; l.el.textContent = labelText(l.item.id, p, got.length);
   }
   drawList(); dirty = true;
 };
-const labelText = (id, p, n) => !p ? id : `${id}: ${p.unit ? "" : p.description + " "}${valueText(p)}${n > 1 ? " +" + (n - 1) : ""}`;
+const labelText = (id, p, n) => !p ? id : `${id}: ${p.unit ? "" : p.description + " "}${valueText(p)}${isOld(p.tag) ? " (old)" : ""}${n > 1 ? " +" + (n - 1) : ""}`;
 function drawLabels(w, h) {
   const taken = [], p = new T.Vector3();
   // With many rooms on screen, name the empty ones only when the camera comes close.
@@ -454,7 +556,10 @@ $("vShot").onclick = () => { // 3D picture plus the visible labels, so the image
   renderer.render(scene, cam); drawLabels(W, H);
   const out = el("canvas", {width: cv.width, height: cv.height}), g = out.getContext("2d"), k = cv.width / W; g.drawImage(cv, 0, 0); g.scale(k, k); g.font = "12px system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
   for (const l of labels) if (!l.el.hidden) { const c = l.el.className, w = g.measureText(l.el.textContent).width + 10; g.fillStyle = c === "sel" ? "#1c2733" : c === "warn" ? "#ffe0b8" : "rgba(255,255,255,.86)"; g.fillRect(l.x - w / 2, l.y - 9, w, 18); g.fillStyle = c === "sel" ? "#fff" : "#33414e"; g.fillText(l.el.textContent, l.x, l.y); }
-  if (state.layers.values) { g.textAlign = "left"; g.fillStyle = "#fff4d6"; g.fillRect(8, H - 30, g.measureText($("badge").textContent).width + 16, 22); g.fillStyle = "#1c2733"; g.fillText($("badge").textContent, 16, H - 19); }
+  { g.textAlign = "left"; g.fillStyle = "#fff4d6"; g.fillRect(8, H - 30, g.measureText($("badge").textContent).width + 16, 22); g.fillStyle = "#1c2733"; g.fillText($("badge").textContent, 16, H - 19);
+    const v = VIEWS[state.view], used = new Set(items.filter(i => i.mesh && visible(i)).map(i => catOf[i.key])), rows = v.cats.filter(c => used.has(c[0]));
+    const wide = Math.max(g.measureText(v.name).width, ...rows.map(c => g.measureText(c[1]).width + 18)) + 16; g.fillStyle = "rgba(255,255,255,.92)"; g.fillRect(8, 8, wide, rows.length * 18 + 28); g.fillStyle = "#1c2733"; g.fillText(v.name, 16, 21);
+    rows.forEach((c, n) => { g.fillStyle = c[2]; g.fillRect(16, 34 + n * 18, 11, 11); g.fillStyle = "#1c2733"; g.fillText(c[1], 34, 40 + n * 18); }); }
   const a = el("a", {download: (M.site.name.replace(/[^\w-]+/g, "-") || "site") + "-3d.png"}); a.href = out.toDataURL("image/png"); a.click(); };
 }
 })();
