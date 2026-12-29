@@ -52,6 +52,7 @@ Use the "Every site" part and the systems in scope from this file. Add the quest
 - Whether the pipe is always full at that point [S6]
 - Isolation valves on both sides of the meter position [S3]
 - Existing meters: size, pulse or data output, reading
+- Water conductivity on RO and other purified water lines. Electromagnetic meters need a minimum conductivity, so compare it with the meter's manual before choosing one
 - Leaks, corrosion, noise, and pressure gauge readings
 
 ## HVAC
@@ -86,3 +87,11 @@ Use the "Every site" part and the systems in scope from this file. Add the quest
 - Ventilation in patient areas must keep running. Plan any work with the hospital's facility team [S7]
 - Ask for the hospital's infection control risk assessment before anyone opens a ceiling or drills [S7]
 - Position of each proposed sensor agreed with infection control
+- Water treatment: raw, reject and product lines of the RO plant, and the dialysis water loop. The dialysis team must approve any work on that loop
+- Solar hot water: tank, circulation pump, backup heater and temperatures
+- Sewage treatment: inlet, outlet and reuse lines, blowers and pumps, and where the treated water goes
+- Imaging: the supply panels and cooling of MRI, CT, X-ray and the cath lab. Stay out of the MRI room and controlled areas unless staff take you in
+- Sterile supply department (CSSD): sterilisers, steam or electric supply, water treatment
+- UPS: load, runtime, battery age and alarms, and which areas each one feeds
+- Fire pump house: pumps, jockey pump, tank level and panel status. Look only
+- Meters already fitted on panels, with a photo of each display

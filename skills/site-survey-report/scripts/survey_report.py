@@ -7,6 +7,7 @@ Usage: python3 survey_report.py survey.json --check
 import argparse
 import io
 import pathlib
+import re
 import sys
 
 import survey_common as sc
@@ -28,7 +29,108 @@ def open_data(warnings):
             groups.setdefault(name, []).append(who.split()[-1])
         else:
             other.append(w[0].upper() + w[1:])
-    return [f"{n}: {', '.join(t)}" for n, t in groups.items()] + other
+    return [f"{n}: {sc.compress_tags(t)}" for n, t in groups.items()] + other
+
+
+IMAGES = (".jpg", ".jpeg", ".png", ".heic", ".webp")
+METER = r"\bmeters?\b|analy[sz]er"
+
+
+def texts(data):
+    """[(where, text)] for everything a person wrote in sentences."""
+    p = data["project"]
+    out = [(f"project {k}", p[k]) for k in ("summary", "scope") if p.get(k)]
+    out += [("assumption", t) for t in data["design"].get("assumptions") or []]
+    for name, keys in (("findings", ("location", "observation", "evidence", "recommendation")), ("gaps", ("item", "why_it_matters", "action"))):
+        out += [(f"{name}[{i}]", ". ".join(str(r[k]) for k in keys if r.get(k))) for i, r in enumerate(data[name])]
+    for name in ("zones", "assets", "panels", "devices"):
+        out += [(str(r.get("tag") or r.get("id")), str(r["notes"])) for r in data[name] if r.get("notes")]
+    return [(w, str(t)) for w, t in out]
+
+
+def consistency(data, folder):
+    """Questions about places where the survey seems to disagree with itself. A person decides which side is right."""
+    out, written = [], texts(data)
+    # Totals in the text against the list of devices
+    kinds = {}
+    for d in data["devices"]:
+        kinds.setdefault(" ".join(str(d.get("description") or "").lower().split()), []).append(d)
+    for where, text in written:
+        for kind, rows in kinds.items():
+            if not kind:
+                continue
+            for m in re.finditer(rf"(?<![\w.-])(\d+)\s+(new |existing |proposed )?{re.escape(kind)}s?\b", text, re.I):
+                want = {"new": "new", "proposed": "new", "existing": "existing"}.get((m[2] or "").strip().lower())
+                have = sum(1 for d in rows if want in (None, d.get("status")))
+                if int(m[1]) != have:
+                    out.append(f"{where} says '{m[0]}', but the device list has {have}")
+    # One pipe, one size
+    sizes = {}
+    assets = sc.index(data["assets"])
+    for a in data["assets"]:
+        if a.get("pipe_dn_mm"):
+            sizes.setdefault(a["tag"], {}).setdefault(f"{a['pipe_dn_mm']:g}", a["tag"])
+    for d in data["devices"]:
+        m = re.search(r"\bDN\s?(\d+)", f"{d.get('description')} {d.get('spec')}", re.I)
+        if m:
+            own = d.get("asset") if (assets.get(d.get("asset")) or {}).get("pipe_dn_mm") else d["tag"]
+            sizes.setdefault(own, {}).setdefault(m[1], d["tag"])
+    known = [r["tag"] for n in ("assets", "devices", "panels") for r in data[n]]
+    for where, text in written:
+        dn = set(re.findall(r"\bDN\s?(\d+)", text, re.I))
+        named = [t for t in known if sc.names_tag(t, text)] if dn else []
+        if len(named) == 1 and len(dn) == 1:
+            sizes.setdefault(named[0], {}).setdefault(dn.pop(), where)
+    out += [f"{tag}: more than one pipe size, " + " and ".join(f"DN{n} ({w})" for n, w in s.items()) for tag, s in sizes.items() if len(s) > 1]
+    # One room, one place, one bed count
+    floors, rooms = sc.index(data["floors"], "id"), {}
+    for z in data["zones"]:
+        rooms.setdefault(" ".join(str(z.get("name") or z["id"]).lower().split()), []).append(z)
+    for rows in rooms.values():
+        if len(rows) > 1:
+            places = ", ".join(str(floors[z["floor"]].get("name", z["floor"])) for z in rows)
+            out.append(f"Room '{rows[0].get('name') or rows[0]['id']}' is listed {len(rows)} times ({places}). Check that it is not counted twice")
+    names = sorted(rooms, key=len, reverse=True)
+    beds = {}
+    for z in data["zones"]:
+        own = re.search(r"(\d+)[ -]?beds?\b", f"{z.get('name')} {z.get('notes')}", re.I)
+        if own:
+            beds.setdefault(" ".join(str(z.get("name") or z["id"]).lower().split()), set()).add(own[1])
+    for _, text in written:
+        for part in re.split(r"[.;\n]", text):
+            m = re.search(r"(\d+)[ -]?beds?\b", part, re.I)
+            room = next((n for n in names if re.search(rf"(?<!\w){re.escape(n)}(?!\w)", part.lower())), None) if m else None
+            if room:
+                beds.setdefault(room, set()).add(m[1])
+    out += [f"Room '{r}' has more than one bed count: {', '.join(sorted(n, key=int))}" for r, n in beds.items() if len(n) > 1]
+    # Tags that the text uses but no list defines
+    known_low = {t.lower() for t in known} | {str(z["id"]).lower() for z in data["zones"]}
+    stems = {m[1].lower() for m in (re.fullmatch(r"(.*?[-_])\d+", t) for t in known) if m}
+    for where, text in written:
+        found = {f"{m[1]}{m[2]}" for m in re.finditer(r"(?<![\w-])([A-Za-z][\w]*[-_])(\d+)(?![\w-])", text) if m[1].lower() in stems}
+        for stem, a, b, width in sc.tag_ranges(text):
+            if stem in stems and b - a < 1000:
+                found |= {f"{stem.upper()}{n:0{width}}" for n in range(a, b + 1)}
+        lost = sorted(t for t in found if t.lower() not in known_low)
+        if lost:
+            out.append(f"{where} names {sc.compress_tags(lost)}, which no list defines")
+    # Notes to self
+    for where, text in written:
+        m = re.search(r"\b(TODO|TBC|TBD|FIXME|XXX|lorem ipsum|check this|ask (?:him|her|them) again)\b|\?\?", text, re.I)
+        if m:
+            out.append(f"{where} still holds a working note: '{m[0]}'")
+    # Photos taken but never used
+    used = {p["file"].replace("\\", "/").rsplit("/", 1)[-1].lower() for n in ("assets", "findings") for r in data[n] for p in r.get("photos") or []}
+    shots = sorted(f.name for f in (folder / "photos").glob("*") if f.suffix.lower() in IMAGES) if (folder / "photos").is_dir() else []
+    spare = [s for s in shots if s.lower() not in used]
+    if spare:
+        out.append(f"{len(spare)} of {len(shots)} photos are not used in the survey: {', '.join(spare[:10])}" + (" and more" if len(spare) > 10 else ""))
+    # A schedule that is only half filled
+    meters = [d for d in data["devices"] if d.get("status") != "existing" and re.search(METER, str(d.get("description")), re.I)]
+    bare = [d["tag"] for d in meters if not d.get("purpose") or not d.get("priority")]
+    if bare:
+        out.append(f"Purpose or priority missing in the metering schedule: {sc.compress_tags(bare)}")
+    return list(dict.fromkeys(out))
 
 
 def picture(path):
@@ -53,8 +155,11 @@ def main():
     a = ap.parse_args()
     data = sc.load(a.survey)
     warnings = sc.report_checks(data)
+    questions = consistency(data, pathlib.Path(a.survey).resolve().parent)
+    for q in questions:
+        print("CHECK  ", q, file=sys.stderr)
     if a.check:
-        print(f"No errors, {len(warnings)} warning(s)")
+        print(f"No errors, {len(warnings)} warning(s), {len(questions)} place(s) to compare")
         return
     if not a.output:
         ap.error("give an output .docx path, or use --check")
@@ -152,9 +257,11 @@ def main():
                   [2.2, 3.6, 3.6, 2.4, 2, 3.2])
         if devices:
             doc.add_paragraph("Monitoring and control devices")
-            table(["Tag", "Device", "Specification", "Location", "Status"],
-                  [[x["tag"], x.get("description"), x.get("spec"), place(x), x.get("status")] for x in devices],
-                  [2.2, 4, 5, 3.8, 2])
+            same = {}
+            for x in devices:
+                same.setdefault((x.get("description"), x.get("spec"), place(x), x.get("status")), []).append(x["tag"])
+            table(["Tag", "Quantity", "Device", "Specification", "Location", "Status"],
+                  [[sc.compress_tags(tags), len(tags), *key] for key, tags in same.items()], [2.8, 1.8, 3.4, 4, 3.2, 1.8])
 
     doc.add_heading("Findings and recommendations", 1)
     if findings:
@@ -163,6 +270,24 @@ def main():
                for f in findings], [1.9, 3.1, 3.8, 3.6, 4.6])
     else:
         doc.add_paragraph("No findings were recorded.")
+
+    schedule = [d for d in data["devices"] if re.search(METER, str(d.get("description")), re.I) or d.get("purpose") or d.get("priority")]
+    if schedule:
+        assets = sc.index(data["assets"])
+
+        def size(d):
+            host = assets.get(d.get("asset"), {})
+            m = re.search(r"\bDN\s?\d+", f"{d.get('description')} {d.get('spec')}", re.I)
+            if m or host.get("pipe_dn_mm"):
+                return m[0] if m else f"DN{host['pipe_dn_mm']:g}"
+            return f"{host['breaker_a']:g} A" if host.get("breaker_a") else None
+
+        doc.add_heading("Metering schedule", 1)
+        same = {}
+        for d in sorted(schedule, key=lambda d: ORDER.get(d.get("priority"), 3)):
+            same.setdefault((d.get("description"), place(d), size(d), d.get("purpose"), (d.get("priority") or "").capitalize(), d.get("status")), []).append(d["tag"])
+        table(["Tag", "Meter or device", "Location", "Pipe or breaker", "Purpose", "Priority", "Status"],
+              [[sc.compress_tags(tags), *key] for key, tags in same.items()], [2.5, 3, 3, 2, 3.2, 1.7, 1.6])
 
     c = sc.panel_counts(data)
     if data["points"]:
@@ -196,7 +321,7 @@ def main():
             doc.add_paragraph(f"{where}: {p.get('caption') or p['file']}")
 
     doc.add_heading("Open items", 1)
-    rows = [[g.get("item"), g.get("why_it_matters"), g.get("action"), g.get("owner")] for g in data["gaps"]]
+    rows = [[g.get("item"), g.get("why_it_matters"), g.get("action"), g.get("owner")] for g in sc.group_gaps(data["gaps"])]
     if rows:
         table(["Gap", "Why it matters", "Action", "Owner"], rows, [4.4, 5, 5, 2.6])
     if warnings:
@@ -211,7 +336,7 @@ def main():
             doc.add_paragraph(t, style="List Bullet")
             print("WARNING photo", t, file=sys.stderr)
     doc.save(a.output)
-    print(f"Wrote {a.output}: {len(data['assets'])} assets, {len(findings)} findings, {len(data['gaps'])} gaps, {len(warnings)} warning(s)")
+    print(f"Wrote {a.output}: {len(data['assets'])} assets, {len(findings)} findings, {len(data['gaps'])} gaps, {len(warnings)} warning(s), {len(questions)} place(s) to compare")
 
 
 if __name__ == "__main__":

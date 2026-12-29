@@ -46,6 +46,28 @@ class Counting(unittest.TestCase):
             d = survey(devices=[dev("A")], points=[{"tag": f"A.{i}", "device": "A", "signal": "AI"} for i in range(n)])
             self.assertEqual([x["qty"] for x in lines(d)[0] if x["category"] == bom.IO], [want])
 
+    def test_question_about_a_tag_range(self):
+        d = survey(devices=[dev(t, description="Flow meter", spec=t, pipe=1) for t in ("FM-01", "FM-05", "FM-09")],
+                   gaps=[{"item": "Pipe size of FM-02 to FM-08"}])
+        self.assertEqual([bool(bom.open_question(x, d)) for x in d["devices"]], [False, True, False])
+
+    def test_unclear_air_sensor_and_medical_gas_wait(self):
+        d = survey(devices=[dev("A", system="air_quality", description="Air quality sensor", spec="Modbus RTU"),
+                            dev("B", system="air_quality", description="Air quality sensor", spec="CO2, Modbus RTU"),
+                            dev("C", system="other", description="Medical gas flow meter", spec="DN25, pulse"),
+                            dev("D", description="Dissolved oxygen sensor", spec="0-20 mg/l")])
+        got = {x["basis"]: x for x in lines(d)[0] if x["category"] == bom.FIELD}
+        self.assertEqual([got[t]["status"] for t in "ABCD"], [bom.CONFIRM, bom.SURVEY, bom.CONFIRM, bom.SURVEY])
+        self.assertIn("specialist", got["C"]["note"])
+
+    def test_no_strainer_on_sewage(self):
+        clean = allowances(survey(devices=[dev("A", description="Water meter", spec="DN50")]))
+        self.assertTrue(any(k.startswith("Strainer") for k in clean))
+        d = survey(assets=[{"tag": "S", "name": "Sewage line"}], devices=[dev("A", description="Flow meter", spec="DN50", asset="S")])
+        got = allowances(d)
+        self.assertFalse(any(k.startswith("Strainer") for k in got))
+        self.assertIn("Isolation valve for inline meter", got)
+
     def test_unmeasured_cable_is_flagged(self):
         d = survey(devices=[dev("A", cable={"type": "C", "length_m": 10}), dev("B", cable={"type": "C"})])
         got, left = lines(d)

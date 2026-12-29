@@ -225,7 +225,9 @@
    "cable": {
     "type": "RS-485 shielded twisted pair",
     "length_m": 8
-   }
+   },
+   "purpose": "Track energy cost and peak demand",
+   "priority": "high"
   },
   {
    "tag": "IF-P01",
@@ -293,7 +295,9 @@
    "cable": {
     "type": "2-core shielded 1.0 mm²",
     "length_m": 17
-   }
+   },
+   "purpose": "Find leaks and track water use",
+   "priority": "medium"
   },
   {
    "tag": "IF-AHU01",

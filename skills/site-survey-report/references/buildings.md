@@ -8,7 +8,7 @@ For every building also ask for: owner and tenant areas, opening hours, occupanc
 
 | Type | Look for | Critical or controlled areas | Watch out for |
 |---|---|---|---|
-| Hospital | AHUs, chilled water, hot water, medical gas alarms, generator, UPS, water treatment | Operating rooms, intensive care, isolation, laboratory, pharmacy | Infection control, supplies that must never stop, radio rules near medical equipment, no patients or screens in photos |
+| Hospital | AHUs, chilled water, hot water, medical gas alarms, generator, UPS, RO and dialysis water, sewage treatment and reuse, imaging panels, sterile supply, fire pump house | Operating rooms, intensive care, isolation, laboratory, pharmacy | Infection control, supplies that must never stop, radio rules near medical equipment, no patients or screens in photos |
 | Clinic or diagnostic centre | Split or packaged cooling, imaging cooling, small generator, water supply | Imaging rooms, vaccine and sample fridges, procedure rooms | Imaging room access, patient privacy, short closing hours |
 | Laboratory or research | Fume hoods, exhaust fans, supply AHUs, gases, freezers, purified water | Rooms with pressure control, freezers, chemical store | Chemicals, biological safety rules, no changes to exhaust balance |
 | Care home | Heating, hot water, kitchen, nurse call, ventilation | Bedrooms, bathrooms, kitchen | Residents' privacy, hot water temperature, day and night use |

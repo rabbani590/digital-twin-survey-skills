@@ -80,8 +80,7 @@ DOUBT = r"\b(sizes?|types?|ratings?|rated|ratio|diameter|dn\s?\d*|pipe|depth|hal
 
 def open_question(d, data):
     """The gap or finding that puts a device's size or type in doubt, or ''."""
-    def names(tag, text):
-        return tag and re.search(rf"(?<![\w-]){re.escape(tag)}(?![\w-])", text)
+    names = sc.names_tag  # also finds a tag inside a range such as FM-01 to FM-28
     sized = re.search(SIZED, f"{d.get('description')} {d.get('spec')}", re.I)
     rows = [(g.get("item"), g.get("why_it_matters"), g.get("action")) for g in data["gaps"]]
     rows += [(f.get("location"), f.get("observation"), f.get("recommendation")) for f in data["findings"]]
@@ -90,6 +89,36 @@ def open_question(d, data):
         if re.search(DOUBT, text, re.I) and (names(d["tag"], text) or sized and names(d.get("asset"), text)):
             return str(row[0] if names(d["tag"], str(row[0])) or not row[1] else row[1])
     return ""
+
+
+AIR = r"\bco\s?(2|₂)?\b|carbon|\bpm\s?\d|\bt?vocs?\b|temp|humidity|\brh\b|formaldehyde|hcho|ozone|\bo3\b|\bno\s?2\b|nitrogen|pressure"
+MEDICAL = r"medical (gas|air|vacuum|oxygen)|nitrous|\bmgps\b"
+
+
+def unclear_air(d, data):
+    """An air quality sensor with no parameter named, in its text or its points, cannot be ordered."""
+    text = f"{d.get('description')} {d.get('spec')} {d.get('purpose')}"
+    points = " ".join(str(p.get("description")) for p in data["points"] if p["device"] == d["tag"])
+    return bool(re.search(r"air quality|\biaq\b|\baqi\b", text, re.I)) and not re.search(AIR, f"{text} {points}", re.I)
+
+
+def medical_gas(d, assets, hospital=False):
+    a = assets.get(d.get("asset"), {})
+    return bool(re.search(MEDICAL + (r"|(?<!dissolved )oxygen" if hospital else ""), f"{d.get('description')} {d.get('spec')} {a.get('name')} {a.get('type')} {a.get('medium')}", re.I))
+
+
+def merged(rows):
+    """One row for many tags with the same item and reason."""
+    groups = {}
+    for tag, item, why in rows:
+        groups.setdefault((item, why), []).append(tag)
+    out = []
+    for (item, why), tags in groups.items():
+        if len(tags) < 3:
+            out += [[t, item, why] for t in tags]
+        else:
+            out.append([sc.compress_tags(tags), f"{len(tags)} x {item}", why])
+    return out
 
 
 def survey_lines(data, counts, spare, channels, assumed, drum=0):
@@ -123,18 +152,23 @@ def survey_lines(data, counts, spare, channels, assumed, drum=0):
             notes.append("Specification missing.")
         unsized = [x["tag"] for x in ds if needs_pipe_size(x, assets)]
         if unsized:
-            notes.append(f"Pipe size not recorded: {', '.join(unsized)}.")
+            notes.append(f"Pipe size not recorded: {sc.compress_tags(unsized)}.")
+        vague = [x["tag"] for x in ds if unclear_air(x, data)]
+        if vague:
+            notes.append(f"What to measure is not named: {sc.compress_tags(vague)}. Do not order before the parameters are chosen.")
+        if any(medical_gas(x, assets, data["project"].get("site_type") == "hospital") for x in ds):
+            notes.append("Medical gas: an approved medical gas specialist must select, fit and test it.")
         unsure = [x["tag"] for x in ds if x.get("system") == "electrical" and re.search(r"(energy|power|multifunction) meter", str(x.get("description")), re.I)
                   and not re.search(r"\bCTs?\b|current transformer|direct|whole current|rogowski", f"{x.get('description')} {x.get('spec')}", re.I)]
         if unsure:
-            notes.append(f"CT operated or direct connected not stated, so no CTs are counted: {', '.join(unsure)}.")
+            notes.append(f"CT operated or direct connected not stated, so no CTs are counted: {sc.compress_tags(unsure)}.")
         doubts = {q: None for q in (open_question(x, data) for x in ds) if q}
         if doubts:
             notes.append(f"Open question in the survey: {'; '.join(doubts)}.".replace("..", "."))
         if guess:
-            notes.append(f"Suggested from standard practice, not surveyed: {', '.join(guess)}.")
+            notes.append(f"Suggested from standard practice, not surveyed: {sc.compress_tags(guess)}.")
         lines.append(line(FIELD, d.get("description") or d["tag"], d.get("spec"), len(ds), "No.",
-                          CONFIRM if notes else SURVEY, ", ".join(x["tag"] for x in ds), " ".join(notes)))
+                          CONFIRM if notes else SURVEY, sc.compress_tags(x["tag"] for x in ds), " ".join(notes)))
     for p in data["panels"]:
         if is_new(p):
             lines.append(line(PANEL, p.get("name") or "Controller panel", p.get("spec"), 1, "No.",
@@ -170,8 +204,8 @@ def survey_lines(data, counts, spare, channels, assumed, drum=0):
         packed = math.ceil(round(metres / drum, 6)) * drum if drum else metres
         lines.append(line(CABLE, ctype, "", packed, "m",
                           CONFIRM if missing else SURVEY,
-                          f"{total:g} m route + {waste:g}% wastage{f', in {drum:g} m packs' if drum else ''}: " + ", ".join(t for t, _ in runs),
-                          (f"Too low: {', '.join(missing)} not measured. " if missing else "") + ("" if drum else "Round up to the supplier's drum length.")))
+                          f"{total:g} m route + {waste:g}% wastage{f', in {drum:g} m packs' if drum else ''}: " + sc.compress_tags(t for t, _ in runs),
+                          (f"Too low: {sc.compress_tags(missing)} not measured. " if missing else "") + ("" if drum else "Round up to the supplier's drum length.")))
     return lines, left_out
 
 
@@ -219,7 +253,11 @@ def allowance_lines(data, counts, spare, rules):
                 continue
             if rule.get("unless") and re.search(rule["unless"], text, re.I):
                 continue
+            host = assets.get(d.get("asset"), {})
+            around = f"{text} {host.get('name')} {host.get('type')} {host.get('medium')}"
             for it in rule["items"]:
+                if it.get("unless") and re.search(it["unless"], around, re.I):
+                    continue
                 spec, qty, note = it["spec"].format(**values), it["qty"], it["note"]
                 if qty == "phases":
                     qty = phases or 3
@@ -241,7 +279,7 @@ def allowance_lines(data, counts, spare, rules):
         if channels:
             add(line(PANEL, "Terminal block", "2.5 mm², DIN rail", channels * 2, "No.", ALLOWANCE, "",
                      "Two per hardwired channel with spare. May be part of the panel price."), [tag])
-    lines = [{**{k: v for k, v in f.items() if k != "tags"}, "basis": "For " + ", ".join(f["tags"])} for f in found.values()]
+    lines = [{**{k: v for k, v in f.items() if k != "tags"}, "basis": "For " + sc.compress_tags(f["tags"])} for f in found.values()]
 
     buses = {}
     for d in data["devices"]:
@@ -255,11 +293,11 @@ def allowance_lines(data, counts, spare, rules):
     ip = [d["tag"] for d in data["devices"] if re.search(r"tcp|/ip\b", str(d.get("protocol") or ""), re.I)]
     if len(ip) > 1:
         lines.append(line(NET, "Ethernet switch", "Industrial, DIN rail, ports to suit", 1, "No.", ALLOWANCE,
-                          f"{len(ip)} networked devices: {', '.join(ip)}", "Omit if they join the site network at their own location."))
+                          f"{len(ip)} networked devices: {sc.compress_tags(ip)}", "Omit if they join the site network at their own location."))
     for proto, item in (("lorawan", "LoRaWAN gateway"), ("m-bus", "M-Bus level converter")):
         tags = [d["tag"] for d in data["devices"] if proto in str(d.get("protocol") or "").lower()]
         if tags:
-            lines.append(line(NET, item, "", 1, "No.", CONFIRM, f"{len(tags)} devices: {', '.join(tags)}",
+            lines.append(line(NET, item, "", 1, "No.", CONFIRM, f"{len(tags)} devices: {sc.compress_tags(tags)}",
                               "One assumed. A radio coverage test or the bus load sets the number."))
 
     runs = [d for d in data["devices"] if d.get("cable") and not d["cable"].get("existing") and d.get("status") in ("new", "existing")]
@@ -274,14 +312,14 @@ def allowance_lines(data, counts, spare, rules):
         if fed:
             route = sum(d["cable"]["length_m"] for d in fed)
             lines.append(line(CABLE, "24 V DC power cable for bus sensors", "2-core, size to suit load and voltage drop", math.ceil(round(route * 1.1, 6)),
-                              "m", CONFIRM, f"{route:g} m bus route + 10%: {', '.join(d['tag'] for d in fed)}",
+                              "m", CONFIRM, f"{route:g} m bus route + 10%: {sc.compress_tags(d['tag'] for d in fed)}",
                               "Omit if a combined data and power cable or a local supply is used."))
         floor = {p["tag"]: zones.get(p.get("zone"), {}).get("floor") for p in data["panels"]}
         crossing = [d["tag"] for d in runs if floor.get(d.get("panel")) and zones.get(d.get("zone"), {}).get("floor")
                     and zones[d["zone"]]["floor"] != floor[d["panel"]]]
         if crossing:
             lines.append(line(CABLE, "Fire stopping at floor and wall openings", "To keep the fire rating of the floor or wall", 1, "Lot", CONFIRM,
-                              f"Cables that change floor: {', '.join(crossing)}", "Count the openings on site. Follow local fire rules."))
+                              f"Cables that change floor: {sc.compress_tags(crossing)}", "Count the openings on site. Follow local fire rules."))
         lines.append(line(CABLE, "Cable gland", "Size to suit the cable", 2 * len(runs), "No.", ALLOWANCE,
                           f"Two for each of {count(len(runs), 'new cable run')}", ""))
     labels = len(new) + len(new_panels) + 2 * len(runs)
@@ -340,12 +378,12 @@ def read_io(path, data, declined=()):
         if dev and dev not in devices:
             absent[dev] = True
     if absent:
-        notes.append(f"Devices in the IO summary but not in the survey, so not bought here: {', '.join(absent)}")
+        notes.append(f"Devices in the IO summary but not in the survey, so not bought here: {sc.compress_tags(absent)}")
     extra, missing = sorted(tags - set(survey)), sorted(set(survey) - tags)
     if extra:
-        notes.append(f"{len(extra)} point(s) only in the IO summary, counted here: {', '.join(extra)}")
+        notes.append(f"{len(extra)} point(s) only in the IO summary, counted here: {sc.compress_tags(extra)}")
     if missing:
-        notes.append(f"{len(missing)} survey point(s) not in the IO summary, not counted here: {', '.join(missing)}")
+        notes.append(f"{len(missing)} survey point(s) not in the IO summary, not counted here: {sc.compress_tags(missing)}")
     spare, channels = sc.spare_percent(data), sc.module_channels(data)
     if "Modules" in wb.sheetnames:
         v = wb["Modules"]["B1"].value
@@ -461,8 +499,8 @@ def free_channels(counts, spare, channels):
 
 
 def checks(data, warnings, notes, unused, counts, spare, channels):
-    out = [["Open", w] for w in warnings] + [["Signals", n] for n in notes]
-    out += [["Survey gap", f"{g.get('item', '')}: {g.get('action', '')}"] for g in data["gaps"]]
+    out = [["Open", w] for w in sc.group_warnings(warnings)] + [["Signals", n] for n in notes]
+    out += [["Survey gap", f"{g.get('item', '')}: {g.get('action', '')}"] for g in sc.group_gaps(data["gaps"])]
     out += [["Site access", str(t)] for t in data["project"].get("access_limits") or []]
     for (panel, sig), (used, free) in free_channels(counts, spare, channels).items():
         if free < 2:
@@ -471,12 +509,12 @@ def checks(data, warnings, notes, unused, counts, spare, channels):
     for d in data["devices"]:
         if d.get("protocol"):
             protocols.setdefault((d.get("panel") or "UNASSIGNED", d["protocol"]), []).append(d["tag"])
-    out += [["Protocol", f"{k[0]} must support {k[1]} for {', '.join(v)}"] for k, v in protocols.items()]
+    out += [["Protocol", f"{k[0]} must support {k[1]} for {sc.compress_tags(v)}"] for k, v in protocols.items()]
     out += [["Protocol", f"{k[0]} {k[1]}: {len(v)} devices is above {BUS_LIMIT} on one RS-485 segment"]
             for k, v in protocols.items() if "rtu" in k[1].lower() and len(v) > BUS_LIMIT]
     bus = [d["tag"] for d in data["devices"] if is_new(d) and d.get("protocol") and not is_wireless(d)]
     if bus:
-        out.append(["Power", f"Power cable is not counted for {', '.join(bus)}. Confirm how each is supplied."])
+        out.append(["Power", f"Power cable is not counted for {sc.compress_tags(bus)}. Confirm how each is supplied."])
     out += [["Assumption", str(t)] for t in data["design"].get("assumptions") or []]
     out += [["Unused price", " / ".join(k)] for k in unused]
     return out or [["None", "No open checks"]]
@@ -553,7 +591,7 @@ def write_book(path, data, lines, left_out, notes, prices, currency, allowances,
     outside = ["Taxes, duties, freight and contingency", "Repair of faults listed in the survey findings", "Builder's work, scaffolding and permits"]
     if not allowances:
         outside += ["Accessories, containment, network parts, software and services (allowances were turned off)"]
-    table(ws, 1, ["Tag", "Item", "Reason"], left_out + [["", t, "Outside this BOM"] for t in outside], [18, 70, 36])
+    table(ws, 1, ["Tag", "Item", "Reason"], merged(left_out) + [["", t, "Outside this BOM"] for t in outside], [18, 70, 36])
     page(ws)
     ws = wb.create_sheet("Checks")
     keys = {norm(ln["description"], ln["spec"]) for ln in lines}
@@ -611,7 +649,7 @@ def main():
         sys.exit("Nothing to buy: the survey has no new devices, panels, points or cable.")
     silent = [d["tag"] for d in data["devices"] if is_new(d) and d["tag"] not in {p["device"] for p in data["points"]}]
     if silent and not a.io:
-        io_notes.append(f"I/O modules are not counted for devices without listed signals: {', '.join(silent)}")
+        io_notes.append(f"I/O modules are not counted for devices without listed signals: {sc.compress_tags(silent)}")
         print("NOTE   ", io_notes[-1], file=sys.stderr)
     lines.sort(key=lambda ln: CATEGORIES.index(ln["category"]))
     prices = read_prices(a.prices) if a.prices else {}

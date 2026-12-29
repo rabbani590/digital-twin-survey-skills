@@ -40,7 +40,7 @@ class Report(unittest.TestCase):
         self.build()
         t = text(self.dir / "r.docx")
         self.assertIn("Not recorded", t)
-        self.assertIn("Signals not listed yet: D-0, D-1, D-2", t)
+        self.assertIn("Signals not listed yet: D-0 to D-2", t)
         self.assertIn("Recorded only", t)
 
     def test_high_priority_comes_first(self):
@@ -64,6 +64,33 @@ class Report(unittest.TestCase):
         t = text(self.dir / "r.docx")
         self.assertIn("outside the survey folder", t)
         self.assertIn("gone.jpg: missing", t)
+
+    def test_disagreements_are_found(self):
+        (self.dir / "photos").mkdir()
+        Image.new("RGB", (20, 20)).save(self.dir / "photos" / "unused.jpg")
+        self.survey = {
+            "project": {"name": "T", "summary": "The plan has 5 water meters. The Blue Ward has 12 beds."},
+            "floors": [{"id": "G"}, {"id": "F"}],
+            "zones": [{"id": "Z1", "floor": "G", "name": "Blue Ward", "notes": "10 beds"}, {"id": "Z2", "floor": "F", "name": "Store"},
+                      {"id": "Z3", "floor": "G", "name": "Store"}],
+            "assets": [{"tag": "P-1", "zone": "Z1", "pipe_dn_mm": 50}],
+            "devices": [{"tag": f"WM-{i}", "description": "Water meter", "spec": "DN80", "asset": "P-1", "zone": "Z1", "status": "new"} for i in (1, 2)],
+            "gaps": [{"item": "WM-1 to WM-3 route", "action": "TBC"}]}
+        r = self.build()
+        for text in ("'5 water meters', but the device list has 2", "more than one pipe size", "listed 2 times",
+                     "more than one bed count: 10, 12", "names WM-3, which no list defines", "working note: 'TBC'",
+                     "1 of 1 photos are not used", "Purpose or priority missing in the metering schedule: WM-1, WM-2"):
+            self.assertIn(text, r.stderr)
+
+    def test_consistent_survey_raises_no_question(self):
+        self.survey["project"]["summary"] = "The plan has 3 flow meters."
+        for d in self.survey["devices"]:
+            d.update(description="Flow meter", spec="DN50", purpose="Find leaks", priority="high")
+        r = self.build()
+        self.assertNotIn("CHECK", r.stderr)
+        t = text(self.dir / "r.docx")
+        self.assertIn("Metering schedule", t)
+        self.assertIn("Find leaks", t)
 
     def test_broken_link_stops_the_report(self):
         self.survey["assets"][0]["zone"] = "nowhere"

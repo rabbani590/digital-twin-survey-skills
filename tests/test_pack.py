@@ -68,6 +68,40 @@ class Pack(unittest.TestCase):
         html = page.read_text(encoding="utf-8")
         self.assertNotRegex(html, r"<(script|link|img)[^>]+(src|href)=[\"']https?:")
 
+    def test_large_site_without_sizes_or_panels(self):
+        """An invented site: many devices, no room sizes, no panels. Lists must stay short and rooms must form a block."""
+        import json
+        from docx import Document
+        kinds = [("EM", "Multifunction energy meter", "electrical", "Three phase, CT operated, Modbus RTU"), ("WM", "Water flow meter", "water", "Pulse output"),
+                 ("TH", "Temperature humidity sensor", "air_quality", "4-20 mA")]
+        survey = {"project": {"name": "Example Harbour Works", "site_type": "manufacturing", "example": True},
+                  "floors": [{"id": "L0", "name": "Level 0"}, {"id": "L1", "name": "Level 1"}],
+                  "zones": [{"id": f"R{i}", "floor": f"L{i % 2}", "name": f"Hall {i}"} for i in range(50)],
+                  "devices": [{"tag": f"{p}-{i:03}", "description": n, "system": s, "spec": spec, "status": "new", "zone": f"R{i % 50}",
+                               "purpose": "Track use", "priority": "medium"} for p, n, s, spec in kinds for i in range(1, 61)]}
+        source, filled = self.out / "big.json", self.out / "big-p.json"
+        source.write_text(json.dumps(survey), encoding="utf-8")
+        r = subprocess.run([sys.executable, str(ROOT / "skills/site-survey-report/scripts/survey_report.py"), str(source), "--check"],
+                           capture_output=True, text=True)
+        self.assertLess(len(r.stderr.splitlines()), 10)
+        run("io-summary/scripts/suggest_points.py", source, filled)
+        self.assertLess(len(json.loads(filled.read_text(encoding="utf-8"))["gaps"]), 6)
+        run("solution-document/scripts/solution_document.py", filled, self.out / "s.docx")
+        self.assertLess(max(len(t.rows) for t in Document(self.out / "s.docx").tables), 20)
+        run("bom-preparation/scripts/bom.py", filled, self.out / "b.xlsx")
+        self.assertLess(openpyxl.load_workbook(self.out / "b.xlsx")["Not Counted"].max_row, 20)
+        page = self.out / "big.html"
+        run("digital-twin-3d/scripts/build_3d_page.py", filled, "-o", page)
+        sys.path.insert(0, str(ROOT / "skills/digital-twin-3d/scripts"))
+        import build_3d_page
+        _, zones = build_3d_page.layout(build_3d_page.sc.load(str(source)), [])
+        for floor in ("L0", "L1"):
+            rooms = [z for z in zones if z["floor"] == floor]
+            wide = max(z["x"] + z["w"] for z in rooms) - min(z["x"] for z in rooms)
+            deep = max(z["y"] + z["d"] for z in rooms) - min(z["y"] for z in rooms)
+            self.assertLess(max(wide, deep) / min(wide, deep), 2.5)
+            self.assertEqual(len({(z["x"], z["y"]) for z in rooms}), len(rooms))
+
     def test_messy_trials(self):
         """Rough notes to all five outputs: scope stays as asked and private details stay out."""
         import json

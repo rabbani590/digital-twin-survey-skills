@@ -2,9 +2,9 @@
 
 The points in `point-templates.json` were compared with the published sources below on 29 December 2026. Matching a point to a source was a judgement made while reading, not a certification. A source shows that a point is commonly specified or available for that equipment. It does not make the point mandatory for a given site, and local codes come first.
 
-- 46 of 71 equipment types: a source was found for every monitoring point.
+- 46 of 72 equipment types: a source was found for every monitoring point.
 - 22 types: a source was found for some points. The rest follow common practice.
-- 3 types: no source was read. All points follow common practice.
+- 4 types: no source was read. All points follow common practice.
 
 Measuring ranges, assumed protocols and command points (DO, AO) were not checked against sources. Confirm them from the nameplate, manual or project specification. NFPA 20 and NFPA 110 were read through the summaries linked here, not in the original standards.
 
@@ -57,6 +57,7 @@ Measuring ranges, assumed protocols and command points (DO, AO) were not checked
 | silo | DBO | Low level switch, High level switch |
 | fuel tank | EPAATG | - |
 | gas flow meter | DBO, FEMP | - |
+| medical gas flow meter | - | Totalised gas volume; Gas flow rate; Totalised gas volume pulse |
 | steam flow meter | DBO, FEMP | - |
 | compressed air flow meter | DBO, DOECA | - |
 | effluent quality | EPAWQ | - |

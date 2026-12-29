@@ -18,22 +18,6 @@ RS485_DEVICES = 31  # one RS-485 trunk: 32 unit loads, including the controller
 SERIAL = ("modbus rtu", "bacnet ms/tp", "bacnet mstp")
 
 
-def grouped(warnings):
-    """One line per kind of warning, so that 40 missing cables do not hide the rest."""
-    groups = {}
-    for w in warnings:
-        m = re.fullmatch(r"(?:(device|asset|panel|point) )?([^:]+): (.*)", w)
-        kind, tag, text = m.groups() if m else ("", "", w)
-        groups.setdefault(text, []).append((f"{kind or ''} {tag}".strip(), tag))
-    out = []
-    for text, items in groups.items():
-        if len(items) < 3:
-            out += [f"{full}: {text}" if full else text for full, _ in items]
-        else:
-            out.append(f"{len(items)} items: {text} ({', '.join(t for _, t in items)})")
-    return out
-
-
 def count_block(ws, row, title, field_col, values, end):
     """A table of point counts by signal, written as formulas over the IO List. Returns the total row."""
     put(ws, row, 1, title, bold=True, wrap=False)
@@ -86,7 +70,7 @@ def main():
                 warnings.append(f"asset {asset['tag']}: marked as not monitored, but it has points in the count")
         elif asset["tag"] not in monitored:
             warnings.append(f"asset {asset['tag']}: no points, so not in the IO count")
-    warnings = grouped(warnings)
+    warnings = sc.group_warnings(warnings)
     assumed = sum(r[13] == "yes" for r in listed)
     end = len(listed) + 1
 
@@ -146,7 +130,7 @@ def main():
         serial = k[1].lower() in SERIAL
         rows.append([k[0], k[1], len(v[0]), v[1],
                      Formula(f"=ROUNDUP(ROUND(C{i}*(1+Modules!$B$1/100),6)/{RS485_DEVICES},0)") if serial else "",
-                     ", ".join(sorted(v[0]))])
+                     sc.compress_tags(sorted(v[0]))])
     table(ws, 1, ["Panel", "Protocol", "Devices", "Points", "RS-485 trunks", "Device tags"], rows,
           [20, 20, 10, 10, 14, 60])
     page(ws)
@@ -154,9 +138,9 @@ def main():
     ws = wb.create_sheet("Checks")
     notes = [["Open", w] for w in warnings]
     if left_out:
-        notes.append(["Out of scope", f"Marked as not monitored, so not counted: {', '.join(left_out)}"])
+        notes.append(["Out of scope", f"Marked as not monitored, so not counted: {sc.compress_tags(left_out)}"])
     assumed_by_action = {}
-    for g in data["gaps"]:
+    for g in sc.group_gaps(data["gaps"]):
         m = re.fullmatch(r"(\d+) assumed points on (.*)", str(g.get("item", "")))
         if m:
             assumed_by_action.setdefault(g.get("action", ""), []).append(f"{m[2]}: {m[1]}")

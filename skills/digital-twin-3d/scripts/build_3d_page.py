@@ -132,7 +132,7 @@ def build(data, readings=None):
                 for f in data["findings"]]
     tags = [r["tag"] for r in data["assets"] + data["panels"] + data["devices"]]
     for f in findings:
-        f["tags"] = [t for t in tags if re.search(rf"(?<![\w-]){re.escape(t)}(?![\w-])", f["location"])]
+        f["tags"] = [t for t in tags if sc.names_tag(t, f["location"])]
 
     def locate(r, zone, margin):
         """Return (floor, x, y, reasons), or a floor of None when nothing says where the item is."""
@@ -215,7 +215,8 @@ def build(data, readings=None):
         finish(item, r, reasons)
         points.append(item)
 
-    for g in data["gaps"]:
+    notes[:] = sc.group_warnings(notes)
+    for g in sc.group_gaps(data["gaps"]):
         notes.append(". ".join(str(g[k]).rstrip(".") for k in ("item", "why_it_matters", "action") if g.get(k)) + ".")
     p = data["project"]
     used = {i["system"] for i in equipment + points}
@@ -241,6 +242,13 @@ def room(z, floor, poly, approx):
         centre = max(grid(x, y, x + w, y + d, 20), key=lambda c: round(wall_distance(poly, *c), 3))
     return {"id": z["id"], "floor": floor, "name": z.get("name") or z["id"], "x": x, "y": y, "w": w, "d": d,
             "poly": poly, "cx": centre[0], "cy": centre[1], "approx": approx}
+
+
+def cells(n, w=None, d=None):
+    """Columns and rows for n rooms, close to square, or to suit an outline of w by d metres."""
+    ratio = w / d if w and d else ROOM[1] / ROOM[0] * 1.6
+    cols = min(n, max(1, math.ceil(math.sqrt(n * ratio))))
+    return cols, math.ceil(n / cols)
 
 
 def layout(data, notes):
@@ -270,26 +278,36 @@ def layout(data, notes):
         if missing and not here and not any(has(z, "x", "y") or z.get("length_m") or z.get("width_m") for z in missing):
             unmeasured.append((len(by_floor) - 1, f, missing))  # nothing measured on this floor
             continue
+        loose = [z for z in missing if not has(z, "x", "y")]
+        cols = cells(len(loose))[0] if loose else 1
+        left, placed, deep = cursor, 0, 0
         for z in missing:
             w, d = z.get("length_m") or ROOM[0], z.get("width_m") or ROOM[1]
             if has(z, "x", "y"):
                 x, y = z["x"], z["y"]
             else:
+                if placed and placed % cols == 0:  # next row of the block
+                    cursor, base, deep = left, base + deep, 0
                 x, y = cursor, base
                 cursor += w
+                deep = max(deep, d)
+                placed += 1
             here.append(room(z, f["id"], [(x, y), (x + w, y), (x + w, y + d), (x, y + d)], True))
-            notes.append(f"{here[-1]['name']}: room position or size not in the survey, so the drawing shows an approximate room.")
+        if missing:
+            notes.append(f"{f.get('name') or f['id']}: position or size not in the survey for {', '.join(z.get('name') or z['id'] for z in missing)}. "
+                         f"The drawing shows {'approximate rooms' if len(missing) > 1 else 'an approximate room'}.")
     measured = [(i, rooms) for i, rooms in enumerate(by_floor) if any(not z["approx"] for z in rooms)]
     for i, f, missing in unmeasured:
         # Split the outline of the nearest measured floor, so a tower does not shrink to a stack of small boxes.
         _, base = min(measured, key=lambda m: abs(m[0] - i), default=(0, None))
         base = [z for z in base or [] if not z["approx"]]
         x, y = min((z["x"] for z in base), default=0), min((z["y"] for z in base), default=0)
-        w = (max(z["x"] + z["w"] for z in base) - x) / len(missing) if base else ROOM[0]
-        d = max(z["y"] + z["d"] for z in base) - y if base else ROOM[1]
+        w, d = (max(z["x"] + z["w"] for z in base) - x, max(z["y"] + z["d"] for z in base) - y) if base else (None, None)
+        cols, rows = cells(len(missing), w, d)
+        w, d = (w / cols, d / rows) if base else ROOM
         for n, z in enumerate(missing):
-            x0 = x + n * w
-            by_floor[i].append(room(z, f["id"], [(x0, y), (x0 + w, y), (x0 + w, y + d), (x0, y + d)], True))
+            x0, y0 = x + n % cols * w, y + n // cols * d
+            by_floor[i].append(room(z, f["id"], [(x0, y0), (x0 + w, y0), (x0 + w, y0 + d), (x0, y0 + d)], True))
         notes.append(f"{f.get('name') or f['id']}: no room was measured on this floor, so the drawing shows "
                      + ("the outline of the nearest measured floor." if base else "approximate rooms."))
     for rooms in by_floor:
@@ -347,8 +365,8 @@ def main():
     items = model["equipment"] + model["points"]
     print(f"Wrote {args.output}: {len(model['floors'])} floors, {len(model['zones'])} rooms, {len(model['equipment'])} equipment and panels, "
           f"{len(model['points'])} devices")
-    print("Approximate:", ", ".join(i["id"] for i in items if i["approx"]) or "none")
-    print("Listed but not drawn:", ", ".join(i["id"] for i in items if not i["floor"]) or "none")
+    print("Approximate:", sc.compress_tags(i["id"] for i in items if i["approx"]) or "none")
+    print("Listed but not drawn:", sc.compress_tags(i["id"] for i in items if not i["floor"]) or "none")
 
 
 if __name__ == "__main__":

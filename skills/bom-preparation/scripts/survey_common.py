@@ -5,6 +5,7 @@ that it can be installed alone. Run `python3 tests/sync_shared.py` after a chang
 """
 import json
 import math
+import re
 import sys
 
 SYSTEMS = ("electrical", "water", "hvac", "air_quality", "other")
@@ -40,6 +41,80 @@ def is_num(v):
 
 def index(rows, key="tag"):
     return {r[key]: r for r in rows if r.get(key)}
+
+
+def compress_tags(tags):
+    """'FM-01, FM-02, FM-03, X-9' becomes 'FM-01 to FM-03, X-9'. Runs shorter than three stay as they are."""
+    runs = []
+    for tag in tags:
+        m = re.fullmatch(r"(.*?)(\d+)", str(tag))
+        last = runs[-1] if runs else None
+        if m and last and last["stem"] == m[1] and int(m[2]) == last["n"] + 1 and len(m[2]) == len(last["digits"]):
+            last["tags"].append(tag)
+            last["n"] += 1
+        else:
+            runs.append({"stem": m[1] if m else None, "n": int(m[2]) if m else 0, "digits": m[2] if m else "", "tags": [tag]})
+    out = []
+    for r in runs:
+        out += [f"{r['tags'][0]} to {r['tags'][-1]}"] if len(r["tags"]) > 2 else [str(t) for t in r["tags"]]
+    return ", ".join(out)
+
+
+def tag_ranges(text):
+    """[(stem, first, last, width)] for ranges such as 'FM-01 to FM-28', 'FM-01 to 28' or 'FM-01 - FM-28'."""
+    out = []
+    rx = r"(?<![\w-])([A-Za-z][\w./-]*?)(\d+)\s*(?:to|through|thru|till|until|\u2013|\u2014|-)\s*(?:\1)?(\d+)(?![\w-])"
+    for m in re.finditer(rx, str(text or ""), re.I):
+        if int(m[2]) < int(m[3]) and len(m[3]) >= len(m[2]):
+            out.append((m[1].lower(), int(m[2]), int(m[3]), len(m[2])))
+    return out
+
+
+def names_tag(tag, text, ranges=None):
+    """True if the text names the tag, by itself or inside a range."""
+    if not tag:
+        return False
+    if re.search(rf"(?<![\w-]){re.escape(tag)}(?![\w-])", text, re.I):
+        return True
+    m = re.fullmatch(r"(.*?)(\d+)", tag)
+    return bool(m) and any(m[1].lower() == stem and a <= int(m[2]) <= b and len(m[2]) == max(w, len(str(int(m[2]))))
+                           for stem, a, b, w in (tag_ranges(text) if ranges is None else ranges))
+
+
+def group_warnings(warnings):
+    """One line per kind of warning: '74 devices: no cable recorded (FM-01 to FM-74)'."""
+    groups = {}
+    for w in warnings:
+        m = re.fullmatch(r"(?:(device|asset|panel|point|zone|floor) )?(\S+): (.*)", w)
+        kind, tag, text = m.groups() if m else ("", "", w)
+        groups.setdefault((kind or "", text), []).append(tag)
+    out = []
+    for (kind, text), tags in groups.items():
+        if len(tags) < 3 or not tags[0]:
+            out += [f"{kind} {t}: {text}".strip() if t else text for t in tags]
+        else:
+            out.append(f"{len(tags)} {kind or 'item'}s: {text} ({compress_tags(tags)})")
+    return out
+
+
+def group_gaps(gaps):
+    """Merge gaps that ask for the same thing. Points assumed on many devices of one type become one row."""
+    out, seen = [], {}
+    for g in gaps:
+        m = re.fullmatch(r"(\d+) assumed points on (.+) \(([^()]*)\)", str(g.get("item") or ""))
+        key = (m[3] if m else None, g.get("why_it_matters"), g.get("action"), g.get("owner"))
+        if m and key in seen:
+            seen[key]["n"] += int(m[1])
+            seen[key]["tags"].append(m[2])
+            continue
+        row = {"gap": dict(g), "n": int(m[1]) if m else 0, "tags": [m[2]] if m else [], "type": m[3] if m else ""}
+        if m:
+            seen[key] = row
+        out.append(row)
+    for r in out:
+        if len(r["tags"]) > 1:
+            r["gap"]["item"] = f"{r['n']} assumed points on {compress_tags(r['tags'])} ({r['type']})"
+    return [r["gap"] for r in out]
 
 
 def check(data):
@@ -107,6 +182,9 @@ def check(data):
     for r in data["assets"] + data["devices"]:
         if r.get("system") and r["system"] not in SYSTEMS:
             errors.append(f"{r.get('tag')}: unknown system '{r['system']}' (use {', '.join(SYSTEMS)})")
+    for d in data["devices"]:
+        if d.get("priority") not in (None, "", "high", "medium", "low"):
+            errors.append(f"device {d.get('tag')}: priority must be high, medium or low")
     for r in data["devices"] + data["panels"]:
         if r.get("status", "unknown") not in STATUSES:
             errors.append(f"{r.get('tag')}: unknown status '{r['status']}'")
@@ -171,7 +249,7 @@ def report_checks(data, stream=sys.stderr):
     errors, warnings = check(data)
     for e in errors:
         print("ERROR  ", e, file=stream)
-    for w in warnings:
+    for w in group_warnings(warnings):
         print("WARNING", w, file=stream)
     if errors:
         sys.exit(f"{len(errors)} error(s). Fix survey.json and run again.")

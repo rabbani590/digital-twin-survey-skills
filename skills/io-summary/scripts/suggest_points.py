@@ -38,6 +38,31 @@ NETWORKS = (("Modbus TCP", r"modbus[ -]*tcp"), ("Modbus RTU", r"modbus(?![ -]*tc
 NO_BUS = {"none", "no", "hardwired", "pulse", "analog", "analogue", "4 20 ma", "dry contact", "volt free contact"}
 
 
+# What an air quality sensor may measure: (words in the survey, code in the template, or a point of its own)
+AIR = ((r"\bco\s?(?:2|₂)\b|carbon dioxide", "CO2", None), (r"\bpm\s?2\.?5\b", "PM25", None), (r"\bpm\s?10\b", "PM10", None),
+       (r"\bt?vocs?\b", "VOC", None), (r"\btemp(?:erature)?\b|\bt/?rh\b", "TMP", None), (r"\bhumidity\b|\bt?/?rh\b", "RH", None),
+       (r"\bco\b(?!\s?2)|carbon monoxide", "CO", ("Carbon monoxide", "ppm")), (r"formaldehyde|\bhcho\b", "HCHO", ("Formaldehyde", "ppb")),
+       (r"\bozone\b|\bo3\b", "O3", ("Ozone", "ppb")), (r"\bno\s?2\b|nitrogen dioxide", "NO2", ("Nitrogen dioxide", "ppb")))
+
+
+def air_points(item, wired, bus):
+    """Keep only the parameters the survey names. Returns None when it names none, because guessing sets the cost."""
+    text = " ".join(str(item.get(k) or "") for k in ("description", "name", "spec", "purpose", "notes")).lower()
+    codes = [(code, extra) for rx, code, extra in AIR if re.search(rx, text)]
+    if not codes:
+        return None
+    have = {p["code"]: p for p in wired + bus}
+    out = []
+    for code, extra in codes:
+        if code in have:
+            out.append(have[code])
+        else:
+            template = next((p for p in bus or wired), {"signal": "COMM", "wiring": "bus", "kind": "monitor"})
+            name, unit = extra or {"PM25": ("PM2.5", "µg/m³"), "PM10": ("PM10", "µg/m³"), "VOC": ("TVOC", "ppb")}[code]
+            out.append({"point": name, "code": code, "signal": template["signal"], "wiring": template["wiring"], "kind": "monitor", "unit": unit})
+    return out
+
+
 def label_for(key):
     return " ".join(w.upper() if w in ACRONYMS else w for w in key.split("_"))
 
@@ -149,7 +174,7 @@ def main():
     point_tags = {p["tag"] for p in data["points"]}
     with_points = {p["device"] for p in data["points"]}
     with_devices = {d.get("asset") for d in data["devices"]}
-    added, unmatched, suggested = [], [], []
+    added, unmatched, suggested, unclear = [], [], [], []
     assets = sc.index(data["assets"])
     declined = {a_["tag"] for a_ in data["assets"] if a_.get("monitor") is False}
     decided = bool(data["devices"]) or any(x.get("monitor") is True for x in data["assets"])
@@ -210,6 +235,12 @@ def main():
             if re.search(r"4\s*-\s*20|0\s*-\s*10\s*v", spec, re.I) and not re.search(r"contact|relay|switch|alarm", spec, re.I):
                 # The spec names only an analog output, so do not invent alarm contacts
                 wired = [p for p in wired if p["signal"] == "AI"] or wired
+            if key == "iaq_sensor":
+                chosen = air_points(d, wired, bus)
+                if chosen is None:
+                    unclear.append(d["tag"])
+                    continue
+                wired, bus = ([], chosen) if bus else (chosen, [])
         else:
             # An interface to a machine carries that machine's own signals, not those of separate field sensors
             key = asset and re.search(INTERFACE, str(text), re.I) and find_type(
@@ -243,6 +274,12 @@ def main():
         system = asset.get("system") or t["system"]
         wired, bus, protocol, assumed = pick(t, None, a.include_control)
         label = label_for(key)
+        if key == "iaq_sensor":
+            chosen = air_points(asset, wired, bus)
+            if chosen is None:
+                unclear.append(tag)
+                continue
+            wired, bus = ([], chosen) if bus else (chosen, [])
         n = 0
         own = [p for p in wired if p.get("own_device")]
         shared = [p for p in wired if not p.get("own_device")]
@@ -261,6 +298,11 @@ def main():
                                 protocol, bus, "unknown", protocol)
         record(tag, key, n, protocol, assumed, t.get("note"))
 
+    data["gaps"][:] = sc.group_gaps(data["gaps"])
+    if unclear:
+        data["gaps"].append({"item": f"What to measure with {sc.compress_tags(unclear)}", "owner": "Client",
+                             "why_it_matters": "The survey asks only for air quality. The parameters set the sensor type, the signals and the cost",
+                             "action": "Choose from temperature, humidity, CO2, PM2.5, PM10, TVOC or other gases, and write them in the device spec"})
     question = ""
     if new_devices and not panel:
         options = ", ".join(f"{p['tag']} ({p.get('name') or 'no name'})" for p in data["panels"])
@@ -281,18 +323,25 @@ def main():
     out = pathlib.Path(a.output)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(data, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+    kinds = {}
     for tag, key, n in added:
-        print(f"{tag}: {n} assumed points ({key})")
+        kinds.setdefault((key, n), []).append(tag)
+    for (key, n), tags in kinds.items():
+        print(f"{sc.compress_tags(tags)}: {n} assumed points{' each' if len(tags) > 1 else ''} ({key})")
     for tag, name, help_text in unmatched:
         print(f"{tag}: no standard points for '{name}'. {help_text}.")
+    if unclear:
+        print(f"QUESTION: what should {sc.compress_tags(unclear)} measure? The survey says only air quality, so no points were added. "
+              "Write the parameters in each device's spec, such as 'CO2, temperature, humidity', and run again.")
     if declined:
-        print(f"Left out because monitor is false: {', '.join(sorted(declined))}")
+        print(f"Left out because monitor is false: {sc.compress_tags(sorted(declined))}")
     if suggested:
         print(f"Not filled, because the client has not asked for them: {', '.join(suggested)}")
         print("To include one, set its 'monitor' to true. To include all, use --all-equipment.")
     if new_devices and not panel:
         print(question)
-    print(f"Wrote {out}: {sum(x[2] for x in added)} points added to {len(added)} item(s), {len(unmatched)} not matched")
+    print(f"Wrote {out}: {sum(x[2] for x in added)} points added to {len(added)} item(s), {len(unmatched)} not matched"
+          + (f", {len(unclear)} waiting for an answer" if unclear else ""))
 
 
 if __name__ == "__main__":

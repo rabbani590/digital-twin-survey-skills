@@ -144,7 +144,12 @@
     "load manager",
     "panel meter",
     "three phase energy meter",
-    "digital energy meter"
+    "digital energy meter",
+    "multifunction energy meter",
+    "multi-function energy meter",
+    "multi-function meter",
+    "multi function meter",
+    "multifunction power meter"
    ],
    "default_protocol": "Modbus RTU",
    "bus": [
@@ -3254,6 +3259,53 @@
     "FEMP"
    ],
    "practice_only": []
+  },
+  "medical_gas_flow_meter": {
+   "system": "other",
+   "aliases": [
+    "medical gas flow meter",
+    "medical gas meter",
+    "medical oxygen flow meter",
+    "medical oxygen meter"
+   ],
+   "default_protocol": "Modbus RTU",
+   "bus": [
+    {
+     "point": "Totalised gas volume",
+     "code": "TOT",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor",
+     "unit": "m³"
+    },
+    {
+     "point": "Gas flow rate",
+     "code": "FLW",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor",
+     "unit": "m³/h"
+    }
+   ],
+   "no_bus": [
+    {
+     "point": "Totalised gas volume pulse",
+     "code": "TOT",
+     "signal": "DI",
+     "wiring": "pulse output",
+     "kind": "monitor",
+     "unit": "m³"
+    }
+   ],
+   "note": "Only an approved medical gas specialist may select and fit it. Read only.",
+   "is_device": true,
+   "read_only": true,
+   "sources": [],
+   "practice_only": [
+    "Totalised gas volume",
+    "Gas flow rate",
+    "Totalised gas volume pulse"
+   ]
   },
   "steam_flow_meter": {
    "system": "other",

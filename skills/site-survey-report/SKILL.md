@@ -35,16 +35,22 @@ Record the broad type in `site_type` and the exact type in `site_subtype`.
    python3 <skill folder>/scripts/survey_report.py survey.json --check
    ```
 
-   Fix every error. A warning marks missing data: ask the user, or leave it open.
-4. **Ask once for what is missing.** Put the questions in one short list, most important first. Continue without answers if the user has none.
-5. **Build the report.**
+   Fix every error. A `WARNING` marks missing data: ask the user, or leave it open. A `CHECK` line marks a place where the survey disagrees with itself: go back to the source and correct the wrong side.
+4. **Read it once more as a reviewer.** The script cannot see these:
+   - Every total in the text equals the schedule, and no room, panel or load is counted twice.
+   - One pipe has one size, and one room has one floor and one bed count, everywhere in the text.
+   - Every device proposed in a finding is in `devices`, and every important device is in a recommendation.
+   - The photos agree with the text. Look above all for digital meters already fitted on panels: an existing meter that is overlooked gets bought twice.
+   - No working notes are left.
+5. **Ask once for what is missing.** Put the questions in one short list, most important first. Continue without answers if the user has none.
+6. **Build the report.**
 
    ```bash
    python3 <skill folder>/scripts/survey_report.py survey.json site-survey-report.docx
    ```
 
    This needs `python-docx`, and `pillow` when there are photos. Open the result and check it before you hand it over.
-6. **Hand over** the report and `survey.json`. Tell the user the high priority findings and the open gaps.
+7. **Hand over** the report and `survey.json`. Tell the user the high priority findings and the open gaps.
 
 ## Rules for the content
 
@@ -54,7 +60,9 @@ Record the broad type in `site_type` and the exact type in `site_subtype`.
 - Set `monitor` on each asset to what the client decided: `true` for connect, `false` for leave alone. A locked room, a machine under vendor control or "maybe later" is not a yes. The IO summary and BOM grow with every asset they may touch.
 - Record the devices the client asked for, not every device that could be useful. Put other ideas in `findings` or `gaps`. If the client wants something but no device was proposed for it, add a gap.
 - Convert feet, inches, cfm and similar units to the units of the format, and say so in `design.assumptions`.
-- Attach photos through `photos`. The report shrinks them and removes camera and location data. Look at each one first, and leave out any that show people, names, screens with personal data or passwords.
+- Attach photos through `photos`. The report shrinks them and removes camera and location data. Look at each one first, and leave out any that show people, names, ward boards, screens with personal data or passwords. Check glass and metal doors for the reflection of a person.
+- Record an open hatch, a missing panel cover or exposed wiring in a photo as a `high` finding, even if the notes do not mention it.
+- Give each proposed meter a `purpose` and a `priority`. They fill the metering schedule. Take the priority from the client, or propose one and say so in `design.assumptions`.
 - When two sources disagree, record both in a finding. Do not choose one silently.
 - Use priority `high` for a safety risk, a likely service failure or something that blocks the project. Use `medium` for work needed for the twin, and `low` for improvements. Add `"urgent": false` to a high finding that only blocks the design.
 - Write `project.summary` for a manager in two to four sentences: what is on site, its condition, and what the twin needs.

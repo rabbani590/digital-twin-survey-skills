@@ -1,5 +1,5 @@
 {
-  "about": "Published guidance behind these rules is listed in references/bom-rules.md, section 6. Company changes belong in company-profile.json, not here. Accessories added to the BOM as allowances. 'match' and 'unless' are regular expressions tested, ignoring case, on a new device's description and spec. The first qty is per device; 'phases' means one per phase. {dn} and {ct} are filled from the survey. 'confirm': true marks the line Confirm first.",
+  "about": "Published guidance behind these rules is listed in references/bom-rules.md, section 6. Company changes belong in company-profile.json, not here. Accessories added to the BOM as allowances. 'match' and 'unless' are regular expressions tested, ignoring case, on a new device's description and spec. The first qty is per device; 'phases' means one per phase. {dn} and {ct} are filled from the survey. 'confirm': true marks the line Confirm first. An item's own 'unless' is also tested on the asset's name, type and medium.",
   "per_device": [
     {
       "systems": [
@@ -57,7 +57,8 @@
           "spec": "{dn}",
           "qty": 1,
           "unit": "Set",
-          "note": "Allow the straight pipe the meter maker asks for, often 10 pipe diameters before and 5 after the meter."
+          "note": "Allow the straight pipe the meter maker asks for, often 10 pipe diameters before and 5 after the meter.",
+          "unless": "sewage|sewer|waste ?water|effluent|sludge|drain|\\bstp\\b|\\betp\\b"
         }
       ]
     },

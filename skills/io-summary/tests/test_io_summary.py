@@ -40,11 +40,29 @@ class IoSummary(Base):
             if t.get("read_only"):
                 signals = {p["signal"] for g in ("wired", "bus", "no_bus") for p in t.get(g, [])}
                 self.assertFalse(signals & {"AO", "DO"}, key)
-        path = self.survey(assets=[{"tag": f"A{i}", "name": k.replace("_", " "), "system": t["system"]}
+        path = self.survey(assets=[{"tag": f"A{i}", "name": k.replace("_", " "), "system": t["system"],
+                                    "notes": "CO2 and temperature" if k == "iaq_sensor" else ""}
                                    for i, (k, t) in enumerate(types.items())])
         data, _ = self.suggest(path, "--include-control")
         self.assertEqual({d["asset"] for d in data["devices"]}, {a["tag"] for a in data["assets"]})
         self.assertTrue(all(p["assumed"] for p in data["points"]))
+
+    def test_air_quality_needs_named_parameters(self):
+        base = {"description": "Air quality sensor", "system": "air_quality", "status": "new"}
+        path = self.survey(devices=[{**base, "tag": "AQ-1"}, {**base, "tag": "AQ-2", "spec": "CO2, humidity, carbon monoxide"}])
+        data, text = self.suggest(path)
+        self.assertEqual({p["tag"] for p in data["points"]}, {"AQ-2.CO2", "AQ-2.RH", "AQ-2.CO"})
+        self.assertIn("QUESTION: what should AQ-1 measure?", text)
+        self.assertTrue(any(g["item"] == "What to measure with AQ-1" for g in data["gaps"]))
+
+    def test_meter_names(self):
+        names = ["Multifunction energy meter", "Multi-function energy meter", "Multi-function meter", "Medical gas flow meter"]
+        data, _ = self.suggest(self.survey(devices=[{"tag": f"M-{i}", "description": n, "status": "new"} for i, n in enumerate(names)]))
+        self.assertEqual({p["device"] for p in data["points"]}, {"M-0", "M-1", "M-2", "M-3"})
+
+    def test_same_assumption_is_one_gap(self):
+        data, _ = self.suggest(self.survey(devices=[{"tag": f"EM-{i:02}", "description": "Energy meter", "status": "new"} for i in range(1, 41)]))
+        self.assertEqual([g["item"] for g in data["gaps"]], ["240 assumed points on EM-01 to EM-40 (energy meter)"])
 
     def test_control_is_opt_in_and_never_on_fire_pumps(self):
         path = self.survey(assets=[{"tag": "FP", "name": "Fire pump 1", "system": "water"},

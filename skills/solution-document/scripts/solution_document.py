@@ -415,7 +415,7 @@ def main():
     doc.add_heading("Open items and assumptions", 1)
     if data["gaps"]:
         table(["Open item", "Why it matters", "Action", "Owner"],
-              [[g.get("item"), g.get("why_it_matters"), g.get("action"), g.get("owner")] for g in data["gaps"]], [4.4, 5, 5, 2.6])
+              [[g.get("item"), g.get("why_it_matters"), g.get("action"), g.get("owner")] for g in sc.group_gaps(data["gaps"])], [4.4, 5, 5, 2.6])
     if warnings:
         para("Survey data still to complete:")
         bullets(plain_checks(warnings))

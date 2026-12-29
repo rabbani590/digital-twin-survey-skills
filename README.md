@@ -9,7 +9,7 @@ Claude skills that turn a building or plant survey into the documents a digital 
 | Skill | What you get |
 |---|---|
 | [site-survey-report](skills/site-survey-report) | A printable checklist before the visit for 35 industries and building types, and a Word report with photos after it |
-| [io-summary](skills/io-summary) | An Excel IO list with totals by panel, spare capacity and module counts, with standard points for 71 equipment types |
+| [io-summary](skills/io-summary) | An Excel IO list with totals by panel, spare capacity and module counts, with standard points for 72 equipment types |
 | [bom-preparation](skills/bom-preparation) | An Excel bill of materials that shows where each quantity came from, and a price request list. Your company's makes and settings can be saved |
 | [digital-twin-3d](skills/digital-twin-3d) | One offline HTML page with a 3D view of rooms, equipment and sensors, with optional readings |
 | [solution-document](skills/solution-document) | A Word proposal for the client with an ROI story: cost, savings and payback in a low, base and high case |
@@ -58,7 +58,7 @@ python3 skills/solution-document/scripts/solution_document.py examples/survey.js
 
 - The results are for the survey stage. A qualified engineer should check them before anyone orders, wires or switches anything.
 - Many checklist items, standard points and accessory rules cite a public source, listed in each skill's `references` folder. The rest are general practice and are not cited. Most sources are from the United States. Local rules come first.
-- The skills have been tried only on made-up surveys, including three written as rough notes in [tests/trials](tests/trials). No engineer has reviewed them yet, and they have not been used on a real site.
+- All examples and tests here use made-up surveys, including three written as rough notes in [tests/trials](tests/trials). No engineer has reviewed the results yet.
 - Missing data is listed as a gap. Prices stay blank until you supply them, and no ROI is shown without real cost figures.
 - ROI results are estimates, not a guarantee. The figures in the example are made up.
 - The 3D page shows the survey. It has no live data and is not a CAD or BIM model.

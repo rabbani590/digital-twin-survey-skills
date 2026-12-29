@@ -18,10 +18,12 @@ These are common industry starting points, not a design standard. The project sp
 | Panels | One per `new` panel | Confirm first until the panel has a `spec` |
 | I/O modules | For each panel and signal: points × (1 + spare), divided by channels per module, rounded up. Default spare is 20%. Checks warns when fewer than two channels of a type stay free | Survey; Confirm first if the panel is existing or missing, or points are assumed |
 | Cable | Sum of measured routes for each cable type, plus wastage (default 10%) | Survey; Confirm first if a run of that type is unmeasured |
-| Any device named in a survey gap or finding that questions its size, type or rating | Same quantity | Confirm first, with the question in the note |
+| Air quality sensors with no parameter named | Same quantity | Confirm first, until the parameters are chosen |
+| Medical gas meters and sensors | Same quantity | Always Confirm first. An approved medical gas specialist selects and fits them |
+| Any device named in a survey gap or finding, by its tag or inside a range such as FM-01 to FM-28, that questions its size, type or rating | Same quantity | Confirm first, with the question in the note |
 | Devices on an asset marked `"monitor": false` | Never bought or counted. Listed in Not Counted | None |
 | CTs | One per phase for meters described as CT operated | Confirm first, because the ratio needs an electrician |
-| Inline water meters | Two isolation valves, one strainer and fittings set | Allowance; Confirm first without a pipe size |
+| Inline water meters | Two isolation valves, one strainer and fittings set. No strainer on sewage, wastewater or drain lines, because it blocks. A full-bore meter type suits these lines | Allowance; Confirm first without a pipe size |
 | Terminal blocks | Two per hardwired channel with spare | Allowance |
 | Conduit or tray | Sum of the measured routes. This is an upper limit because cables share routes | Confirm first |
 | Cable glands | Two per new cable run | Allowance |
@@ -49,6 +51,7 @@ Use these lists to spot missing lines. Add what applies, with a reason.
 - Meter: phases, voltage, accuracy class, CT type, protocol.
 - CTs: ratio at or just above the breaker or load rating, class, window size for the cable or busbar. Split core avoids disconnecting cables but still needs safe access.
 - Voltage taps with fuses, CT shorting terminals, meter enclosure if the board has no space.
+- Double metering: check whether one load would be metered twice, once at the outgoing feeder and once at the panel it supplies. Keep both only if the client wants to see the difference.
 - Shutdown window. Never open a CT secondary circuit under load.
 
 **Water**
