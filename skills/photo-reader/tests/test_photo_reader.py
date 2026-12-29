@@ -191,6 +191,7 @@ class Photos(unittest.TestCase):
         self.assertNotIn("SAME?", text)
         self.assertEqual(len(got["assets"]), 1)
         self.assertNotIn("too small", " ".join(g["item"] for g in got["gaps"]))  # the other photo shows it
+        self.assertIn("0 value(s) to check", self.run_it("photo_check.py", "work/photos.csv", "check.xlsx"))
         text, _ = self.merge(wide, {**wide, "name": "second"})
         self.assertNotIn("SAME?", text)  # two machines on one photo
         text, _ = self.merge({**wide, "serial": "SN-7777"}, plate)

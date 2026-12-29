@@ -262,6 +262,7 @@ def merge(data, rows, source, out):
             notes = []
             if r.get("reading"):
                 if pc.judge(r, "reading")[0] == "low":
+                    waiting.append((tag, "reading", r["reading"], i))
                     s.gap(f"{tag}: reading '{r['reading']}' is not certain", "The value was not used", f"Read the display again ({r['file']})")
                 else:
                     notes.append(f"Reading on the photo: {r['reading']}")

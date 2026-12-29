@@ -40,7 +40,7 @@ def to_check(rows, every=False):
                 level, why = pc.judge(r, f)
                 if every or level != "high":
                     found.append((i, f, r[f], level, why))
-            elif f in blank:
+            elif f in blank and not any(o.get("tag") == r.get("tag") != "" and o.get(f) and pc.judge(o, f)[0] != "low" for o in rows):  # another photo may show it
                 found.append((i, f, "", "", [blank[f] or "not readable on the photo"]))
         out += sorted(found, key=lambda x: pc.LEVELS.index(x[3]) if x[3] else -1)
     return out
