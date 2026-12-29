@@ -25,6 +25,8 @@ Claude skills that turn a building or plant survey into the documents a digital 
 | [calculation-check](skills/calculation-check) | A second calculation of the figures in the calculations, IO summary, BOM and ROI by separate code, with every difference listed and a sheet for your engineer to sign |
 | [engineering-design](skills/engineering-design) | Drafts for your engineer: detailed engineering design (DED), functional design specification (FDS), integration specification with a mapping sheet for each protocol, a risk, gap and traceability register, and a comparison of options |
 | [testing-handover](skills/testing-handover) | Installation schedule with sensor layouts, FAT and SAT procedures and one Excel test record. From the filled record: commissioning report, as-built documents, handover report and O&M manual |
+| [protocol-test](skills/protocol-test) | A test kit for your laptop that reads the listed meters and controllers on site, never writes to them, and compares them with the point map |
+| [ot-security](skills/ot-security) | Questions for site IT about the control network, and a Word report of weaknesses, actions and open points. No scan |
 | [solution-document](skills/solution-document) | A Word proposal for the client with an ROI story: cost, savings and payback in a low, base and high case |
 | [engineering-hours](skills/engineering-hours) | An Excel log of planned and recorded hours for each document and task, a timesheet import, and a report on plan against actual, rework, waiting and hours per signal or device. Time saved is shown only against hours that you recorded before. It does not track people |
 | [revision-update](skills/revision-update) | All documents made again after a change, with a list of what changed from one revision to the next |
@@ -78,6 +80,8 @@ You don't need special commands. Ask in your own words and attach what you have:
 | Calculation check | verify the calculations, double-check the quantities, are these numbers right |
 | Engineering design | DED, FDS, integration specification, point mapping, risk register, gap analysis, compare options |
 | Testing and handover | FAT, SAT, commissioning, sensor layout, installation schedule, punch list, O&M manual, as-built, handover |
+| Protocol test | test Modbus or BACnet communication, check the registers, why does this meter show a wrong value |
+| Security of the control network | OT or BMS cybersecurity assessment, network separation, remote access, questions for site IT |
 | Solution document | solution document, proposal, business case, ROI, payback, savings |
 | Engineering hours | hours spent, planned against actual hours, timesheet, rework hours, productivity, time saved |
 | Revision update | new revision, update every document, what changed |
@@ -239,6 +243,18 @@ The form works without a signal and keeps the survey on the phone until you save
 - "Write the O&M manual for this system."
 - "The survey changed. Carry the test results over to the new revision."
 
+### Protocol test on site
+
+- "Make a test kit to check that these meters answer and match the point map."
+- "Here is the result file from the site. Which registers are wrong?"
+- "This meter shows a strange value. Is it the word order or the scale?"
+
+### Security of the control network
+
+- "Make the security questions for site IT."
+- "Here are the answers. Write the OT security assessment."
+- "Which weaknesses should be settled first, and by whom?"
+
 ### Solution document and ROI
 
 - "Write the solution document with ROI. Here are our energy bills and the quotation."
@@ -323,6 +339,8 @@ python3 skills/solution-document/scripts/solution_document.py examples/survey.js
 - A DWG drawing must be exported as DXF first. How well handwriting is read has not been measured, so check those values.
 - No engineer has reviewed the calculations. The calculation check is a second calculation by software. It can't find a wrong reading, and it does not cover accessory allowances, man-hours or the BOQ.
 - PDF files are made with LibreOffice and compared with the Word file. The comparison needs `pdftotext`. Without it you get a warning: compare the two yourself.
+- The protocol test was tested against simulators. No real device has been read with it yet. Start with one device that is not critical, and only with the owner's permission.
+- The security assessment works from people's answers. Nobody tests the network, no security specialist has reviewed the questions, and it is no proof of compliance.
 - Engineering hours come only from what your team records. Without a recorded baseline, no time saved is shown.
 - Architecture drawings show how data flows. They are not wiring diagrams. Anything that the survey does not confirm is marked "To confirm".
 - Gateway, power supply and cable results depend on datasheet values. Until someone enters them, they stay open.
