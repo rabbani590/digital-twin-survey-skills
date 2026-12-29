@@ -9,6 +9,9 @@ These are common industry starting points, not a design standard. The project sp
 5. Price file
 6. Published guidance behind the rules
 7. Company settings file
+8. Makes and models
+9. Bill of quantities
+10. Power, cables and network checks
 
 ## 1. How quantities are counted
 
@@ -31,8 +34,11 @@ These are common industry starting points, not a design standard. The project sp
 | Fire stopping | One lot when a cable changes floor | Confirm first |
 | Panel supply cable, meter enclosure and wiring | One set each | Confirm first |
 | Labels | One per device and panel, two per cable run | Allowance |
-| RS-485 resistors | Two per segment, up to 32 devices on a segment | Allowance |
+| RS-485 resistors | Two per trunk. A trunk holds 31 devices with spare included, the same as in the IO summary | Allowance |
 | LoRaWAN gateway, M-Bus converter | One, until coverage or bus load is checked | Confirm first |
+| EnOcean gateway | One for each floor with EnOcean devices, until a range test sets the number | Confirm first |
+| Protocol converter | One, when the panel lists its protocols and one that its devices use is not among them | Confirm first |
+| Network equipment that the survey lists in `network_nodes` | One each when `new`. The matching allowance above is then left out | Survey; Confirm first without a specification |
 | Software, installation, programming | One lot each, sized by points and devices | Software is Confirm first |
 
 Accessories that depend on something nobody has checked, such as the valve an actuator must fit, are also Confirm first.
@@ -133,7 +139,7 @@ Checked in December 2026. These sources support the kind of item and, where stat
 | Meter cost beyond the meter | CTs, communications, wire, conduit and power supply add to the meter, and installation can cost more than the meter | FEMP 3.5 |
 | Indoor air sensor position | 3 to 6 ft high (about 0.9 to 1.8 m), away from doors, windows, ducts, corners and pollution sources | [EPA](https://19january2025snapshot.epa.gov/air-sensor-toolbox/guide-siting-and-installing-air-sensors), [HSE](https://www.hse.gov.uk/Ventilation/using-co2-monitors.htm) |
 
-**No published source found:** 10% cable wastage, two glands per cable run, conduit equal to the full route length, the 24 V supply sized at load plus 25%, two terminals per channel, one power cable per bus sensor route, and the mounting kits for actuators and level sensors. They are working assumptions. An engineer or installer should set them for each company.
+**No published source found:** 10% cable wastage, two glands per cable run, conduit equal to the full route length, the 24 V supply sized at load plus 25% (the same margin in the Power sheet), two terminals per channel, one power cable per bus sensor route, and the mounting kits for actuators and level sensors. They are working assumptions. An engineer or installer should set them for each company.
 
 ## 7. Company settings file
 
@@ -144,6 +150,8 @@ Checked in December 2026. These sources support the kind of item and, where stat
 | `company`, `currency` | Shown in the workbook |
 | `spare_percent`, `cable_wastage_percent`, `module_channels` | Used when the survey's `design` section leaves them out. A project value wins, and values in an IO summary workbook win over both |
 | `controller_frames` | The company's controllers: `name`, channels (`AI`, `AO`, `DI`, `DO`, `universal`) and `expansion` with `max`. Universal channels count as inputs. Add `"universal_outputs": true` only if the maker says they can also be outputs. The BOM then picks one frame per panel instead of separate modules |
+| `controller_frames`, network part | Optional: `serial_ports`, `max_devices`, `max_comm_points` and `protocols` (a list), from the datasheet. The BOM then refuses a controller that cannot carry the network devices, and says why in the Controller Sizing sheet |
+| `models` | Makes and models that the company uses, each with its source. See section 8 |
 | `labels_per_cable` | Default 2, one at each end |
 | `labour_norms`, `coordination_percent`, `hours_per_day` | Hours for each device that matches `match`, for the Man-hours sheet. No norms are shipped |
 | `document` | Logo, document number, colour, font and footer text for every output |
@@ -157,3 +165,48 @@ Checked in December 2026. These sources support the kind of item and, where stat
 The IO summary skill reads the spare and module sizes from the same file, so both workbooks agree. The `document` part gives every output the company's logo, number, colour and font; the `company-setup` skill describes it.
 
 Extras for one project (section 4) are applied after the company settings, so `replaces` uses the changed description.
+
+## 8. Makes and models
+
+Never name a make or model from memory. A name is only useful with a place where the reader can check it. There are two ways to give them:
+
+- `preferred_makes` in the company settings: a make only, the company's own choice.
+- `models` in the company settings, or a file passed with `--models`: a make and model with its `source`. The script stops when a source is missing.
+
+When the user asks for a recommendation and gives no list, look up the makers' own datasheets, open each one, and write down only what it says. Give two or three makes for each item, so that suppliers compete. If you cannot open the datasheet, leave the model out and say so.
+
+```json
+[
+  {"match": "energy meter", "make": "Make A", "model": "Model 100", "source": "https://example.com/model-100-datasheet.pdf",
+   "checked": "2026-12-29", "protocols": ["Modbus RTU"]},
+  {"match": "water flow meter|water meter", "make": "Make B", "model": "Model 20", "source": "Datasheet B-20, revision 4", "dn": [15, 50], "protocols": ["Modbus RTU", "M-Bus"], "power_w": 3}
+]
+```
+
+`match` is a pattern for the description and specification. `dn` is the smallest and largest pipe size. `power_w` is the load on the 24 V supply and feeds the Power sheet. The sheet Makes and Models compares each candidate with the recorded pipe size and protocol only. Range, accuracy, approvals and price are for the engineer. The first candidate that does not conflict appears in the BOM as "or equal", unless `preferred_makes` already names one.
+
+## 9. Bill of quantities
+
+`--boq boq.xlsx` writes the same lines as a tender form: supply rate, installation rate, amounts, subtotals and tax. Optional and conditional items stand on their own sheets with their own total. The `Requirement` column says what each quantity is:
+
+- **Mandatory:** counted from the survey or the IO summary.
+- **Accessory, allowance:** follows a counting rule in section 1.
+- **Confirm before the order:** a size, a length or a decision is missing.
+
+The lump sum for installation is left out here, because each item has its own installation rate. An unmeasured quantity reads "Rate only" and adds nothing to the total. Rates stay empty unless prices are given.
+
+## 10. Power, cables and network checks
+
+- **Supply for each panel** = sum of the loads x (1 + 25%). The margin is an assumption and can be changed in the sheet. A load comes from `power_w`, from `models`, or for a two-wire transmitter from 24 V x 21 mA. Every other load stays empty until someone reads the datasheet, and the sheet says "Not final".
+- **Voltage drop** = 2 x length x resistance x current, for the longest cable of each type, with the resistance of flexible copper at 20 °C. Warm cable drops more. It is not worked out for a bus, where all devices share one cable.
+- **Trunk length:** Modbus 1000 m at 9600 baud, BACnet MS/TP 1200 m. Copper Ethernet 100 m.
+- **Protocols:** Modbus RTU, Modbus ASCII and BACnet MS/TP each need their own trunk. A bare "Modbus" or "BACnet" is reported, because it does not say which port is needed.
+
+| Figure | Source |
+|---|---|
+| Two-wire transmitter load at 21 mA | The fault signal of a 4-20 mA transmitter starts at 21 mA: [NAMUR NE43 ranges, Beckhoff](https://infosys.beckhoff.com/content/1033/el31xx/4009211275.html) |
+| Conductor resistance | Class 5 copper at 20 °C: [Bayka](https://www.bayka.de/en/service/technical-information/conductor-resistance) |
+| Modbus trunk length and address range | [Modbus over serial line V1.02](https://millenia.cars.aps.anl.gov/software/epics/Modbus_over_serial_line_V1_02.pdf) |
+| BACnet MS/TP trunk length and address range | [Chipkin](https://docs.chipkin.com/kb/bacnet-mstp), a protocol software maker, not the standard itself |
+| Copper Ethernet, 100 m | [Cisco](https://www.cisco.com/c/en/us/support/docs/routers/10000-series-routers/46792-ethbase.html), for 100BASE-TX |
+| EnOcean gateway, 10 to 12 m each | [EnOcean range planning AN001](https://www.enocean.com/wp-content/uploads/application-notes/AN001_RANGE_PLANNING_2026-1.pdf) |

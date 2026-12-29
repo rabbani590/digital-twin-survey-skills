@@ -56,6 +56,11 @@ Use these only when the source says so. Every one is optional.
 | `covered_by` | The tag of another meter that already gives this value, so it is counted once |
 | `network_zone` | Panels with the same zone share one network connection |
 | `gateway_count` | The number of gateways, when the client or a radio survey has settled it |
+| `address` | On a device: its bus address or IP address, as seen on site. Leave it out when nobody read it. Never record a password |
+| `power_w` | On a device: its power use in watts, from the nameplate or the datasheet |
+| `register` | On a `COMM` point: its register, object or topic, from the maker's list |
+| `poll_seconds` | In `design`: seconds between two readings sent to the platform, when the client has agreed it |
+| `protocol` on a panel | Every protocol that the panel can read, with commas between them. Only what its label or manual says |
 
 `cable` is `{"type": "2-core shielded 1.0 mm²", "length_m": 35, "existing": false}`. Use the measured route length, not the straight line. For a daisy-chained bus, give each device only the length from the previous device.
 

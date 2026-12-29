@@ -411,7 +411,7 @@ def check(data):
             number(f"cable of", {"tag": tag, "length_m": cable.get("length_m")}, "length_m", 0)
             if not cable.get("existing") and cable.get("length_m") is None:
                 warnings.append(f"device {tag}: cable length not measured")
-        elif d.get("status") != "existing" and str(d.get("protocol", "")).lower() not in ("lorawan", "wireless", "wi-fi", "wifi"):
+        elif d.get("status") != "existing" and str(d.get("protocol", "")).lower() not in ("lorawan", "wireless", "wi-fi", "wifi", "enocean", "zigbee"):
             warnings.append(f"device {tag}: no cable recorded")
     if data["project"].get("control_scope") not in (None, "", *CONTROL):
         errors.append(f"project.control_scope must be one of {', '.join(CONTROL)}")
@@ -438,6 +438,11 @@ def check(data):
     for k in ("spare_percent", "cable_wastage_percent"):
         if design.get(k) is not None and (not is_num(design[k]) or design[k] < 0):
             errors.append(f"design.{k} must be zero or more")
+    if design.get("poll_seconds") is not None and (not is_num(design["poll_seconds"]) or design["poll_seconds"] <= 0):
+        errors.append("design.poll_seconds must be above zero")
+    for d in data["devices"]:
+        if d.get("power_w") is not None and (not is_num(d["power_w"]) or d["power_w"] < 0):
+            errors.append(f"device {d.get('tag')}: power_w must be zero or more")
     mods = design.get("module_channels") or {}
     if not isinstance(mods, dict):
         errors.append("design.module_channels must be an object")

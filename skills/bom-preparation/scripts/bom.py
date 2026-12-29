@@ -9,9 +9,12 @@ Usage: python3 bom.py survey.json bom.xlsx [options]
   --prices prices.csv     read unit prices: a filled-in RFQ file, or any .xlsx or .csv with the
                           columns description, spec, unit_price
   --client client.xlsx    also write a copy for the client, as values, without prices, makes and notes
+  --boq boq.xlsx          also write a bill of quantities with rates for supply and for installation
+  --models models.json    makes and models to compare, each with its source (see references/bom-rules.md)
   --currency INR          label for the price columns
   --no-allowances         list only what the survey names
-Extra sheets: Options (devices outside the base scope), Existing Equipment, Holds and Man-hours.
+Extra sheets: Options (devices outside the base scope), Existing Equipment, Holds, Man-hours, Technical Data,
+Makes and Models, Power and Cable Schedule.
 
   --profile FILE          company settings: makes, accessories, wastage, columns. Without this
                           option, company-profile.json beside the survey is used if it exists
@@ -25,8 +28,11 @@ import pathlib
 import re
 import sys
 
+import boq
 import company_profile as cp
+import engineering as en
 import house_style
+import schedules
 import survey_common as sc
 from xlsx_common import INPUT, Font, Formula, PatternFill, Workbook, get_column_letter, page, put, save, table
 
@@ -37,15 +43,13 @@ FIELD, ACCESSORY, PANEL, IO, CABLE, NET, SOFTWARE, SERVICE = CATEGORIES = [
     "Field devices", "Meters and field accessories", "Panels and control", "I/O modules",
     "Cable and containment", "Network", "Software", "Services"]
 SURVEY, ALLOWANCE, CONFIRM = STATUSES = ["Survey", "Allowance", "Confirm first"]
-WIRELESS = ("lorawan", "wireless", "wi-fi", "wifi", "zigbee")
 SUGGESTED = "Added from standard practice"  # note the IO summary skill puts on devices it adds
-BUS_LIMIT = 32  # RS-485 unit loads on one segment without a repeater
 RULES = pathlib.Path(__file__).resolve().parent.parent / "assets" / "allowances.json"
 
 
 # Accessories counted in code. The rest are in assets/allowances.json.
 COUNTED = ["Terminal block", "24 V DC power cable for bus sensors", "Fire stopping at floor and wall openings",
-           "Ethernet switch", "RS-485 end-of-line resistor", "LoRaWAN gateway", "M-Bus level converter",
+           "Ethernet switch", "RS-485 end-of-line resistor", "LoRaWAN gateway", "EnOcean gateway", "Protocol converter", "M-Bus level converter",
            "Conduit or cable tray with fixings", "Cable gland", "Engraved or printed tag label",
            "Digital twin or monitoring platform licence", "Pipe jointing materials", "Leak test and commissioning sundries",
            "Power supply for meters and converters", "Analog input channel on the wireless I/O box", "Installation and wiring", "Programming, point testing and handover"]
@@ -75,7 +79,7 @@ def is_bridge_box(panel):
 
 
 def is_wireless(device):
-    return str(device.get("protocol") or "").lower() in WIRELESS
+    return en.is_wireless(device)
 
 
 def drop_declined(data):
@@ -153,7 +157,8 @@ def merged(rows):
 
 
 def controller_plan(data, counts, spare, frames):
-    """One row per panel with hardwired points: the smallest company frame that holds them, or no frame when none is listed or fits."""
+    """One row per panel with points: the smallest company frame that holds them and its network devices, or no frame when none is listed or fits."""
+    needs = {g["panel"]: g for g in en.gateways(data, spare)}
     panels, assets, rows = sc.index(data["panels"]), sc.index(data["assets"]), []
     zones = sc.index(data["zones"], "id")
     for tag, c in counts.items():
@@ -161,10 +166,18 @@ def controller_plan(data, counts, spare, frames):
         p = panels.get(tag, {})
         served = list(dict.fromkeys(str(assets.get(d.get("asset"), {}).get("name") or d.get("asset")) for d in data["devices"] if (d.get("panel") or "UNASSIGNED") == tag and d.get("asset")))
         row = {"panel": tag, "place": zones.get(p.get("zone"), {}).get("name") or "", "serves": served, "points": dict(c), "need": need,
-               "frame": "", "spec": "", "expansions": 0, "expansion_spec": "", "free": None, "supply": p.get("power_available")}
-        if any(c[s] for s in sc.HARDWIRED):
+               "frame": "", "spec": "", "expansions": 0, "expansion_spec": "", "free": None, "supply": p.get("power_available"),
+               "network": needs.get(tag), "refused": [], "formula": "; ".join(f"{s}: {c[s]} x {1 + spare / 100:g} = {need[s]}" for s in sc.HARDWIRED if c[s])}
+        wired = any(c[s] for s in sc.HARDWIRED)
+        if wired or needs.get(tag):
             fits = []
             for f in frames or []:
+                if not wired and not any(k in f for k in cp.NETWORK_KEYS):
+                    continue  # nothing says that this controller can carry network devices
+                problems = en.frame_limits(f, needs[tag]) if tag in needs else []
+                if problems:
+                    row["refused"].append(f"{f['name']}: {', '.join(problems)}")
+                    continue
                 e = f.get("expansion") or {}
                 for n in range(int(e.get("max", 0)) + 1):
                     have = {s: f.get(s, 0) + n * e.get(s, 0) for s in sc.HARDWIRED}
@@ -187,12 +200,12 @@ def bus_floors(data):
     """{panel: number of floors with devices on its wired bus}. A meter behind a converter is on the converter's side."""
     zones, levels, behind = sc.index(data["zones"], "id"), {}, sc.read_by(data)
     for d in data["devices"]:
-        if d["tag"] not in behind and d.get("protocol") and not is_wireless(d) and re.search(r"rtu|ms/tp|m-bus|485", d["protocol"], re.I):
+        if d["tag"] not in behind and d.get("protocol") and (en.kind_of(en.protocol_of(d)) in ("serial", "bus") or "485" in d["protocol"]):
             levels.setdefault(d.get("panel") or "UNASSIGNED", set()).add(zones.get(d.get("zone"), {}).get("floor"))
     return {k: len(v - {None}) for k, v in levels.items()}
 
 
-def survey_lines(data, counts, spare, channels, assumed, drum=0, frames=()):
+def survey_lines(data, counts, spare, channels, assumed, drum=0, frames=(), models=()):
     """Lines the survey supports directly. Returns (lines, left_out)."""
     lines, left_out, groups, cables, unmeasured, no_cable = [], [], {}, {}, {}, []
     old = sc.replaced(data)
@@ -264,8 +277,10 @@ def survey_lines(data, counts, spare, channels, assumed, drum=0, frames=()):
             notes.append(f"Used for billing: {sc.compress_tags(billing)}. Check the accuracy, type approval and sealing that local rules and the lease ask for.")
         if guess:
             notes.append(f"Suggested from standard practice, not surveyed: {sc.compress_tags(guess)}.")
+        found = [m for m, _, ok in schedules.candidates(ds, {"description": str(d.get("description") or d["tag"]), "spec": str(d.get("spec") or "")}, models, size_of(assets)) if ok]
         lines.append(line(FIELD, d.get("description") or d["tag"], d.get("spec"), len(ds), "No.",
                           CONFIRM if notes else SURVEY, sc.compress_tags(x["tag"] for x in ds), " ".join(notes)))
+        lines[-1].update(devices=ds, model=f"{found[0]['make']} {found[0]['model']} or equal" if found else "")
     plan, tall = controller_plan(data, counts, spare, frames), {k for k, v in bus_floors(data).items() if v > 3}
     framed = {r["panel"] for r in plan if r["frame"]}
     alike = {}
@@ -360,6 +375,11 @@ def device_values(d, assets):
         phases = asset.get("phases")
     return text, {"dn": f"DN{dn:g}" if sc.is_num(dn) else f"DN{dn}" if dn else "pipe size not recorded",
                   "ct": f"{ct.group(1)}/{ct.group(2)} A" if ct else "ratio not recorded"}, phases
+
+
+def size_of(assets):
+    """A function that gives the pipe size of a device as text."""
+    return lambda d: device_values(d, assets)[1]["dn"]
 
 
 def needs_pipe_size(d, assets):
@@ -505,26 +525,41 @@ def allowance_lines(data, counts, spare, rules):
         reader = behind.get(d["tag"])
         if d["tag"] in replaced or sc.not_a_device(d) or reader and re.search(r"pulse", sc.own_text(reader), re.I):
             continue
-        if "rtu" in str(d.get("protocol") or "").lower() or "ms/tp" in str(d.get("protocol") or "").lower():
-            buses.setdefault((reader["tag"] if reader else d.get("panel") or "UNASSIGNED", d["protocol"]), []).append(d["tag"])
+        if en.kind_of(en.protocol_of(d)) == "serial":
+            buses.setdefault((reader["tag"] if reader else d.get("panel") or "UNASSIGNED", en.protocol_of(d)), []).append(d["tag"])
     buses = {k: v for k, v in buses.items() if len(v) > 1}
     if buses:
-        segments = {k: math.ceil(len(v) / BUS_LIMIT) for k, v in buses.items()}
+        segments = {k: en.trunks(len(v), spare) for k, v in buses.items()}
         lines.append(line(NET, "RS-485 end-of-line resistor", "120 or 150 ohm, to suit the cable and controller", 2 * sum(segments.values()), "No.", ALLOWANCE,
                           "; ".join(f"{k[0]} {k[1]}: {count(len(v), 'device')}, {count(segments[k], 'segment')}" for k, v in buses.items()),
                           "Often built into the controller or meter."))
-    ip = [d["tag"] for d in data["devices"] if re.search(r"tcp|/ip\b", str(d.get("protocol") or ""), re.I)]
-    if len(ip) > 1:
-        lines.append(line(NET, "Ethernet switch", "Industrial, DIN rail, ports to suit", 1, "No.", ALLOWANCE,
-                          f"{len(ip)} networked devices: {sc.compress_tags(ip)}", "Omit if they join the site network at their own location."))
+    named = en.nodes(data)  # network equipment that the survey lists is bought as such, not added again
+    covers = lambda rx: any(re.search(rx, f"{n.get('kind')} {n.get('name')} {n.get('spec')} {n.get('protocol')}", re.I) for n in data.get("network_nodes") or [] if sc.in_base(n))
+    ip = [d["tag"] for d in data["devices"] if en.kind_of(en.protocol_of(d)) == "ip"]
+    if len(ip) > 1 and not covers(r"\bswitch"):
+        lines.append(line(NET, "Ethernet switch", f"Industrial, DIN rail, at least {math.ceil(round(len(ip) * (1 + spare / 100), 6)) + 1} ports in total, one of them for the uplink", 1, "No.", ALLOWANCE,
+                          f"{len(ip)} networked devices: {sc.compress_tags(ip)}", "Omit if they join the site network at their own location. Several smaller switches may suit the site better."))
     floors = sc.index(data["floors"], "id")
+    enocean = {}
+    for d in data["devices"]:
+        if en.protocol_of(d) == "EnOcean" and d["tag"] not in replaced and not sc.not_a_device(d):
+            enocean.setdefault(zones.get(d.get("zone"), {}).get("floor"), []).append(d["tag"])
+    if enocean and not covers(r"enocean") and not any("enocean" in f"{p.get('name')} {p.get('spec')} {p.get('protocol')}".lower() for p in data["panels"]):
+        tags = [t for ts in enocean.values() for t in ts]
+        lines.append(line(NET, "EnOcean gateway", "Frequency band allowed in the country of the site", len(enocean), "No.", CONFIRM,
+                          f"One for each floor assumed: {sc.compress_tags(tags)}", "The maker plans 10 to 12 m for each gateway, and a separate one behind each fire wall or shaft. Walk the site with a range tester."))
+    for g in en.gateways(data, spare):
+        for proto in [p for p, state in g["protocols"].items() if state == "Not listed" and en.kind_of(p) in ("serial", "ip", "bus") and p != "M-Bus"]:
+            listed = ", ".join(en.protocols_in(sc.index(data["panels"])[g["panel"]].get("protocol")))
+            lines.append(line(NET, "Protocol converter", f"{proto} to {listed}", 1, "No.", CONFIRM, f"{g['panel']} lists {listed}, and its devices use {proto}",
+                              "Omit if the controller also reads this protocol. Check the converter's limit for devices and points."))
     for proto, item in (("lora", "LoRaWAN gateway"), ("m-bus", "M-Bus level converter")):
         tags = [d for d in data["devices"] if proto in f"{d.get('protocol')} {d.get('spec') if sc.carries_others(d) else ''}".lower()]
         if proto == "lora":
             tags += [p for p in data["panels"] if is_bridge_box(p) and "lora" in f"{p.get('name')} {p.get('spec')} {p.get('protocol')}".lower()]
             if any(re.search(r"lora.*gateway", f"{p.get('name')} {p.get('spec')}", re.I) for p in data["panels"]):
                 continue  # the survey already lists its gateways
-        if tags:
+        if tags and not covers("lora" if proto == "lora" else r"m-?bus"):
             sites = {floors.get(zones.get(t.get("zone"), {}).get("floor"), {}).get("building") for t in tags}
             given = data["design"].get("gateway_count") if proto == "lora" else None
             if proto == "lora" and "cellular" in (data["project"].get("network") or []):
@@ -535,6 +570,10 @@ def allowance_lines(data, counts, spare, rules):
                               "Number given in the survey. Prove it with a radio test, with cold room and plant room doors closed." if given else
                               "One for each building assumed. A radio test with cold room and plant room doors closed sets the number." if proto == "lora" else
                               "One assumed. The bus load sets the number."))
+
+    for n in named:
+        lines.append(line(SOFTWARE if n.get("kind") in ("cloud", "application") else NET, n.get("name") or n.get("tag"), n.get("spec"), 1, "No.", SURVEY if n.get("spec") else CONFIRM,
+                          str(n.get("tag") or n.get("name")), "" if n.get("spec") else "Specification missing."))
 
     runs = [d for d in data["devices"] if d.get("cable") and not d["cable"].get("existing") and d.get("status") in ("new", "existing")]
     if runs:
@@ -697,7 +736,7 @@ def read_prices(path):
     return prices
 
 
-def data_sheet(wb, lines):
+def data_sheet(wb, lines, data):
     """What a supplier must state for each instrument, with an empty reply beside each demand."""
     ws = wb.create_sheet("Instrument data")
     rows = []
@@ -707,16 +746,24 @@ def data_sheet(wb, lines):
             asks = ["Range", "Accuracy", "Output and protocol", "Power supply", "Enclosure rating (IP) and temperature limits", "Reference model or equal"]
             if re.search(r"meter|pressure|level|flow|temperature|quality", text, re.I) and not re.search(r"energy|power|room", text, re.I):
                 asks[2:2] = ["Wetted parts", "Connection and size"]
-            rows += [[ln["description"] if i == 0 else "", ln["spec"] if i == 0 else "", q, "", "", ""] for i, q in enumerate(asks)]
-    end = table(ws, 1, ["Instrument", "Specification asked", "Please state", "Offered", "Comply, Deviate or Not applicable", "Remarks"], rows, [30, 38, 32, 28, 20, 30])
+            asked = [(n, v if v != schedules.OPEN else "") for n, v, _ in schedules.technical(ln["devices"], data, size_of(sc.index(data["assets"])))] if ln.get("devices") else []
+            asked += [(q, "") for q in asks if q not in ("Range", "Output and protocol", "Accuracy", "Power supply", "Connection and size", "Enclosure rating (IP) and temperature limits") and not (q == "Wetted parts" and any("wetted" in n for n, _ in asked))]
+            if not ln.get("devices"):
+                asked = [(q, "") for q in asks]
+            rows += [[ln["description"] if i == 0 else "", ln["spec"] if i == 0 else "", q, v, "", "", ""] for i, (q, v) in enumerate(asked)]
+    end = table(ws, 1, ["Instrument", "Specification asked", "Please state", "Value asked", "Offered", "Comply, Deviate or Not applicable", "Remarks"], rows, [30, 38, 32, 34, 28, 20, 30])
     for r in range(2, end):
-        for c in (4, 5, 6):
+        for c in (5, 6, 7):
             ws.cell(r, c).fill = INPUT
     ws.freeze_panes = "A2"
     page(ws)
 
 
-def write_rfq(path, lines, profile):
+TERMS = ["Supplier and contact person", "Quotation number and date", "Currency", "Valid until", "Delivery time after order", "Delivery terms and place", "Freight and packing", "Taxes and duties",
+         "Payment terms", "Warranty period and what it covers", "Test or calibration certificates included", "Training, start-up help or software licences included", "Spare parts and service in the country of the site"]
+
+
+def write_rfq(path, lines, profile, data):
     """One row per item to quote. Survey text that looks like a formula gets a leading apostrophe."""
     def safe(v):
         return "'" + v if isinstance(v, str) and v[:1] in ("=", "+", "-", "@") else v
@@ -724,7 +771,7 @@ def write_rfq(path, lines, profile):
     for ln in lines:
         merged.setdefault(norm(ln["description"], ln["spec"]) + (ln["unit"],), []).append(ln)
     heads = ["category", "description", "spec", "qty", "unit", "preferred_make", "make_model_offered", "unit_price", "lead_time", "quantity_is"]
-    rows = [[g[0]["category"], g[0]["description"], g[0]["spec"], TBD if any(x["qty"] == TBD for x in g) else sum(x["qty"] for x in g), g[0]["unit"], cp.make_for(profile, g[0]), "", None, "",
+    rows = [[g[0]["category"], g[0]["description"], g[0]["spec"], TBD if any(x["qty"] == TBD for x in g) else sum(x["qty"] for x in g), g[0]["unit"], cp.make_for(profile, g[0]) or g[0].get("model", ""), "", None, "",
              "Provisional" if any(x["status"] == CONFIRM for x in g) else "For quotation"] for g in merged.values()]
     if str(path).lower().endswith(".xlsx"):
         wb = Workbook()
@@ -739,7 +786,11 @@ def write_rfq(path, lines, profile):
         ws.freeze_panes = "C4"
         page(ws)
         if any(ln["category"] == FIELD for ln in lines):
-            data_sheet(wb, lines)
+            data_sheet(wb, lines, data)
+        ws = wb.create_sheet("Quotation terms")
+        for r in range(2, table(ws, 1, ["Please state", "Your answer"], [[t, ""] for t in TERMS], [54, 70])):
+            ws.cell(r, 2).fill = INPUT
+        page(ws)
         house_style.excel(wb, profile["_look"])
         save(wb, path)
         return
@@ -778,10 +829,17 @@ def checks(data, warnings, notes, unused, counts, spare, channels):
         if d.get("protocol") and d["tag"] not in behind:
             protocols.setdefault((d.get("panel") or "UNASSIGNED", d["protocol"]), []).append(d["tag"])
     out += [["Protocol", f"{k[0]} must support {k[1]} for {sc.compress_tags(v)}"] for k, v in protocols.items()]
-    out += [["Protocol", f"{k[0]} {k[1]}: {len(v)} devices is above {BUS_LIMIT} on one RS-485 segment"]
-            for k, v in protocols.items() if "rtu" in k[1].lower() and len(v) > BUS_LIMIT]
+    for r in en.networks(data, spare):
+        if (r["trunks"] or 0) > 1:
+            out.append(["Protocol", f"{r['panel']} {r['protocol']}: {len(r['devices'])} devices and {spare:g}% spare need {r['trunks']} RS-485 trunks, at most {en.TRUNK_DEVICES} devices on each"])
+        out += [["Protocol", f"{r['panel']} {r['protocol']}: {c}"] for c in r["checks"]]
+    for g in en.gateways(data, spare):
+        lost = [p for p, state in g["protocols"].items() if state == "Not listed"]
+        if lost:
+            out.append(["Protocol", f"{g['panel']} does not list {', '.join(lost)}. Confirm with the supplier, or add a gateway or converter"])
+    out += [["Controller", f"{r['panel']}: not possible with {w}"] for r in data.get("controllers") or [] if not r["frame"] for w in r["refused"]]
     out += [["Protocol", f"{k[0]} {k[1]}: {len(v)} devices on one bus. Give each its own address and the same baud rate and parity, and check the maker's limits for devices and cable length."]
-            for k, v in protocols.items() if 5 < len(v) <= BUS_LIMIT and re.search(r"rtu|ms/tp", k[1], re.I)]
+            for k, v in protocols.items() if 5 < len(v) <= en.TRUNK_DEVICES and re.search(r"rtu|ms/tp", k[1], re.I)]
     out += [["Protocol", f"{k}: its wired bus devices are on {v} floors. Group them by floor or riser and record the route, or plan more gateways."] for k, v in bus_floors(data).items() if v > 3]
     bus = [d["tag"] for d in data["devices"] if is_new(d) and d.get("protocol") and not is_wireless(d)]
     if bus:
@@ -856,7 +914,7 @@ def client_copy(path, out, look):
     raw = load_workbook(path)
     wb.remove(wb.active)
     bare = False
-    for name in ("Summary", "BOM", "Options", "Existing Equipment", "Holds", "Not Counted"):
+    for name in ("Summary", "BOM", "Options", "Technical Data", "Cable Schedule", "Existing Equipment", "Holds", "Not Counted"):
         if name not in source.sheetnames:
             continue
         ws, new = source[name], wb.create_sheet(name)
@@ -966,7 +1024,7 @@ def write_book(path, data, lines, left_out, notes, prices, currency, allowances,
     rows = []
     for i, ln in enumerate(lines, 1):
         r = i + 4
-        values = {"hold": "", **ln, "item": ln["id"], "make": cp.make_for(profile, ln), "unit_price": prices.get(norm(ln["description"], ln["spec"])),
+        values = {"hold": "", **ln, "item": ln["id"], "make": cp.make_for(profile, ln) or ln.get("model", ""), "unit_price": prices.get(norm(ln["description"], ln["spec"])),
                   "amount": Formula(f'=IF(NOT(ISNUMBER({at["qty"]}{r})),"Measure first",IF({at["unit_price"]}{r}="","Quotation required",{at["qty"]}{r}*{at["unit_price"]}{r}))'), "blank": ""}
         rows.append([values[f] for f, _, _ in cols])
     end = table(ws, 4, [h for _, h, _ in cols], rows, [w for _, _, w in cols])
@@ -1050,6 +1108,18 @@ def write_book(path, data, lines, left_out, notes, prices, currency, allowances,
         put(ws, end + 2, 8, Formula(f"=H{end}-H{end + 1}"), bold=True)
         ws.freeze_panes = "B2"
         page(ws)
+        ws = wb.create_sheet("Controller Sizing")
+        rows = [[r["panel"], r["formula"] or "No wired points", *((r["network"][k] for k in ("devices", "points_with_spare", "serial_ports")) if r["network"] else (0, 0, 0)),
+                 "; ".join(f"{p}: {v.lower()}" for p, v in r["network"]["protocols"].items()) if r["network"] else "None", r["frame"], "; ".join(r["refused"])] for r in plan]
+        table(ws, 1, ["Controller or panel", "Wired points x spare, rounded up", "Network devices", "Network points with spare", "RS-485 ports", "Protocols, and whether the panel lists them", "Chosen controller", "Not possible with"],
+              rows, [18, 44, 10, 14, 9, 44, 26, 44])
+        ws.freeze_panes = "B2"
+        page(ws)
+    bought, sizes = [(ln, ln["devices"]) for ln in lines if ln.get("devices")], size_of(sc.index(data["assets"]))
+    schedules.technical_sheet(wb, bought, data, sizes)
+    schedules.models_sheet(wb, bought, profile.get("models") or [], sizes)
+    schedules.power_sheet(wb, data, profile.get("models") or [])
+    schedules.cable_sheet(wb, data, 10 if data["design"].get("cable_wastage_percent") is None else data["design"]["cable_wastage_percent"])
     mapping = point_map(data, lines)
     if mapping:
         ws = wb.create_sheet("Point Map")
@@ -1098,6 +1168,8 @@ def main():
     ap.add_argument("--currency", default="")
     ap.add_argument("--client", help="also write a copy for the client: values only, without prices, makes and internal notes")
     ap.add_argument("--no-allowances", action="store_true")
+    ap.add_argument("--boq")
+    ap.add_argument("--models")
     ap.add_argument("--profile")
     ap.add_argument("--no-profile", action="store_true")
     a = ap.parse_args()
@@ -1111,6 +1183,8 @@ def main():
         print(f"Using company settings from {found}")
         cp.apply_design(profile, data)
     profile = {**profile, "_look": house_style.load(a.survey, found, data["project"], "bom") if found else {"colour": house_style.DARK, "revision": data["project"].get("revision")}}
+    if a.models:
+        profile["models"] = cp.read_models(a.models) + (profile.get("models") or [])
     currency = a.currency or profile.get("currency") or ""
     warnings = sc.report_checks(data)
     io_notes, declined = [], drop_declined(data)
@@ -1137,11 +1211,11 @@ def main():
             extra_devices = [{**d, "scope": "base"} for d in extra_devices]  # counted on their own here
             part = {**full, "devices": extra_devices + [d for d in full["devices"] if d["tag"] in {x.get("replaces") for x in extra_devices}], "panels": [],
                     "points": [p for p in full["points"] if p["device"] in tags]}
-            got = survey_lines(part, {}, spare, channels, {})[0]
+            got = survey_lines(part, {}, spare, channels, {}, models=profile.get("models") or [])[0]
             if not a.no_allowances:
                 got += [ln for ln in cp.adjust(profile, allowance_lines(part, {}, spare, cp.merge_rules(profile, rules))) if ln["category"] == ACCESSORY]
             options += [(scope, ln) for ln in got]
-    lines, left_out = survey_lines(data, counts, spare, channels, assumed, profile.get("cable_drum_m") or 0, profile.get("controller_frames"))
+    lines, left_out = survey_lines(data, counts, spare, channels, assumed, profile.get("cable_drum_m") or 0, profile.get("controller_frames"), profile.get("models") or [])
     left_out = declined + outside + left_out
     if not a.no_allowances:
         extra = allowance_lines(data, counts, spare, cp.merge_rules(profile, rules))
@@ -1159,7 +1233,9 @@ def main():
     write_book(a.output, data, lines, left_out, lambda unused: checks(data, warnings, io_notes, unused, counts, spare, channels),
                prices, currency, not a.no_allowances, profile, options)
     if a.rfq:
-        write_rfq(a.rfq, lines, profile)
+        write_rfq(a.rfq, lines, profile, data)
+    if a.boq:
+        boq.write(a.boq, data, lines, options, CATEGORIES, CONFIRM, lambda ln: prices.get(norm(ln["description"], ln["spec"])), currency, profile)
 
     if a.client:
         client_copy(a.output, a.client, profile["_look"])
