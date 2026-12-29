@@ -1,0 +1,13 @@
+Invented example: Lakeside Regional Airport. No real site.
+
+Terminal 1, two floors. Ground floor: arrivals, baggage hall, reclaim. First floor: departures, 4 gates, shops, food court. Separate cargo shed and airfield lighting vault.
+Airport company runs the building. Baggage by a contractor (BagCo), cargo shed leased to CargoCo, fuel by FuelCo, tower by the traffic control authority.
+Client wants: energy for each operator, cooling that follows the flights, no control of anything.
+Main LT panel 2500 A. AHU-1 to 3 departures hall, AHU-4 arrivals, 30 kW each. 2 chillers 600 kW.
+Gates 1-4 each with aerobridge, PCA unit, 400 Hz unit. No meters today, breaker 250 A for each gate.
+Baggage system: 3 lines, one control panel, contractor says it has an OPC port. Ask before connecting.
+Airfield lighting: 6 constant current regulators in the vault, with its own monitoring system. Read only.
+Food court and 8 shops on tenant feeders 100 A, meters wanted for billing. Airline lounge 63 A.
+Main water inlet DN150, dial meter. Treated water to toilets DN80. Roof tank, size not known.
+Cargo cold room 2 to 8 C, own alarm.
+Night work 00:30 to 04:30 only. Passes take 3 weeks.

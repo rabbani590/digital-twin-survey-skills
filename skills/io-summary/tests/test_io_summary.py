@@ -47,6 +47,16 @@ class IoSummary(Base):
         self.assertEqual({d["asset"] for d in data["devices"]}, {a["tag"] for a in data["assets"]})
         self.assertTrue(all(p["assumed"] for p in data["points"]))
 
+    def test_airport_equipment_is_read_only_and_places_are_ignored(self):
+        names = {"PBB": ("Boarding bridge gate 4", "other"), "PCA": ("PCA unit", "hvac"), "AHU": ("Air handling unit, departures", "hvac"), "CCR": ("Constant current regulator", "electrical"), "BHS": ("Baggage carousel", "other")}
+        path = self.survey(assets=[{"tag": t, "name": n, "system": s, "monitor": True} for t, (n, s) in names.items()])
+        data, _ = self.suggest(path, "--include-control")
+        self.assertEqual({d["asset"] for d in data["devices"]}, set(names))
+        of = {d["tag"]: d["asset"] for d in data["devices"]}
+        self.assertEqual({of[p["device"]] for p in data["points"] if p["signal"] in ("AO", "DO")}, {"AHU"})
+        data, text = self.suggest(self.survey(assets=[{"tag": "X", "name": "Diesel tank, water level", "system": "other", "monitor": True}]))
+        self.assertFalse(data["points"])
+
     def test_air_quality_needs_named_parameters(self):
         base = {"description": "Air quality sensor", "system": "air_quality", "status": "new"}
         path = self.survey(devices=[{**base, "tag": "AQ-1"}, {**base, "tag": "AQ-2", "spec": "CO2, humidity, carbon monoxide"}])

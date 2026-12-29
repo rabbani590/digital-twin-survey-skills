@@ -259,6 +259,9 @@ def survey_lines(data, counts, spare, channels, assumed, drum=0, frames=()):
         doubts = {q: None for q in (open_question(x, data) for x in ds) if q}
         if doubts:
             notes.append(f"Open question in the survey: {'; '.join(doubts)}.".replace("..", "."))
+        billing = [x["tag"] for x in ds if re.search(r"meter", str(x.get("description")), re.I) and re.search(r"\bbill|invoice|recharge|charge (the )?tenant|resale", f"{x.get('purpose')} {x.get('notes')}", re.I)]
+        if billing:
+            notes.append(f"Used for billing: {sc.compress_tags(billing)}. Check the accuracy, type approval and sealing that local rules and the lease ask for.")
         if guess:
             notes.append(f"Suggested from standard practice, not surveyed: {sc.compress_tags(guess)}.")
         lines.append(line(FIELD, d.get("description") or d["tag"], d.get("spec"), len(ds), "No.",
@@ -761,6 +764,12 @@ def checks(data, warnings, notes, unused, counts, spare, channels):
     out = [["Open", w] for w in sc.group_warnings(warnings)] + [["Signals", n] for n in notes]
     out += [["Survey gap", f"{g.get('item', '')}: {g.get('action', '')}"] for g in sc.group_gaps(data["gaps"])]
     out += [["Site access", str(t)] for t in data["project"].get("access_limits") or []]
+    subtype = f"{data['project'].get('site_subtype')} {data['project'].get('site')}"
+    if re.search(r"\bairport|airfield|aerodrome", subtype, re.I):
+        out.append(["Airport", "Passes, escorts and night windows add hours. Agree them with the airport before pricing the installation."])
+        radio = [d["tag"] for d in data["devices"] if is_new(d) and is_wireless(d)]
+        if radio or "cellular" in (data["project"].get("network") or []):
+            out.append(["Airport", f"Radio needs written approval from the airport before anything is ordered: {sc.short_tags(radio) if radio else 'the cellular router'}."])
     for (panel, sig), (used, free) in free_channels(counts, spare, channels).items():
         if free < 2:
             out.append(["Spare I/O", f"{panel}: {count(free, 'free ' + sig + ' channel')} after {used} used. Many specifications ask for at least two of each type."])

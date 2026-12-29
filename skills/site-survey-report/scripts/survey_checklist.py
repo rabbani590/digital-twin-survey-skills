@@ -15,7 +15,12 @@ REFS = pathlib.Path(__file__).resolve().parent.parent / "references"
 SYSTEMS = {"electrical": "Electrical", "water": "Water", "hvac": "HVAC", "air_quality": "Air quality", "other": "Other utilities"}
 ALWAYS = ("Before you go", "Safety rules for the visit", "Every site")
 EXTRAS = (({"hospital"}, "Hospital and clinic extras"), ({"clinic"}, "Hospital and clinic extras"), ({"hospital"}, "Medical gas extras"),
-          ({"dairy", "food", "cold"}, "Refrigeration and process plant extras"), ({"hotel"}, "Hotel extras"), ({"office"}, "Office extras"))
+          ({"dairy", "food", "cold"}, "Refrigeration and process plant extras"), ({"hotel"}, "Hotel extras"), ({"office"}, "Office extras"),
+          *(({k}, "Landlord, tenant and common area extras") for k in ("estate", "tower", "business", "mall", "mixed", "office")),
+          ({"estate"}, "Office tower and business park extras"), ({"tower"}, "Office tower and business park extras"), ({"business"}, "Office tower and business park extras"),
+          ({"mall"}, "Mall extras"), ({"mixed"}, "Mixed-use extras"),
+          *(({"airport"}, f"Airport {part} extras") for part in ("access and safety", "terminal and gate", "baggage", "airside and airfield", "cargo", "utility and boundary")))
+WEAK = {"tower", "building", "park", "site", "complex", "commercial"}  # too general to choose a type alone
 
 
 def sections(path):
@@ -50,7 +55,10 @@ def match(wanted, types):
     for t in types:
         if t.lower() == wanted.lower():
             return [t]
-    return [t for t in types if words(wanted) & words(t)]
+    # The best overlap wins, so "IT park" finds the business park. "Tower" alone could be anything.
+    shared = {t: words(wanted) & words(t) for t in types}
+    most = max(len(s) for s in shared.values())
+    return [t for t, s in shared.items() if (s - WEAK or len(s) > 1) and len(s) == most]
 
 
 def main():

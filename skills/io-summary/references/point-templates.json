@@ -124,6 +124,18 @@
   "NSW": {
    "title": "NSW Department of Primary Industries, computer control and sensors in greenhouses",
    "url": "https://www.dpi.nsw.gov.au/agriculture/horticulture/greenhouse/structures-and-technology/computer-control"
+  },
+  "MAA": {
+   "title": "Maryland Aviation Administration design standards, 15.5 Pre-Conditioned Air and 400 Hertz Systems",
+   "url": "https://public.airportal.maa.maryland.gov/PEGS/Volume_2_-_Architectural_and_Engineering/Chapter_15_Passenger_Boarding_Bridges/15_5_Pre-Conditioned_Air_and_400_Hertz_Systems.htm"
+  },
+  "MAABHS": {
+   "title": "Maryland Aviation Administration design standards, 16.4 Electrical Controls for baggage systems",
+   "url": "https://public.airportal.maa.maryland.gov/pegs/Volume_2_-_Architectural_and_Engineering/Chapter_16_Baggage_Handling_Systems/16_4_Electrical_Controls.htm"
+  },
+  "FAAALC": {
+   "title": "FAA AC 150/5345-56B, Airfield Lighting Control and Monitoring Systems",
+   "url": "https://www.faa.gov/documentLibrary/media/Advisory_Circular/150_5345_56b.pdf"
   }
  },
  "equipment_types": {
@@ -149,7 +161,12 @@
     "multi-function energy meter",
     "multi-function meter",
     "multi function meter",
-    "multifunction power meter"
+    "multifunction power meter",
+    "tenant meter",
+    "tenant energy meter",
+    "common area meter",
+    "landlord meter",
+    "common area energy meter"
    ],
    "default_protocol": "Modbus RTU",
    "bus": [
@@ -936,7 +953,8 @@
     "lorawan water meter",
     "mechanical water meter",
     "clamp on flow meter",
-    "full bore electromagnetic flow meter"
+    "full bore electromagnetic flow meter",
+    "tenant water meter"
    ],
    "default_protocol": "none",
    "bus": [
@@ -1946,7 +1964,9 @@
    "aliases": [
     "thermal energy meter",
     "heat meter",
-    "cooling meter"
+    "cooling meter",
+    "tenant btu meter",
+    "tenant thermal meter"
    ],
    "default_protocol": "Modbus RTU",
    "bus": [
@@ -5444,6 +5464,510 @@
     "Return conductivity",
     "Run status",
     "Common alarm"
+   ]
+  },
+  "boarding_bridge": {
+   "system": "other",
+   "aliases": [
+    "passenger boarding bridge",
+    "boarding bridge",
+    "aerobridge",
+    "jet bridge",
+    "airbridge",
+    "pbb"
+   ],
+   "default_protocol": "Modbus RTU",
+   "bus": [
+    {
+     "point": "In service status",
+     "code": "SVC",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor"
+    },
+    {
+     "point": "Docked at aircraft status",
+     "code": "DOC",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor"
+    },
+    {
+     "point": "Common alarm",
+     "code": "ALM",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor"
+    },
+    {
+     "point": "Active energy",
+     "code": "KWH",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor",
+     "unit": "kWh"
+    }
+   ],
+   "no_bus": [
+    {
+     "point": "In service status",
+     "code": "SVC",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    },
+    {
+     "point": "Common alarm",
+     "code": "ALM",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    }
+   ],
+   "note": "Read only. Signals come from the bridge maker's interface, with the gate operator's approval.",
+   "sources": [
+    "MAA"
+   ],
+   "practice_only": [
+    "SVC",
+    "DOC",
+    "ALM"
+   ],
+   "read_only": true
+  },
+  "preconditioned_air_unit": {
+   "system": "hvac",
+   "aliases": [
+    "preconditioned air unit",
+    "pre conditioned air unit",
+    "pca unit",
+    "pca"
+   ],
+   "default_protocol": "Modbus RTU",
+   "bus": [
+    {
+     "point": "Run status",
+     "code": "RUN",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor"
+    },
+    {
+     "point": "Common alarm",
+     "code": "ALM",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor"
+    },
+    {
+     "point": "Discharge air temperature",
+     "code": "DAT",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor",
+     "unit": "°C"
+    },
+    {
+     "point": "Active energy",
+     "code": "KWH",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor",
+     "unit": "kWh"
+    }
+   ],
+   "no_bus": [
+    {
+     "point": "Run status",
+     "code": "RUN",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    },
+    {
+     "point": "Common alarm",
+     "code": "ALM",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    }
+   ],
+   "note": "Read only. The ground crew starts the unit. Ask which signals its interface gives.",
+   "sources": [
+    "MAA"
+   ],
+   "practice_only": [
+    "RUN",
+    "ALM",
+    "DAT"
+   ],
+   "read_only": true
+  },
+  "ground_power_unit": {
+   "system": "electrical",
+   "aliases": [
+    "400 hz unit",
+    "400hz unit",
+    "400 hz converter",
+    "400hz converter",
+    "400 hz ground power unit",
+    "ground power unit",
+    "fixed electrical ground power",
+    "gpu"
+   ],
+   "default_protocol": "Modbus RTU",
+   "bus": [
+    {
+     "point": "Run status",
+     "code": "RUN",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor"
+    },
+    {
+     "point": "Common alarm",
+     "code": "ALM",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor"
+    },
+    {
+     "point": "Output voltage",
+     "code": "VOL",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor",
+     "unit": "V"
+    },
+    {
+     "point": "Output current",
+     "code": "AMP",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor",
+     "unit": "A"
+    },
+    {
+     "point": "Active energy",
+     "code": "KWH",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor",
+     "unit": "kWh"
+    }
+   ],
+   "no_bus": [
+    {
+     "point": "Run status",
+     "code": "RUN",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    },
+    {
+     "point": "Common alarm",
+     "code": "ALM",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    }
+   ],
+   "note": "Read only. The ground crew switches the output.",
+   "sources": [
+    "MAA"
+   ],
+   "practice_only": [
+    "RUN",
+    "ALM",
+    "VOL",
+    "AMP"
+   ],
+   "read_only": true
+  },
+  "baggage_system": {
+   "system": "other",
+   "aliases": [
+    "baggage handling system",
+    "baggage system",
+    "baggage conveyor",
+    "baggage line",
+    "baggage carousel",
+    "arrival belt",
+    "reclaim belt",
+    "baggage sorter",
+    "bhs"
+   ],
+   "default_protocol": "OPC UA",
+   "bus": [
+    {
+     "point": "Run status",
+     "code": "RUN",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor"
+    },
+    {
+     "point": "Start-up status",
+     "code": "STU",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor"
+    },
+    {
+     "point": "Fault status",
+     "code": "FLT",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor"
+    },
+    {
+     "point": "Link to screening lost",
+     "code": "LNK",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor"
+    },
+    {
+     "point": "Active energy",
+     "code": "KWH",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor",
+     "unit": "kWh"
+    }
+   ],
+   "no_bus": [
+    {
+     "point": "Run status",
+     "code": "RUN",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    },
+    {
+     "point": "Fault status",
+     "code": "FLT",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    }
+   ],
+   "note": "Read only, through a gateway that the baggage operator approves. Never connect to the safety or screening circuits.",
+   "sources": [
+    "MAABHS"
+   ],
+   "practice_only": [
+    "KWH"
+   ],
+   "read_only": true
+  },
+  "airfield_lighting_regulator": {
+   "system": "electrical",
+   "aliases": [
+    "constant current regulator",
+    "airfield lighting regulator",
+    "airfield ground lighting regulator",
+    "ccr",
+    "agl regulator"
+   ],
+   "default_protocol": "Modbus RTU",
+   "bus": [
+    {
+     "point": "On/off status",
+     "code": "RUN",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor"
+    },
+    {
+     "point": "Output current",
+     "code": "AMP",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor",
+     "unit": "A"
+    },
+    {
+     "point": "Output voltage",
+     "code": "VOL",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor",
+     "unit": "V"
+    },
+    {
+     "point": "Common alarm",
+     "code": "ALM",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor"
+    },
+    {
+     "point": "Link to control system lost",
+     "code": "LNK",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor"
+    }
+   ],
+   "no_bus": [
+    {
+     "point": "On/off status",
+     "code": "RUN",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    },
+    {
+     "point": "Common alarm",
+     "code": "ALM",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    }
+   ],
+   "note": "Read only, through the airfield lighting control system and with its owner's approval. Air traffic control keeps all commands.",
+   "sources": [
+    "FAAALC"
+   ],
+   "practice_only": [],
+   "read_only": true
+  },
+  "kitchen_exhaust_cleaner": {
+   "system": "hvac",
+   "aliases": [
+    "kitchen exhaust cleaner",
+    "kitchen exhaust scrubber",
+    "ecology unit",
+    "electrostatic precipitator unit"
+   ],
+   "default_protocol": "Modbus RTU",
+   "bus": [
+    {
+     "point": "Run status",
+     "code": "RUN",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor"
+    },
+    {
+     "point": "Common alarm",
+     "code": "ALM",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor"
+    },
+    {
+     "point": "Filter differential pressure",
+     "code": "FDP",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor",
+     "unit": "Pa"
+    }
+   ],
+   "no_bus": [
+    {
+     "point": "Run status",
+     "code": "RUN",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    },
+    {
+     "point": "Common alarm",
+     "code": "ALM",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    },
+    {
+     "point": "Filter dirty switch",
+     "code": "FDS",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    }
+   ],
+   "note": "Record the maker's cleaning alarm. Kitchen fire suppression stays separate.",
+   "sources": [],
+   "practice_only": [
+    "RUN",
+    "ALM",
+    "FDP",
+    "FDS"
+   ],
+   "read_only": true
+  },
+  "heat_exchanger": {
+   "system": "hvac",
+   "aliases": [
+    "plate heat exchanger",
+    "energy transfer station",
+    "district cooling substation",
+    "cooling transfer station",
+    "phe"
+   ],
+   "wired": [
+    {
+     "point": "Primary supply temperature",
+     "code": "PST",
+     "signal": "AI",
+     "wiring": "4-20 mA",
+     "kind": "monitor",
+     "unit": "°C",
+     "range": "0-100",
+     "own_device": true
+    },
+    {
+     "point": "Primary return temperature",
+     "code": "PRT",
+     "signal": "AI",
+     "wiring": "4-20 mA",
+     "kind": "monitor",
+     "unit": "°C",
+     "range": "0-100",
+     "own_device": true
+    },
+    {
+     "point": "Secondary supply temperature",
+     "code": "SST",
+     "signal": "AI",
+     "wiring": "4-20 mA",
+     "kind": "monitor",
+     "unit": "°C",
+     "range": "0-100",
+     "own_device": true
+    },
+    {
+     "point": "Secondary return temperature",
+     "code": "SRT",
+     "signal": "AI",
+     "wiring": "4-20 mA",
+     "kind": "monitor",
+     "unit": "°C",
+     "range": "0-100",
+     "own_device": true
+    },
+    {
+     "point": "Primary differential pressure",
+     "code": "PDP",
+     "signal": "AI",
+     "wiring": "4-20 mA",
+     "kind": "monitor",
+     "unit": "kPa",
+     "range": "0-250",
+     "own_device": true
+    }
+   ],
+   "note": "Heat or cooling energy needs a thermal meter. The supplier's meter may give a signal.",
+   "sources": [],
+   "practice_only": [
+    "PST",
+    "PRT",
+    "SST",
+    "SRT",
+    "PDP"
    ]
   }
  }

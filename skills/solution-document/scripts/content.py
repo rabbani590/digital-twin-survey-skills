@@ -25,9 +25,16 @@ def true_here(lines, data):
     return keep, [t for t in lines if t not in keep]
 
 
+TENANT = r"\btenant|\bshop\b|retail unit|anchor store|concession|food (court|outlet)|airline|\blounge"
+GATE = r"boarding bridge|aerobridge|jet bridge|400 ?hz|ground power unit|pre-? ?conditioned air|\bpca\b"
+
 # (layer, words in the asset name, what the team can do with it)
 LAYERS = {
     "electrical": (("Supply", r"transformer|generator|\bdg\b|incom|\bht\b|vcb|solar|\bpv\b|\bups\b|grid", "See total use and peak demand, and know which source is running"),
+                   ("Tenants", TENANT, "Give each tenant its own figure, and explain every charge"),
+                   ("Common areas", r"common[- ]area|\blobby|landlord|car ?park|parking|corridor", "See what the landlord pays for, and cut use at night"),
+                   ("Gates", GATE, "Compare use with the time an aircraft is on the stand"),
+                   ("Airfield lighting", r"airfield|runway|taxiway|constant current regulator", "See state and use. Air traffic control keeps every command"),
                    ("Main boards", r"^(?!.*(\blifts?\b|elevator|escalator|\bahu|fahu|\bfcu|air handl|\bfans?\b|chiller|compressor)).*(panel|board|\blt\b|mdb|switch)", "Split the bill by feeder and spot overload or poor power factor"),
                    ("Plant and areas", r"", "Find what runs when it is not needed")),
     "water": (("Reuse", r"reuse|recycled|treated (sewage|effluent)|\bstp\b|\betp\b|sewage|effluent", "Show how much water is recovered and where it goes"),
@@ -35,11 +42,15 @@ LAYERS = {
               ("Treatment", r"\bro\b|soften|treatment|filter|wtp", "Compare product with reject and act when quality drifts"),
               ("Storage", r"tank|sump|reservoir", "Avoid overflow and dry running"),
               ("Distribution", r"", "Find leaks and see the use of each area")),
-    "hvac": (("Plant", r"chill|tower|boiler|vrf|pump|heat exchanger", "Watch efficiency, not only running state"),
+    "hvac": (("Gates", GATE, "Compare use with the time an aircraft is on the stand"),
+             ("Tenants", TENANT, "Record cooling after hours for each tenant"),
+             ("Plant", r"chill|tower|boiler|vrf|pump|heat exchanger", "Watch efficiency, not only running state"),
              ("Air handling", r"ahu|air handling|fan|fcu|fahu|\bcsu\b", "Match running hours to use, and change filters on condition"),
              ("Rooms and other units", r"", "Hold comfort without cooling empty space")),
     "air_quality": (("Rooms", r"", "See when a room leaves its agreed limits, and keep the record"),),
-    "other": (("Plant", r"", "See condition and running state in one place"),)}
+    "other": (("Gates", GATE, "Compare use with the time an aircraft is on the stand"),
+              ("Baggage", r"baggage|reclaim belt|arrival belt", "See faults early, and stop belts that carry no bags. The operator keeps control"),
+              ("Plant", r"", "See condition and running state in one place"),)}
 
 SOFTWARE = {
     "electrical": ("Energy", "Use, demand and power quality by feeder, with comparison to earlier periods", "Costs are split by area, and waste at night is visible"),
@@ -55,6 +66,7 @@ ROLES = (("Operator", "Live values, alarms and the 3D view", "Acknowledge an ala
 ALERTS = "Detect, notify, acknowledge, assign, investigate, correct, and verify that the reading is back to normal."
 
 GROUPS = (("Control", r"control (rule|logic|philosophy)|setpoint|override|link (fail|loss)|fail[- ]?safe"),
+          ("Tenants and operators", r"tenant|landlord|lease|airline|operator approv"),
           ("Installation and access", r"access|shutdown|permit|route|cable|position|space|ceiling|power supply|install|pipe size|drain"),
           ("Existing equipment", r"existing|register|protocol|panel|breaker|\bct\b|model|output|integrat|vendor|nameplate|rating"),
           ("Commercial and connectivity", r"network|wi-?fi|sim\b|internet|price|budget|contract|warranty|cloud|gateway|cost"),
@@ -117,7 +129,7 @@ def decisions(data, undecided):
                and not sc.pipe_sizes(sc.own_text(d)) and not assets.get(d.get("asset"), {}).get("pipe_dn_mm")]
     if unsized:
         ask("Existing equipment", r"pipe size|diameter|\bdn\b", f"Give the pipe size for {sc.short_tags(unsized, 3)}", "These meters cannot be ordered before")
-    tanks = [assets[d["asset"]] for d in fresh if re.search(r"level", str(d.get("description")), re.I) and d.get("asset") in assets]
+    tanks = [assets[d["asset"]] for d in fresh if re.search(r"level", str(d.get("description")), re.I) and re.search(r"tank|sump|reservoir", str(assets.get(d.get("asset"), {}).get("name")), re.I)]
     tanks = [a for a in tanks if not sc.is_line(a) and not (a.get("rating") or a.get("size_m"))]
     if tanks:
         ask("Existing equipment", r"tank|sump", f"Give the height and volume of {named(tanks)}", "The level cannot be shown as a volume without them")
@@ -130,9 +142,19 @@ def decisions(data, undecided):
         open_ = [x[0] for x in controls(data) if not x[i]]
         if open_:
             ask("Control", known, f"{text}: {'; '.join(open_[:3])}{f' and {len(open_) - 3} more groups' if len(open_) > 3 else ''}", "No command is connected before this is agreed")
+    tenant = [d for d in data["devices"] if re.search(r"meter", str(d.get("description")), re.I) and is_tenant(d, assets)]
+    if tenant:
+        ask("Tenants and operators", r"tenant.*(bill|data|read)|(bill|data|read).*tenant", "Decide if tenant readings are used for billing, and who may see them", "It sets the meter accuracy, the approval and the access rights")
+    if re.search(r"airport|airfield", f"{data['project'].get('site_subtype')} {data['project'].get('site')}", re.I):
+        ask("Tenants and operators", r"operator.*(approv|agree)|(approv|agree).*operator", "Name the approver for each operator's systems, passes and radio use", "Nothing is connected or mounted without it")
     if undecided:
         groups.setdefault("Operation and measures of success", []).append((f"Connect these or leave them out: {named(undecided)}", "They are not in the design or the price", "Client"))
     return {n: groups[n] for n, _ in GROUPS if n in groups}, ours
+
+
+def is_tenant(d, assets):
+    host = assets.get(d.get("asset"), {})
+    return bool(re.search(TENANT, f"{d.get('description')} {host.get('name')} {host.get('type')}", re.I))
 
 
 def controls(data):
@@ -179,6 +201,11 @@ def rules(data, meters):
             out.append((d.get("description") or d["tag"], f"Reading of {d['covered_by']}", "Not counted twice"))
     for b in data["boundaries"]:
         out.append((f"Energy of {b.get('name') or b.get('id')}", sc.compress_tags(b.get("meters") or []) or "No meter yet", "Only its own machines, each counted once"))
+    tenant = [d for d in meters if is_tenant(d, assets)]
+    if tenant:
+        shared = any(re.search(r"common[- ]area|landlord", f"{d.get('description')} {assets.get(d.get('asset'), {}).get('name')}", re.I) for d in meters)
+        out.append(("Use with no meter of its own", "Main meter less tenant and common-area meters", "Shared plant and losses. Missing readings are shown apart, not hidden here") if shared else
+                   ("Common areas and shared plant", "Main meter less all tenant meters", "Vacant units and missing readings are shown apart, not hidden here"))
     if nested:
         out.append(("Site or area total", "The meter nearest the supply", "A meter and the meters it feeds are never added together"))
     if any(re.search(r"tank|sump", str(a.get("name")), re.I) and a.get("system") == "water" for a in data["assets"]) and any(d.get("system") == "water" for d in meters):

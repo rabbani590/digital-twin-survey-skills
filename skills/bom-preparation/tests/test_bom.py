@@ -283,6 +283,15 @@ class EndToEnd(unittest.TestCase):
         self.assertEqual([bom.unclear_water(x, d) for x in d["devices"]], [False, True])
         self.assertLess(len(bom.served_text([f"Machine {chr(65 + i % 26)}{chr(65 + i // 26)}" for i in range(200)])), 200)
 
+    def test_billing_meters_and_airport_radio_wait(self):
+        d = survey(project={"name": "T", "site_subtype": "Airport"}, devices=[dev("T1", system="electrical", description="Tenant energy meter", spec="Direct connected, 63 A circuit", purpose="Tenant billing"),
+                                                                             dev("S1", description="Room sensor", protocol="LoRaWAN")])
+        field = {x["basis"]: x for x in lines(d)[0] if x["category"] == bom.FIELD}
+        self.assertEqual((field["T1"]["status"], field["S1"]["status"]), (bom.CONFIRM, bom.SURVEY))
+        said = " ".join(t for k, t in bom.checks(d, [], [], [], {}, 20, sc.module_channels(d)) if k == "Airport")
+        self.assertIn("approval", said)
+        self.assertIn("S1", said)
+
     def test_conditional_replacement_keeps_the_old_meter(self):
         d = survey(devices=[dev("OLD", "existing"), dev("NEW", replaces="OLD", scope="conditional")])
         self.assertEqual(sc.replaced(d), {})

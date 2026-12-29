@@ -1,0 +1,12 @@
+Invented example: Harbour Point, a mixed-use development. No real site.
+
+Office tower of 12 floors, mall of 3 floors, shared basement with plant and parking. One landlord, 9 office tenants, 40 shops and 1 supermarket.
+Shared chiller plant 3 x 1200 kW, cooling towers, primary and secondary pumps. Chilled water branch to tower DN250 and to mall DN300, no thermal meters.
+Each office floor has a tenant board (200 A) and a common-area board (63 A). Mall: 6 rising feeders 400 A. Supermarket has its own feeder 630 A.
+Tenant meters are for billing. Landlord wants cooling after hours recorded.
+Parking: 12 jet fans, CO sensors wanted on both levels. 10 EV chargers.
+Drinking water main DN100, flushing main DN80 (treated water). Tower make-up DN65.
+Food court exhaust with 2 ecology units.
+Landlord may start and stop common-area AHUs by schedule. Mall manager can override. If the link fails the local timer keeps running.
+Generator 2 x 1500 kVA. Smoke extract fans: status only.
+Floor 7 is vacant.

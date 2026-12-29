@@ -150,7 +150,7 @@ def around(a):
     return " ".join(str(a.get(k) or "") for k in ("name", "type", "medium"))
 
 
-SAFETY = r"\bfire\b(?![- ]rated)|sprinkler|hydrant|smoke|stair\w* press|life[- ]safety|emergency light|gas suppression|medical (gas|air|oxygen|vacuum)|\blifts?\b(?! (pump|station))|elevator"
+SAFETY = r"\bfire\b(?![- ]rated)|sprinkler|hydrant|smoke|stair\w* press|life[- ]safety|emergency light|gas suppression|medical (gas|air|oxygen|vacuum)|\blifts?\b(?! (pump|station))|elevator|airfield (ground )?light|(runway|taxiway) light|constant current regulator"
 
 
 def is_life_safety(device, asset=None):
@@ -369,7 +369,7 @@ def check(data):
     for p in data["points"]:
         d = dev_rows.get(p.get("device"))
         if d and p.get("signal") in ("AO", "DO") and is_life_safety(d, asset_rows.get(d.get("asset"))):
-            warnings.append(f"point {p.get('tag')}: a command on life-safety equipment. The system may only read it, so remove this point")
+            warnings.append(f"point {p.get('tag')}: a command on life-safety or airfield lighting equipment. The system may only read it, so remove this point")
     for p in data["points"]:
         ref("point", p, "device", devices, True)
         if p.get("signal") not in SIGNALS:

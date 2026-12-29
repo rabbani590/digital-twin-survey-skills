@@ -82,6 +82,8 @@ Use these lists to spot missing lines. Add what applies, with a reason.
 
 - **Hospital:** infection control and dust limits, no shutdown for critical areas, cleanable housings, pressure monitoring for isolation and operating rooms, medical gas only by approved specialists.
 - **Factory:** hazardous areas need certified equipment, IP65 or better in wet or dusty areas, vibration, heat, electrical noise near drives, food or drug hygiene rules.
+- **Airport:** badges, escorts and night work in the man-hours. Written approval for every radio device. Boarding bridges, baggage, airfield lighting and fuel are read only, through the operator's interface, so ask who supplies the gateway and its licence. No loose packaging or cable ends near aircraft areas, and housings and fixings that cannot come loose outside. One operator, one price section, when each pays its own part.
+- **Commercial real estate:** a tenant meter used for billing may need an approved type, higher accuracy and a seal, so its line waits on Confirm first. Keep landlord, tenant and common-area items in separate groups. A tenant shutdown needs notice. Allow for vacant units, rising mains and one data point on each floor.
 - **Real estate:** tenant sub-metering and billing-grade accuracy, common versus tenant areas, appearance in finished spaces, long vertical cable runs and fire stopping at floors.
 
 ## 4. Extras file

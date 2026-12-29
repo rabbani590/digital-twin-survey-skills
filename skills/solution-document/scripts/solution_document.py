@@ -297,7 +297,7 @@ def main():
     doc.add_heading("The need", 1)
     pains, dropped = content.true_here(prof["pains"], data)
     if pains:
-        para(f"Common at a {prof['label']} like this one, and to be checked against its own readings:")
+        para(f"Common at {'an' if prof['label'][0] in 'aeiou' else 'a'} {prof['label']} like this one, and to be checked against its own readings:")
         bullets(pains)
     if dropped:
         internal.append("General wording left out, because the survey does not show its subject: " + " ".join(dropped))
@@ -349,7 +349,7 @@ def main():
         rows = content.controls(data)
         table(["Equipment", "What the system can do", "How it decides", "Who can override", "If the link fails"],
               [[x or "Client to decide" for x in row] for row in rows], [3.8, 3.8, 3.2, 3, 3.2])
-        para("The local controls at the equipment always have the last word. Life-safety equipment, such as fire pumps, smoke fans, lifts and medical gas, is only monitored.")
+        para("The local controls at the equipment always have the last word. Life-safety equipment, such as fire pumps, smoke fans, lifts and medical gas, is only monitored. So is airfield lighting.")
         if any(not all(row) for row in rows):
             internal.append("Control rules are missing. Ask how each item is run, who may override it and what it must do when the link fails, and write it in design.control_rules.")
 

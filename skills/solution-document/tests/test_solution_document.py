@@ -151,6 +151,15 @@ class Solution(unittest.TestCase):
         survey["design"]["control_rules"][0]["assets"] = ["NOPE"]
         self.assertNotEqual(self.build(survey=survey)[0].returncode, 0)
 
+    def test_airport_and_tenant_wording(self):
+        survey = {"assets": [{"tag": "S", "name": "Shop feeder", "system": "electrical"}, {"tag": "P", "name": "Boarding bridge", "system": "other", "monitor": True}],
+                  "devices": [{"tag": "T", "description": "Tenant energy meter", "system": "electrical", "asset": "S", "status": "new"}]}
+        r, text = self.build(project={"site": "Invented field", "site_subtype": "Airport"}, survey=survey)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        for want in ("Common at an airport", "share supplies", "Main meter less all tenant meters", "who may see them", "Name the approver for each operator", "aircraft is on the stand"):
+            self.assertIn(want, text)
+        self.assertIn("multi-tenant commercial property", self.build(project={"site": "X", "site_subtype": "IT or business park"})[0].stdout)
+
     def test_nothing_is_proposed_for_refused_or_undecided_assets(self):
         r, text = self.build(survey={
             "assets": [{"tag": "A", "name": "Vendor machine", "monitor": False}, {"tag": "B", "name": "Pump"}, {"tag": "C", "name": "Fan"}],

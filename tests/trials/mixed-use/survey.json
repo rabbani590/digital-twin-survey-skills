@@ -1,0 +1,1525 @@
+{
+ "project": {
+  "name": "Harbour Point",
+  "site": "Harbour Point",
+  "client": "Example client",
+  "site_type": "real_estate",
+  "site_subtype": "Mixed-use development or campus",
+  "survey_date": "2026-12-01",
+  "example": true,
+  "control_scope": "operator_approved",
+  "network": [
+   "lan"
+  ],
+  "summary": "An invented development with an office tower, a mall and shared plant in the basement. The survey covers landlord, tenant and common-area use.",
+  "objectives": [
+   {
+    "objective": "Split landlord, tenant and common use",
+    "measure": "kWh and m³ for each party",
+    "action": "Correct charges and night use"
+   }
+  ]
+ },
+ "design": {
+  "assumptions": [
+   "Tags are temporary"
+  ],
+  "control_rules": [
+   {
+    "assets": [
+     "AHU-1",
+     "AHU-2"
+    ],
+    "action": "Start and stop",
+    "rule": "Schedule by opening hours",
+    "override": "Mall manager",
+    "on_link_loss": "The local timer keeps running"
+   }
+  ]
+ },
+ "floors": [
+  {
+   "id": "B1",
+   "name": "Basement",
+   "building": "Podium",
+   "elevation_m": -5,
+   "height_m": 5
+  },
+  {
+   "id": "O1",
+   "name": "Office floor 1",
+   "building": "Office tower",
+   "elevation_m": 14,
+   "height_m": 4
+  },
+  {
+   "id": "O2",
+   "name": "Office floor 2",
+   "building": "Office tower",
+   "elevation_m": 18,
+   "height_m": 4
+  },
+  {
+   "id": "O3",
+   "name": "Office floor 3",
+   "building": "Office tower",
+   "elevation_m": 22,
+   "height_m": 4
+  },
+  {
+   "id": "O4",
+   "name": "Office floor 4",
+   "building": "Office tower",
+   "elevation_m": 26,
+   "height_m": 4
+  },
+  {
+   "id": "O5",
+   "name": "Office floor 5",
+   "building": "Office tower",
+   "elevation_m": 30,
+   "height_m": 4
+  },
+  {
+   "id": "O6",
+   "name": "Office floor 6",
+   "building": "Office tower",
+   "elevation_m": 34,
+   "height_m": 4
+  },
+  {
+   "id": "O7",
+   "name": "Office floor 7",
+   "building": "Office tower",
+   "elevation_m": 38,
+   "height_m": 4
+  },
+  {
+   "id": "O8",
+   "name": "Office floor 8",
+   "building": "Office tower",
+   "elevation_m": 42,
+   "height_m": 4
+  },
+  {
+   "id": "O9",
+   "name": "Office floor 9",
+   "building": "Office tower",
+   "elevation_m": 46,
+   "height_m": 4
+  },
+  {
+   "id": "O10",
+   "name": "Office floor 10",
+   "building": "Office tower",
+   "elevation_m": 50,
+   "height_m": 4
+  },
+  {
+   "id": "O11",
+   "name": "Office floor 11",
+   "building": "Office tower",
+   "elevation_m": 54,
+   "height_m": 4
+  },
+  {
+   "id": "O12",
+   "name": "Office floor 12",
+   "building": "Office tower",
+   "elevation_m": 58,
+   "height_m": 4
+  },
+  {
+   "id": "M0",
+   "name": "Mall ground",
+   "building": "Mall",
+   "elevation_m": 0,
+   "height_m": 5
+  },
+  {
+   "id": "M1",
+   "name": "Mall first",
+   "building": "Mall",
+   "elevation_m": 5,
+   "height_m": 5
+  },
+  {
+   "id": "M2",
+   "name": "Mall second",
+   "building": "Mall",
+   "elevation_m": 10,
+   "height_m": 5
+  }
+ ],
+ "zones": [
+  {
+   "id": "CHP",
+   "floor": "B1",
+   "name": "Chiller plant",
+   "x": 0,
+   "y": 0,
+   "length_m": 30,
+   "width_m": 20
+  },
+  {
+   "id": "PRK",
+   "floor": "B1",
+   "name": "Parking",
+   "x": 30,
+   "y": 0,
+   "length_m": 60,
+   "width_m": 40
+  },
+  {
+   "id": "ELR",
+   "floor": "B1",
+   "name": "Main electrical room",
+   "x": 0,
+   "y": 20,
+   "length_m": 20,
+   "width_m": 15
+  },
+  {
+   "id": "OF1",
+   "floor": "O1",
+   "name": "Office 1",
+   "x": 0,
+   "y": 0,
+   "length_m": 40,
+   "width_m": 25
+  },
+  {
+   "id": "OF2",
+   "floor": "O2",
+   "name": "Office 2",
+   "x": 0,
+   "y": 0,
+   "length_m": 40,
+   "width_m": 25
+  },
+  {
+   "id": "OF3",
+   "floor": "O3",
+   "name": "Office 3",
+   "x": 0,
+   "y": 0,
+   "length_m": 40,
+   "width_m": 25
+  },
+  {
+   "id": "OF4",
+   "floor": "O4",
+   "name": "Office 4",
+   "x": 0,
+   "y": 0,
+   "length_m": 40,
+   "width_m": 25
+  },
+  {
+   "id": "OF5",
+   "floor": "O5",
+   "name": "Office 5",
+   "x": 0,
+   "y": 0,
+   "length_m": 40,
+   "width_m": 25
+  },
+  {
+   "id": "OF6",
+   "floor": "O6",
+   "name": "Office 6",
+   "x": 0,
+   "y": 0,
+   "length_m": 40,
+   "width_m": 25
+  },
+  {
+   "id": "OF7",
+   "floor": "O7",
+   "name": "Office 7",
+   "x": 0,
+   "y": 0,
+   "length_m": 40,
+   "width_m": 25
+  },
+  {
+   "id": "OF8",
+   "floor": "O8",
+   "name": "Office 8",
+   "x": 0,
+   "y": 0,
+   "length_m": 40,
+   "width_m": 25
+  },
+  {
+   "id": "OF9",
+   "floor": "O9",
+   "name": "Office 9",
+   "x": 0,
+   "y": 0,
+   "length_m": 40,
+   "width_m": 25
+  },
+  {
+   "id": "OF10",
+   "floor": "O10",
+   "name": "Office 10",
+   "x": 0,
+   "y": 0,
+   "length_m": 40,
+   "width_m": 25
+  },
+  {
+   "id": "OF11",
+   "floor": "O11",
+   "name": "Office 11",
+   "x": 0,
+   "y": 0,
+   "length_m": 40,
+   "width_m": 25
+  },
+  {
+   "id": "OF12",
+   "floor": "O12",
+   "name": "Office 12",
+   "x": 0,
+   "y": 0,
+   "length_m": 40,
+   "width_m": 25
+  },
+  {
+   "id": "MA0",
+   "floor": "M0",
+   "name": "Mall hall",
+   "x": 45,
+   "y": 0,
+   "length_m": 60,
+   "width_m": 40
+  },
+  {
+   "id": "MA1",
+   "floor": "M1",
+   "name": "Shops",
+   "x": 45,
+   "y": 0,
+   "length_m": 60,
+   "width_m": 40
+  },
+  {
+   "id": "MA2",
+   "floor": "M2",
+   "name": "Food court",
+   "x": 45,
+   "y": 0,
+   "length_m": 60,
+   "width_m": 40
+  }
+ ],
+ "assets": [
+  {
+   "tag": "MDB-1",
+   "name": "Main LT panel",
+   "system": "electrical",
+   "zone": "ELR",
+   "monitor": true,
+   "breaker_a": 4000,
+   "phases": 3
+  },
+  {
+   "tag": "CH-1",
+   "name": "Water cooled chiller",
+   "system": "hvac",
+   "zone": "CHP",
+   "monitor": true,
+   "rating": "1200 kW cooling",
+   "fed_by": "MDB-1"
+  },
+  {
+   "tag": "CT-1",
+   "name": "Cooling tower",
+   "system": "hvac",
+   "zone": "CHP",
+   "monitor": true
+  },
+  {
+   "tag": "CH-2",
+   "name": "Water cooled chiller",
+   "system": "hvac",
+   "zone": "CHP",
+   "monitor": true,
+   "rating": "1200 kW cooling",
+   "fed_by": "MDB-1"
+  },
+  {
+   "tag": "CT-2",
+   "name": "Cooling tower",
+   "system": "hvac",
+   "zone": "CHP",
+   "monitor": true
+  },
+  {
+   "tag": "CH-3",
+   "name": "Water cooled chiller",
+   "system": "hvac",
+   "zone": "CHP",
+   "monitor": true,
+   "rating": "1200 kW cooling",
+   "fed_by": "MDB-1"
+  },
+  {
+   "tag": "CT-3",
+   "name": "Cooling tower",
+   "system": "hvac",
+   "zone": "CHP",
+   "monitor": true
+  },
+  {
+   "tag": "DG-1",
+   "name": "Diesel generator",
+   "system": "electrical",
+   "zone": "ELR",
+   "monitor": true,
+   "rating": "1500 kVA"
+  },
+  {
+   "tag": "DG-2",
+   "name": "Diesel generator",
+   "system": "electrical",
+   "zone": "ELR",
+   "monitor": true,
+   "rating": "1500 kVA"
+  },
+  {
+   "tag": "CHW-T",
+   "name": "Chilled water branch to office tower",
+   "system": "hvac",
+   "zone": "CHP",
+   "monitor": true,
+   "type": "pipe",
+   "pipe_dn_mm": 250
+  },
+  {
+   "tag": "CHW-M",
+   "name": "Chilled water branch to mall",
+   "system": "hvac",
+   "zone": "CHP",
+   "monitor": true,
+   "type": "pipe",
+   "pipe_dn_mm": 300
+  },
+  {
+   "tag": "TB-1",
+   "name": "Tenant board floor 1",
+   "system": "electrical",
+   "zone": "OF1",
+   "monitor": true,
+   "breaker_a": 200,
+   "phases": 3,
+   "fed_by": "MDB-1"
+  },
+  {
+   "tag": "CB-1",
+   "name": "Common-area board floor 1",
+   "system": "electrical",
+   "zone": "OF1",
+   "monitor": true,
+   "breaker_a": 63,
+   "phases": 3,
+   "fed_by": "MDB-1"
+  },
+  {
+   "tag": "TB-2",
+   "name": "Tenant board floor 2",
+   "system": "electrical",
+   "zone": "OF2",
+   "monitor": true,
+   "breaker_a": 200,
+   "phases": 3,
+   "fed_by": "MDB-1"
+  },
+  {
+   "tag": "CB-2",
+   "name": "Common-area board floor 2",
+   "system": "electrical",
+   "zone": "OF2",
+   "monitor": true,
+   "breaker_a": 63,
+   "phases": 3,
+   "fed_by": "MDB-1"
+  },
+  {
+   "tag": "TB-3",
+   "name": "Tenant board floor 3",
+   "system": "electrical",
+   "zone": "OF3",
+   "monitor": true,
+   "breaker_a": 200,
+   "phases": 3,
+   "fed_by": "MDB-1"
+  },
+  {
+   "tag": "CB-3",
+   "name": "Common-area board floor 3",
+   "system": "electrical",
+   "zone": "OF3",
+   "monitor": true,
+   "breaker_a": 63,
+   "phases": 3,
+   "fed_by": "MDB-1"
+  },
+  {
+   "tag": "TB-4",
+   "name": "Tenant board floor 4",
+   "system": "electrical",
+   "zone": "OF4",
+   "monitor": true,
+   "breaker_a": 200,
+   "phases": 3,
+   "fed_by": "MDB-1"
+  },
+  {
+   "tag": "CB-4",
+   "name": "Common-area board floor 4",
+   "system": "electrical",
+   "zone": "OF4",
+   "monitor": true,
+   "breaker_a": 63,
+   "phases": 3,
+   "fed_by": "MDB-1"
+  },
+  {
+   "tag": "TB-5",
+   "name": "Tenant board floor 5",
+   "system": "electrical",
+   "zone": "OF5",
+   "monitor": true,
+   "breaker_a": 200,
+   "phases": 3,
+   "fed_by": "MDB-1"
+  },
+  {
+   "tag": "CB-5",
+   "name": "Common-area board floor 5",
+   "system": "electrical",
+   "zone": "OF5",
+   "monitor": true,
+   "breaker_a": 63,
+   "phases": 3,
+   "fed_by": "MDB-1"
+  },
+  {
+   "tag": "TB-6",
+   "name": "Tenant board floor 6",
+   "system": "electrical",
+   "zone": "OF6",
+   "monitor": true,
+   "breaker_a": 200,
+   "phases": 3,
+   "fed_by": "MDB-1"
+  },
+  {
+   "tag": "CB-6",
+   "name": "Common-area board floor 6",
+   "system": "electrical",
+   "zone": "OF6",
+   "monitor": true,
+   "breaker_a": 63,
+   "phases": 3,
+   "fed_by": "MDB-1"
+  },
+  {
+   "tag": "TB-7",
+   "name": "Tenant board floor 7",
+   "system": "electrical",
+   "zone": "OF7",
+   "monitor": null,
+   "breaker_a": 200,
+   "phases": 3,
+   "fed_by": "MDB-1"
+  },
+  {
+   "tag": "CB-7",
+   "name": "Common-area board floor 7",
+   "system": "electrical",
+   "zone": "OF7",
+   "monitor": true,
+   "breaker_a": 63,
+   "phases": 3,
+   "fed_by": "MDB-1"
+  },
+  {
+   "tag": "TB-8",
+   "name": "Tenant board floor 8",
+   "system": "electrical",
+   "zone": "OF8",
+   "monitor": true,
+   "breaker_a": 200,
+   "phases": 3,
+   "fed_by": "MDB-1"
+  },
+  {
+   "tag": "CB-8",
+   "name": "Common-area board floor 8",
+   "system": "electrical",
+   "zone": "OF8",
+   "monitor": true,
+   "breaker_a": 63,
+   "phases": 3,
+   "fed_by": "MDB-1"
+  },
+  {
+   "tag": "TB-9",
+   "name": "Tenant board floor 9",
+   "system": "electrical",
+   "zone": "OF9",
+   "monitor": true,
+   "breaker_a": 200,
+   "phases": 3,
+   "fed_by": "MDB-1"
+  },
+  {
+   "tag": "CB-9",
+   "name": "Common-area board floor 9",
+   "system": "electrical",
+   "zone": "OF9",
+   "monitor": true,
+   "breaker_a": 63,
+   "phases": 3,
+   "fed_by": "MDB-1"
+  },
+  {
+   "tag": "TB-10",
+   "name": "Tenant board floor 10",
+   "system": "electrical",
+   "zone": "OF10",
+   "monitor": true,
+   "breaker_a": 200,
+   "phases": 3,
+   "fed_by": "MDB-1"
+  },
+  {
+   "tag": "CB-10",
+   "name": "Common-area board floor 10",
+   "system": "electrical",
+   "zone": "OF10",
+   "monitor": true,
+   "breaker_a": 63,
+   "phases": 3,
+   "fed_by": "MDB-1"
+  },
+  {
+   "tag": "TB-11",
+   "name": "Tenant board floor 11",
+   "system": "electrical",
+   "zone": "OF11",
+   "monitor": true,
+   "breaker_a": 200,
+   "phases": 3,
+   "fed_by": "MDB-1"
+  },
+  {
+   "tag": "CB-11",
+   "name": "Common-area board floor 11",
+   "system": "electrical",
+   "zone": "OF11",
+   "monitor": true,
+   "breaker_a": 63,
+   "phases": 3,
+   "fed_by": "MDB-1"
+  },
+  {
+   "tag": "TB-12",
+   "name": "Tenant board floor 12",
+   "system": "electrical",
+   "zone": "OF12",
+   "monitor": true,
+   "breaker_a": 200,
+   "phases": 3,
+   "fed_by": "MDB-1"
+  },
+  {
+   "tag": "CB-12",
+   "name": "Common-area board floor 12",
+   "system": "electrical",
+   "zone": "OF12",
+   "monitor": true,
+   "breaker_a": 63,
+   "phases": 3,
+   "fed_by": "MDB-1"
+  },
+  {
+   "tag": "MF-1",
+   "name": "Shop riser feeder 1",
+   "system": "electrical",
+   "zone": "MA1",
+   "monitor": true,
+   "breaker_a": 400,
+   "phases": 3,
+   "fed_by": "MDB-1"
+  },
+  {
+   "tag": "MF-2",
+   "name": "Shop riser feeder 2",
+   "system": "electrical",
+   "zone": "MA1",
+   "monitor": true,
+   "breaker_a": 400,
+   "phases": 3,
+   "fed_by": "MDB-1"
+  },
+  {
+   "tag": "MF-3",
+   "name": "Shop riser feeder 3",
+   "system": "electrical",
+   "zone": "MA1",
+   "monitor": true,
+   "breaker_a": 400,
+   "phases": 3,
+   "fed_by": "MDB-1"
+  },
+  {
+   "tag": "MF-4",
+   "name": "Shop riser feeder 4",
+   "system": "electrical",
+   "zone": "MA1",
+   "monitor": true,
+   "breaker_a": 400,
+   "phases": 3,
+   "fed_by": "MDB-1"
+  },
+  {
+   "tag": "MF-5",
+   "name": "Shop riser feeder 5",
+   "system": "electrical",
+   "zone": "MA1",
+   "monitor": true,
+   "breaker_a": 400,
+   "phases": 3,
+   "fed_by": "MDB-1"
+  },
+  {
+   "tag": "MF-6",
+   "name": "Shop riser feeder 6",
+   "system": "electrical",
+   "zone": "MA1",
+   "monitor": true,
+   "breaker_a": 400,
+   "phases": 3,
+   "fed_by": "MDB-1"
+  },
+  {
+   "tag": "SUP",
+   "name": "Supermarket feeder, anchor store",
+   "system": "electrical",
+   "zone": "MA0",
+   "monitor": true,
+   "breaker_a": 630,
+   "phases": 3,
+   "fed_by": "MDB-1"
+  },
+  {
+   "tag": "AHU-1",
+   "name": "Common-area air handling unit",
+   "system": "hvac",
+   "zone": "MA0",
+   "monitor": true,
+   "rating": "22 kW"
+  },
+  {
+   "tag": "EU-1",
+   "name": "Ecology unit",
+   "system": "hvac",
+   "zone": "MA2",
+   "monitor": true
+  },
+  {
+   "tag": "AHU-2",
+   "name": "Common-area air handling unit",
+   "system": "hvac",
+   "zone": "MA0",
+   "monitor": true,
+   "rating": "22 kW"
+  },
+  {
+   "tag": "EU-2",
+   "name": "Ecology unit",
+   "system": "hvac",
+   "zone": "MA2",
+   "monitor": true
+  },
+  {
+   "tag": "SEF-1",
+   "name": "Smoke extract fan",
+   "system": "hvac",
+   "zone": "PRK",
+   "monitor": true
+  },
+  {
+   "tag": "JF",
+   "name": "Jet fans (12)",
+   "system": "hvac",
+   "zone": "PRK",
+   "monitor": true
+  },
+  {
+   "tag": "EVC",
+   "name": "EV chargers (10)",
+   "system": "electrical",
+   "zone": "PRK",
+   "monitor": true
+  },
+  {
+   "tag": "W-IN",
+   "name": "Drinking water main",
+   "system": "water",
+   "zone": "CHP",
+   "monitor": true,
+   "type": "pipe",
+   "pipe_dn_mm": 100
+  },
+  {
+   "tag": "W-FL",
+   "name": "Flushing main, treated water",
+   "system": "water",
+   "zone": "CHP",
+   "monitor": true,
+   "type": "pipe",
+   "pipe_dn_mm": 80
+  },
+  {
+   "tag": "W-CT",
+   "name": "Cooling tower make-up line",
+   "system": "water",
+   "zone": "CHP",
+   "monitor": true,
+   "type": "pipe",
+   "pipe_dn_mm": 65
+  }
+ ],
+ "panels": [
+  {
+   "tag": "GW-01",
+   "name": "Gateway panel",
+   "zone": "ELR",
+   "status": "new",
+   "spec": "IP54"
+  },
+  {
+   "tag": "DDC-1",
+   "name": "Mall air handling controller",
+   "zone": "MA1",
+   "status": "new",
+   "spec": "IP54"
+  }
+ ],
+ "devices": [
+  {
+   "tag": "EM-01",
+   "description": "Three phase energy meter",
+   "system": "electrical",
+   "status": "new",
+   "asset": "MDB-1",
+   "zone": "ELR",
+   "panel": "GW-01",
+   "spec": "CT operated, 4000 A circuit",
+   "protocol": "Modbus RTU",
+   "cable": {
+    "type": "Shielded pair",
+    "length_m": 20
+   },
+   "purpose": "Site total",
+   "priority": "high"
+  },
+  {
+   "tag": "TM-01",
+   "description": "Tenant energy meter",
+   "system": "electrical",
+   "status": "new",
+   "asset": "TB-1",
+   "zone": "OF1",
+   "panel": "GW-01",
+   "spec": "CT operated, 200 A circuit",
+   "protocol": "Modbus RTU",
+   "cable": {
+    "type": "Shielded pair",
+    "length_m": 8
+   },
+   "purpose": "Tenant billing",
+   "priority": "high"
+  },
+  {
+   "tag": "CM-01",
+   "description": "Common area energy meter",
+   "system": "electrical",
+   "status": "new",
+   "asset": "CB-1",
+   "zone": "OF1",
+   "panel": "GW-01",
+   "spec": "Direct connected, 63 A circuit",
+   "protocol": "Modbus RTU",
+   "cable": {
+    "type": "Shielded pair",
+    "length_m": 8
+   },
+   "purpose": "Landlord use",
+   "priority": "medium"
+  },
+  {
+   "tag": "TM-02",
+   "description": "Tenant energy meter",
+   "system": "electrical",
+   "status": "new",
+   "asset": "TB-2",
+   "zone": "OF2",
+   "panel": "GW-01",
+   "spec": "CT operated, 200 A circuit",
+   "protocol": "Modbus RTU",
+   "cable": {
+    "type": "Shielded pair",
+    "length_m": 8
+   },
+   "purpose": "Tenant billing",
+   "priority": "high"
+  },
+  {
+   "tag": "CM-02",
+   "description": "Common area energy meter",
+   "system": "electrical",
+   "status": "new",
+   "asset": "CB-2",
+   "zone": "OF2",
+   "panel": "GW-01",
+   "spec": "Direct connected, 63 A circuit",
+   "protocol": "Modbus RTU",
+   "cable": {
+    "type": "Shielded pair",
+    "length_m": 8
+   },
+   "purpose": "Landlord use",
+   "priority": "medium"
+  },
+  {
+   "tag": "TM-03",
+   "description": "Tenant energy meter",
+   "system": "electrical",
+   "status": "new",
+   "asset": "TB-3",
+   "zone": "OF3",
+   "panel": "GW-01",
+   "spec": "CT operated, 200 A circuit",
+   "protocol": "Modbus RTU",
+   "cable": {
+    "type": "Shielded pair",
+    "length_m": 8
+   },
+   "purpose": "Tenant billing",
+   "priority": "high"
+  },
+  {
+   "tag": "CM-03",
+   "description": "Common area energy meter",
+   "system": "electrical",
+   "status": "new",
+   "asset": "CB-3",
+   "zone": "OF3",
+   "panel": "GW-01",
+   "spec": "Direct connected, 63 A circuit",
+   "protocol": "Modbus RTU",
+   "cable": {
+    "type": "Shielded pair",
+    "length_m": 8
+   },
+   "purpose": "Landlord use",
+   "priority": "medium"
+  },
+  {
+   "tag": "TM-04",
+   "description": "Tenant energy meter",
+   "system": "electrical",
+   "status": "new",
+   "asset": "TB-4",
+   "zone": "OF4",
+   "panel": "GW-01",
+   "spec": "CT operated, 200 A circuit",
+   "protocol": "Modbus RTU",
+   "cable": {
+    "type": "Shielded pair",
+    "length_m": 8
+   },
+   "purpose": "Tenant billing",
+   "priority": "high"
+  },
+  {
+   "tag": "CM-04",
+   "description": "Common area energy meter",
+   "system": "electrical",
+   "status": "new",
+   "asset": "CB-4",
+   "zone": "OF4",
+   "panel": "GW-01",
+   "spec": "Direct connected, 63 A circuit",
+   "protocol": "Modbus RTU",
+   "cable": {
+    "type": "Shielded pair",
+    "length_m": 8
+   },
+   "purpose": "Landlord use",
+   "priority": "medium"
+  },
+  {
+   "tag": "TM-05",
+   "description": "Tenant energy meter",
+   "system": "electrical",
+   "status": "new",
+   "asset": "TB-5",
+   "zone": "OF5",
+   "panel": "GW-01",
+   "spec": "CT operated, 200 A circuit",
+   "protocol": "Modbus RTU",
+   "cable": {
+    "type": "Shielded pair",
+    "length_m": 8
+   },
+   "purpose": "Tenant billing",
+   "priority": "high"
+  },
+  {
+   "tag": "CM-05",
+   "description": "Common area energy meter",
+   "system": "electrical",
+   "status": "new",
+   "asset": "CB-5",
+   "zone": "OF5",
+   "panel": "GW-01",
+   "spec": "Direct connected, 63 A circuit",
+   "protocol": "Modbus RTU",
+   "cable": {
+    "type": "Shielded pair",
+    "length_m": 8
+   },
+   "purpose": "Landlord use",
+   "priority": "medium"
+  },
+  {
+   "tag": "TM-06",
+   "description": "Tenant energy meter",
+   "system": "electrical",
+   "status": "new",
+   "asset": "TB-6",
+   "zone": "OF6",
+   "panel": "GW-01",
+   "spec": "CT operated, 200 A circuit",
+   "protocol": "Modbus RTU",
+   "cable": {
+    "type": "Shielded pair",
+    "length_m": 8
+   },
+   "purpose": "Tenant billing",
+   "priority": "high"
+  },
+  {
+   "tag": "CM-06",
+   "description": "Common area energy meter",
+   "system": "electrical",
+   "status": "new",
+   "asset": "CB-6",
+   "zone": "OF6",
+   "panel": "GW-01",
+   "spec": "Direct connected, 63 A circuit",
+   "protocol": "Modbus RTU",
+   "cable": {
+    "type": "Shielded pair",
+    "length_m": 8
+   },
+   "purpose": "Landlord use",
+   "priority": "medium"
+  },
+  {
+   "tag": "CM-07",
+   "description": "Common area energy meter",
+   "system": "electrical",
+   "status": "new",
+   "asset": "CB-7",
+   "zone": "OF7",
+   "panel": "GW-01",
+   "spec": "Direct connected, 63 A circuit",
+   "protocol": "Modbus RTU",
+   "cable": {
+    "type": "Shielded pair",
+    "length_m": 8
+   },
+   "purpose": "Landlord use",
+   "priority": "medium"
+  },
+  {
+   "tag": "TM-08",
+   "description": "Tenant energy meter",
+   "system": "electrical",
+   "status": "new",
+   "asset": "TB-8",
+   "zone": "OF8",
+   "panel": "GW-01",
+   "spec": "CT operated, 200 A circuit",
+   "protocol": "Modbus RTU",
+   "cable": {
+    "type": "Shielded pair",
+    "length_m": 8
+   },
+   "purpose": "Tenant billing",
+   "priority": "high"
+  },
+  {
+   "tag": "CM-08",
+   "description": "Common area energy meter",
+   "system": "electrical",
+   "status": "new",
+   "asset": "CB-8",
+   "zone": "OF8",
+   "panel": "GW-01",
+   "spec": "Direct connected, 63 A circuit",
+   "protocol": "Modbus RTU",
+   "cable": {
+    "type": "Shielded pair",
+    "length_m": 8
+   },
+   "purpose": "Landlord use",
+   "priority": "medium"
+  },
+  {
+   "tag": "TM-09",
+   "description": "Tenant energy meter",
+   "system": "electrical",
+   "status": "new",
+   "asset": "TB-9",
+   "zone": "OF9",
+   "panel": "GW-01",
+   "spec": "CT operated, 200 A circuit",
+   "protocol": "Modbus RTU",
+   "cable": {
+    "type": "Shielded pair",
+    "length_m": 8
+   },
+   "purpose": "Tenant billing",
+   "priority": "high"
+  },
+  {
+   "tag": "CM-09",
+   "description": "Common area energy meter",
+   "system": "electrical",
+   "status": "new",
+   "asset": "CB-9",
+   "zone": "OF9",
+   "panel": "GW-01",
+   "spec": "Direct connected, 63 A circuit",
+   "protocol": "Modbus RTU",
+   "cable": {
+    "type": "Shielded pair",
+    "length_m": 8
+   },
+   "purpose": "Landlord use",
+   "priority": "medium"
+  },
+  {
+   "tag": "TM-10",
+   "description": "Tenant energy meter",
+   "system": "electrical",
+   "status": "new",
+   "asset": "TB-10",
+   "zone": "OF10",
+   "panel": "GW-01",
+   "spec": "CT operated, 200 A circuit",
+   "protocol": "Modbus RTU",
+   "cable": {
+    "type": "Shielded pair",
+    "length_m": 8
+   },
+   "purpose": "Tenant billing",
+   "priority": "high"
+  },
+  {
+   "tag": "CM-10",
+   "description": "Common area energy meter",
+   "system": "electrical",
+   "status": "new",
+   "asset": "CB-10",
+   "zone": "OF10",
+   "panel": "GW-01",
+   "spec": "Direct connected, 63 A circuit",
+   "protocol": "Modbus RTU",
+   "cable": {
+    "type": "Shielded pair",
+    "length_m": 8
+   },
+   "purpose": "Landlord use",
+   "priority": "medium"
+  },
+  {
+   "tag": "TM-11",
+   "description": "Tenant energy meter",
+   "system": "electrical",
+   "status": "new",
+   "asset": "TB-11",
+   "zone": "OF11",
+   "panel": "GW-01",
+   "spec": "CT operated, 200 A circuit",
+   "protocol": "Modbus RTU",
+   "cable": {
+    "type": "Shielded pair",
+    "length_m": 8
+   },
+   "purpose": "Tenant billing",
+   "priority": "high"
+  },
+  {
+   "tag": "CM-11",
+   "description": "Common area energy meter",
+   "system": "electrical",
+   "status": "new",
+   "asset": "CB-11",
+   "zone": "OF11",
+   "panel": "GW-01",
+   "spec": "Direct connected, 63 A circuit",
+   "protocol": "Modbus RTU",
+   "cable": {
+    "type": "Shielded pair",
+    "length_m": 8
+   },
+   "purpose": "Landlord use",
+   "priority": "medium"
+  },
+  {
+   "tag": "TM-12",
+   "description": "Tenant energy meter",
+   "system": "electrical",
+   "status": "new",
+   "asset": "TB-12",
+   "zone": "OF12",
+   "panel": "GW-01",
+   "spec": "CT operated, 200 A circuit",
+   "protocol": "Modbus RTU",
+   "cable": {
+    "type": "Shielded pair",
+    "length_m": 8
+   },
+   "purpose": "Tenant billing",
+   "priority": "high"
+  },
+  {
+   "tag": "CM-12",
+   "description": "Common area energy meter",
+   "system": "electrical",
+   "status": "new",
+   "asset": "CB-12",
+   "zone": "OF12",
+   "panel": "GW-01",
+   "spec": "Direct connected, 63 A circuit",
+   "protocol": "Modbus RTU",
+   "cable": {
+    "type": "Shielded pair",
+    "length_m": 8
+   },
+   "purpose": "Landlord use",
+   "priority": "medium"
+  },
+  {
+   "tag": "MM-1",
+   "description": "Three phase energy meter",
+   "system": "electrical",
+   "status": "new",
+   "asset": "MF-1",
+   "zone": "MA1",
+   "panel": "GW-01",
+   "spec": "CT operated, 400 A circuit",
+   "protocol": "Modbus RTU",
+   "cable": {
+    "type": "Shielded pair",
+    "length_m": 30
+   },
+   "purpose": "Shops, by riser",
+   "priority": "high"
+  },
+  {
+   "tag": "MM-2",
+   "description": "Three phase energy meter",
+   "system": "electrical",
+   "status": "new",
+   "asset": "MF-2",
+   "zone": "MA1",
+   "panel": "GW-01",
+   "spec": "CT operated, 400 A circuit",
+   "protocol": "Modbus RTU",
+   "cable": {
+    "type": "Shielded pair",
+    "length_m": 30
+   },
+   "purpose": "Shops, by riser",
+   "priority": "high"
+  },
+  {
+   "tag": "MM-3",
+   "description": "Three phase energy meter",
+   "system": "electrical",
+   "status": "new",
+   "asset": "MF-3",
+   "zone": "MA1",
+   "panel": "GW-01",
+   "spec": "CT operated, 400 A circuit",
+   "protocol": "Modbus RTU",
+   "cable": {
+    "type": "Shielded pair",
+    "length_m": 30
+   },
+   "purpose": "Shops, by riser",
+   "priority": "high"
+  },
+  {
+   "tag": "MM-4",
+   "description": "Three phase energy meter",
+   "system": "electrical",
+   "status": "new",
+   "asset": "MF-4",
+   "zone": "MA1",
+   "panel": "GW-01",
+   "spec": "CT operated, 400 A circuit",
+   "protocol": "Modbus RTU",
+   "cable": {
+    "type": "Shielded pair",
+    "length_m": 30
+   },
+   "purpose": "Shops, by riser",
+   "priority": "high"
+  },
+  {
+   "tag": "MM-5",
+   "description": "Three phase energy meter",
+   "system": "electrical",
+   "status": "new",
+   "asset": "MF-5",
+   "zone": "MA1",
+   "panel": "GW-01",
+   "spec": "CT operated, 400 A circuit",
+   "protocol": "Modbus RTU",
+   "cable": {
+    "type": "Shielded pair",
+    "length_m": 30
+   },
+   "purpose": "Shops, by riser",
+   "priority": "high"
+  },
+  {
+   "tag": "MM-6",
+   "description": "Three phase energy meter",
+   "system": "electrical",
+   "status": "new",
+   "asset": "MF-6",
+   "zone": "MA1",
+   "panel": "GW-01",
+   "spec": "CT operated, 400 A circuit",
+   "protocol": "Modbus RTU",
+   "cable": {
+    "type": "Shielded pair",
+    "length_m": 30
+   },
+   "purpose": "Shops, by riser",
+   "priority": "high"
+  },
+  {
+   "tag": "TM-S",
+   "description": "Tenant energy meter",
+   "system": "electrical",
+   "status": "new",
+   "asset": "SUP",
+   "zone": "MA0",
+   "panel": "GW-01",
+   "spec": "CT operated, 630 A circuit",
+   "protocol": "Modbus RTU",
+   "cable": {
+    "type": "Shielded pair",
+    "length_m": 35
+   },
+   "purpose": "Tenant billing",
+   "priority": "high"
+  },
+  {
+   "tag": "BT-1",
+   "description": "BTU meter",
+   "system": "hvac",
+   "status": "new",
+   "asset": "CHW-T",
+   "zone": "CHP",
+   "panel": "GW-01",
+   "spec": "Ultrasonic full bore, DN250, with temperature pair",
+   "protocol": "Modbus RTU",
+   "purpose": "Split shared cooling",
+   "priority": "high",
+   "cable": {
+    "type": "Shielded pair",
+    "length_m": 18
+   }
+  },
+  {
+   "tag": "BT-2",
+   "description": "BTU meter",
+   "system": "hvac",
+   "status": "new",
+   "asset": "CHW-M",
+   "zone": "CHP",
+   "panel": "GW-01",
+   "spec": "Ultrasonic full bore, DN300, with temperature pair",
+   "protocol": "Modbus RTU",
+   "purpose": "Split shared cooling",
+   "priority": "high",
+   "cable": {
+    "type": "Shielded pair",
+    "length_m": 18
+   }
+  },
+  {
+   "tag": "WM-1",
+   "description": "Water meter",
+   "system": "water",
+   "status": "new",
+   "asset": "W-IN",
+   "zone": "CHP",
+   "panel": "GW-01",
+   "spec": "DN100, pulse",
+   "purpose": "Water balance",
+   "priority": "medium",
+   "cable": {
+    "type": "2-core shielded",
+    "length_m": 15
+   }
+  },
+  {
+   "tag": "WM-2",
+   "description": "Water meter",
+   "system": "water",
+   "status": "new",
+   "asset": "W-FL",
+   "zone": "CHP",
+   "panel": "GW-01",
+   "spec": "DN80, pulse",
+   "purpose": "Water balance",
+   "priority": "medium",
+   "cable": {
+    "type": "2-core shielded",
+    "length_m": 15
+   }
+  },
+  {
+   "tag": "WM-3",
+   "description": "Water meter",
+   "system": "water",
+   "status": "new",
+   "asset": "W-CT",
+   "zone": "CHP",
+   "panel": "GW-01",
+   "spec": "DN65, pulse",
+   "purpose": "Water balance",
+   "priority": "medium",
+   "cable": {
+    "type": "2-core shielded",
+    "length_m": 15
+   }
+  },
+  {
+   "tag": "CO-1",
+   "description": "Carbon monoxide sensor",
+   "system": "air_quality",
+   "status": "new",
+   "zone": "PRK",
+   "panel": "GW-01",
+   "spec": "0-100 ppm, 4-20 mA",
+   "cable": {
+    "type": "2-core shielded",
+    "length_m": 40
+   }
+  },
+  {
+   "tag": "CO-2",
+   "description": "Carbon monoxide sensor",
+   "system": "air_quality",
+   "status": "new",
+   "zone": "PRK",
+   "panel": "GW-01",
+   "spec": "0-100 ppm, 4-20 mA",
+   "cable": {
+    "type": "2-core shielded",
+    "length_m": 40
+   }
+  },
+  {
+   "tag": "IF-1",
+   "description": "Starter interface",
+   "system": "hvac",
+   "status": "new",
+   "asset": "AHU-1",
+   "zone": "MA0",
+   "panel": "DDC-1",
+   "spec": "Volt-free contacts and relay",
+   "cable": {
+    "type": "Multicore",
+    "length_m": 12
+   }
+  },
+  {
+   "tag": "IF-2",
+   "description": "Starter interface",
+   "system": "hvac",
+   "status": "new",
+   "asset": "AHU-2",
+   "zone": "MA0",
+   "panel": "DDC-1",
+   "spec": "Volt-free contacts and relay",
+   "cable": {
+    "type": "Multicore",
+    "length_m": 12
+   }
+  }
+ ],
+ "points": [
+  {
+   "tag": "IF-1.RUN",
+   "device": "IF-1",
+   "signal": "DI",
+   "description": "Run status"
+  },
+  {
+   "tag": "IF-1.CMD",
+   "device": "IF-1",
+   "signal": "DO",
+   "description": "Start/stop command"
+  },
+  {
+   "tag": "IF-2.RUN",
+   "device": "IF-2",
+   "signal": "DI",
+   "description": "Run status"
+  },
+  {
+   "tag": "IF-2.CMD",
+   "device": "IF-2",
+   "signal": "DO",
+   "description": "Start/stop command"
+  }
+ ],
+ "findings": [
+  {
+   "system": "hvac",
+   "location": "Chiller plant",
+   "observation": "No thermal meter on either branch",
+   "evidence": "Seen on the pipes",
+   "priority": "medium",
+   "recommendation": "Fit one on each branch"
+  }
+ ],
+ "gaps": [
+  {
+   "item": "Who may see tenant readings",
+   "why_it_matters": "It sets the access rights",
+   "action": "Landlord to decide and check the leases",
+   "owner": "Landlord"
+  }
+ ],
+ "boundaries": []
+}

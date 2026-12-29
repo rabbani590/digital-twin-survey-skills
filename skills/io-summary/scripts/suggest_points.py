@@ -140,10 +140,13 @@ def load_templates():
     return types, names
 
 
+# Where the item stands, at the end of its name: "boarding bridge gate 4", "air handling unit, departures"
+PLACE = r"(?: (?:serving|for|at|in))?(?: the)? (?:(?:gate|stand|bay|floor|level|terminal|zone)(?: [a-z]?\d+[a-z]?| [a-z])|departures?(?: hall)?|arrivals?(?: hall)?|lobby|podium)$"
+
+
 def find_type(names, system, *texts):
     """Exact names only. A wrong template is worse than none."""
-    for text in texts:
-        n = norm(text)
+    for n in [norm(t) for t in texts] + [norm(re.sub(PLACE, "", re.sub(r"[^a-z0-9]+", " ", str(t or "").lower()).strip())) for t in texts]:
         for word in (n, n[:-1] if n.endswith("s") else n):
             if word in names:
                 return names[word]

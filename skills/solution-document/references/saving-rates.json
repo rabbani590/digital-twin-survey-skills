@@ -170,6 +170,24 @@
    "source": "No study found for this site type. Uses the median for all commercial buildings",
    "url": "https://escholarship.org/content/qt59f632fx/qt59f632fx.pdf",
    "covers": "whole-site energy"
+  },
+  "airport": {
+   "low": 3,
+   "base": 6,
+   "high": 12,
+   "basis": "assumed",
+   "source": "No study found for this site type. Uses the median for all commercial buildings",
+   "url": "https://escholarship.org/content/qt59f632fx/qt59f632fx.pdf",
+   "covers": "whole-site energy"
+  },
+  "mixed_use": {
+   "low": 3,
+   "base": 6,
+   "high": 12,
+   "basis": "published",
+   "source": "Berkeley Lab, Building Commissioning Costs and Savings, Table 8: median 6.4%, middle half 3.4% to 12.4%, all building types",
+   "url": "https://escholarship.org/content/qt59f632fx/qt59f632fx.pdf",
+   "covers": "whole-site energy"
   }
  },
  "compressed_air": {

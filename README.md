@@ -10,9 +10,9 @@ Claude skills that turn a building or plant survey into the documents a digital 
 |---|---|
 | [full-package](skills/full-package) | All five documents in one request, sorted into a folder for the client and one for your team |
 | [company-setup](skills/company-setup) | Your logo, document numbers, colour, font, preferred makes and controller sizes, saved once and used by every skill |
-| [site-survey-report](skills/site-survey-report) | A printable checklist before the visit for 35 industries and building types, a phone form to fill in room by room, a "what did we miss?" list while you are on site, and a Word report with photos, a metering schedule and a flow diagram after it |
+| [site-survey-report](skills/site-survey-report) | A printable checklist before the visit for 39 industries and building types, with full question sets for hospitals, hotels, dairies, airports and commercial real estate, a phone form to fill in room by room, a "what did we miss?" list while you are on site, and a Word report with photos, a metering schedule and a flow diagram after it |
 | [photo-reader](skills/photo-reader) | An equipment list from your site photos and nameplates, with everything unreadable marked |
-| [io-summary](skills/io-summary) | An Excel IO list with totals by panel, spare capacity and module counts, with standard points for 89 equipment types |
+| [io-summary](skills/io-summary) | An Excel IO list with totals by panel, spare capacity and module counts, with standard points for 96 equipment types |
 | [bom-preparation](skills/bom-preparation) | An Excel bill of materials that shows where each quantity came from, a price request list and a copy for the client. Options, replaced meters and items on hold are kept apart. Your company's makes, controllers and settings can be saved |
 | [digital-twin-3d](skills/digital-twin-3d) | One offline HTML page with a 3D view of rooms, equipment and sensors, for one or several buildings, with optional readings |
 | [solution-document](skills/solution-document) | A Word proposal for the client with an ROI story: cost, savings and payback in a low, base and high case |
@@ -86,6 +86,9 @@ You can also start at any step. If there is no survey file yet, Claude makes one
 - "Make a checklist for a hospital: electrical, water, HVAC, air quality and medical gas."
 - "I am visiting a hotel tomorrow. What should I look at and photograph?"
 - "Prepare one checklist for a campus with offices, a restaurant and a parking structure."
+- "Give me a checklist for an airport: terminal, gates, baggage, cargo and airfield lighting vault."
+- "We survey a commercial tower with 20 tenants. What do we need for tenant and common-area metering?"
+- "Make one checklist for a mall with offices above it and shared cooling."
 - "Which site types do you have a checklist for?"
 
 ### While you are still on site
@@ -182,7 +185,9 @@ The form works without a signal and keeps the survey on the phone until you save
 The checklists cover these types. Other sites get general questions.
 
 - **Industry:** food and beverage, dairy and cold storage, pharmaceutical, textile, paper and printing, steel and foundry, cement, chemical and paint, oil and gas storage, mining, automotive and machine shop, electronics, plastics, power plant or substation, water or wastewater plant, warehouse, farm and greenhouse
-- **Buildings:** hospital, clinic, laboratory, care home, office, data centre, school or university, government building, museum or library, apartments, hotel, mall or store, restaurant, sports centre or pool, theatre or place of worship, airport or station, parking, mixed-use campus
+- **Airports:** terminal and gates, baggage, airside and airfield lighting, cargo, utilities, and the operators that share one site
+- **Commercial real estate:** office towers, IT and business parks, malls and stores, mixed-use campuses, with landlord, tenant and common-area metering
+- **Other buildings:** hospital, clinic, laboratory, care home, office, data centre, school or university, government building, museum or library, apartments, hotel, restaurant, sports centre or pool, theatre or place of worship, rail or metro station, parking
 
 ### Tips for better results
 
@@ -209,7 +214,7 @@ python3 skills/solution-document/scripts/solution_document.py examples/survey.js
 
 - The results are for the survey stage. A qualified engineer should check them before anyone orders, wires or switches anything.
 - Many checklist items, standard points and accessory rules cite a public source, listed in each skill's `references` folder. The rest are general practice and are not cited. Most sources are from the United States. Local rules come first.
-- All examples and tests here use made-up surveys, including three written as rough notes in [tests/trials](tests/trials). The skills were also improved after a private check against real survey reports, which are not in this repository. No engineer has reviewed the results yet.
+- All examples and tests here use made-up surveys, including five written as rough notes in [tests/trials](tests/trials). The skills were also improved after a private check against real survey reports, which are not in this repository. No engineer has reviewed the results yet.
 - Missing data is listed as a gap. Prices stay blank until you supply them, and no ROI is shown without real cost figures.
 - ROI results are estimates, not a guarantee. The figures in the example are made up.
 - The 3D page shows the survey. It has no live data and is not a CAD or BIM model.

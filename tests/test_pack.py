@@ -109,7 +109,7 @@ class Pack(unittest.TestCase):
     def test_messy_trials(self):
         """Rough notes to all five outputs: scope stays as asked and private details stay out."""
         import json
-        for site, private in (("textile-factory", ()), ("hotel", ("hotel123",)), ("hospital", ("J. Sample",))):
+        for site, private in (("textile-factory", ()), ("hotel", ("hotel123",)), ("hospital", ("J. Sample",)), ("airport", ()), ("mixed-use", ())):
             with self.subTest(site=site):
                 source = ROOT / "tests" / "trials" / site / "survey.json"
                 raw = source.read_text(encoding="utf-8")
@@ -118,7 +118,11 @@ class Pack(unittest.TestCase):
                 before, filled = json.loads(raw), self.out / f"{site}.json"
                 run("io-summary/scripts/suggest_points.py", source, filled)
                 after = json.loads(filled.read_text(encoding="utf-8"))
-                self.assertEqual(len(before["devices"]), len(after["devices"]))
+                if site in ("airport", "mixed-use"):  # these ask for equipment to be connected, so signals are added
+                    self.assertGreater(len(after["points"]), len(after["devices"]))
+                    self.assertFalse([p for p in after["points"] if p["signal"] in ("AO", "DO") and p.get("assumed")])
+                else:
+                    self.assertEqual(len(before["devices"]), len(after["devices"]))
                 run("site-survey-report/scripts/survey_report.py", source, self.out / "r.docx")
                 run("io-summary/scripts/io_summary.py", filled, self.out / "io.xlsx")
                 run("bom-preparation/scripts/bom.py", filled, self.out / "bom.xlsx", "--io", self.out / "io.xlsx")

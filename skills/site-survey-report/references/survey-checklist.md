@@ -149,3 +149,111 @@ Look only. A medical gas specialist does all work on these systems.
 - Water delivered by tanker: where it enters and how it is counted
 - Small buildings and yards that are easy to forget: visitor building, security, generator yard, parking
 - Tenant meters, and who owns the readings
+
+## Landlord, tenant and common area extras
+
+- The boundary of each party: which spaces and equipment belong to the landlord, to a tenant, or to both. Central cooling, lifts and lobby lighting usually count as landlord services, and lighting, plug loads and own servers as tenant use [S16]
+- Areas to walk: lobbies, corridors, toilets, lift rooms, risers, electrical rooms on each floor, plant rooms, roof, parking, loading dock, waste area, external lighting, management office
+- A list of tenants with floor or unit, area, opening hours and lease contact. Mark vacant units
+- Every meter with its owner: utility, landlord check meter, tenant meter, common-area meter. Note what each one feeds, and draw the order from main to tenant
+- Loads on the wrong side: fan coils, outdoor units or signs of a tenant on a landlord board, or common lighting on a tenant board
+- Common-area use: does it have its own meters, or is it the main meter less the tenant meters?
+- Which readings are used for billing, the required accuracy, who reads them, and any local approval or sealing rule [S17]
+- Cooling for tenants after hours: how it is requested, how hours are recorded, and how it is charged [S17]
+- Chilled or condenser water that tenants use for their own units: thermal meters, valves and the limit in the lease
+- Water per tenant, common toilets, cooling tower make-up, irrigation, and reused water
+- Generator and UPS power given to tenants, and how it is measured
+- Who may see tenant readings. Record the rule and the person who approves it, and no tenant's private data
+- Permission, notice and escort needed for each tenant space. Do not enter with the landlord's key alone
+- Fire systems, smoke control and lifts: status only, agreed with their contractors
+
+## Office tower and business park extras
+
+- Rising mains or busbars, with tap-off boxes and spare space on each floor
+- Floor plan of one typical floor, and every floor that differs from it
+- Air handling on each floor: hours, set points, fresh air, filter state, and who can change them
+- Pressure zones for drinking water, flushing and fire water, with tanks, pumps and pressure reducing valves
+- Shared chiller plant or district cooling: which towers it serves, flow and temperature at each tower inlet, and who bills for it
+- High-voltage network between towers, transformers, generators, and which tower each one feeds
+- Tenants that work day and night, and their server rooms and own cooling
+- Links between towers for data: fibre, network rooms, and who approves a new device
+- Each tower on its own entry: name, number of floors, elevation and tag prefix
+
+## Mall extras
+
+- Opening hours, cleaning and night stocking hours, and the hours of cinemas, supermarkets and food outlets
+- Anchor stores and cinemas with their own supply or cooling
+- Food court: exhaust, make-up air, air cleaning units, gas, hot water, grease traps
+- Supermarket refrigeration: racks, cabinets, cold rooms, heat rejection, and who owns them
+- Atrium and entrances: temperature, air leaks, doors, daylight and lighting control
+- Escalators, lifts, signs and shop-front lighting, and whose meter feeds them
+- Parking: fans, carbon monoxide sensors, lighting zones, EV chargers
+- Pop-up shops and events that use common-area power
+
+## Mixed-use extras
+
+- One list of uses: offices, shops, homes, hotel, parking, with area, owner and operator of each
+- Shared plant and what each use takes from it: electricity, chilled water, hot water, drinking water, fire water
+- The point where each use begins on every pipe and cable, with or without a meter there
+- Homes: only shared services, unless the residents agree
+- Different hours, so that night use of one part is not read as waste of another
+- Shared parking, landscape, lifts and roads: who pays, and by which rule
+- One site origin and one tag rule for all buildings
+
+## Airport access and safety extras
+
+- Operator of every area: airport company, airlines, ground handlers, cargo operators, shops, fuel company, air traffic control, police and customs. Name one approver for each
+- Passes for each person and vehicle. In security areas, people without their own access right need an approved escort the whole time [S11]
+- Which drawings and details are security sensitive, who may hold them, and whether they may be stored in a cloud service [S11]
+- No photos of screening, control rooms, access systems or cameras without written permission
+- Near aircraft areas: no loose objects, packaging, cable ends or tools left behind [S12]
+- Vehicles, ladders, lifts and antennas near the airfield: route, parking, height and driver training, approved by airport operations [S12]
+- Radio equipment: written approval for band, power and place before any wireless survey. Equipment and work can disturb navigation aids [S12]
+- Night windows, flight schedule limits, and who can stop the work
+- Never touch a boarding bridge, baggage system, fuel system or airfield lighting. Look only, with the operator present
+
+## Airport terminal and gate extras
+
+- Areas to walk: check-in, security, departure and arrival halls, lounges, shops, food outlets, gates, corridors, offices, IT rooms, plant rooms, roof
+- Passenger numbers by hour or by flight bank, and opening hours of each area
+- Air handling and air quality in halls that fill quickly, and doors that stand open to the kerb or the apron
+- Escalators, moving walkways, lifts and people movers: hours, sleep mode, and owner
+- Shops, food outlets, lounges and airline offices: meter, owner and charge rule. Food outlets use far more energy per area than shops [S15]
+- For each gate: boarding bridge, preconditioned air unit and 400 Hz unit, with rating, supply, meter and port. One airport asks for a separate meter for each [S13]
+- Use of gate power and air against the time an aircraft is on the stand
+- Security scanners and IT rooms: power and cooling only, no data
+
+## Airport baggage extras
+
+- Lines from check-in to screening, sorting, make-up, transfer and arrival belts, with the operator and the maintenance contractor of each
+- Motor control panels: number, rating, meter, drives, and energy-saving stop when no bags come
+- The baggage control system: what it can pass on, such as run, start-up, fault and link error, through which gateway, and who approves a read-only link [S18]
+- Baggage hall: heat, dust, noise, lighting, ventilation, and exhaust from vehicles
+- Emergency stops and screening machines belong to the operator. Record their place only if the operator allows it
+
+## Airport airside and airfield extras
+
+- Apron and stand lighting, ground vehicle chargers, stand power and drainage pumps
+- Airfield lighting vault: supply, regulators, generator, transfer switch, UPS, cooling, and leak or smoke alarms
+- The lighting control system: what it already monitors, such as regulator state, current and lamp faults [S14]. Readings come only through that system and its owner. It is never controlled from the twin
+- Substations and pump rooms near the runway: access times and escort
+- Navigation aids, radar and the tower: outside the project, unless their owner asks in writing
+- Storm drains, oil separators and any collection of de-icing fluid: levels, pumps and outlets
+
+## Airport cargo extras
+
+- Sheds, offices and cold rooms: operator, hours, meters and lease boundary
+- Cold rooms for medicine and food: target temperature, alarm chain, backup power, and proof the operator needs
+- Material handling, dock doors, forklift charging and battery rooms
+- Customs and bonded areas: who may enter, and no photos of goods or labels
+- Aircraft hangars and maintenance shops: compressed air, large doors, heating, fire systems, solvents
+
+## Airport utility and boundary extras
+
+- One map of the supply: high-voltage intake, ring, substations, generators, solar plant, and which operator each feeder serves
+- Central cooling and heating plant, tunnels or pipe routes, and the inlet of each terminal
+- Water: intake, tanks, fire water, cooling towers, irrigation, aircraft water service, sewage treatment and reuse
+- Fuel farm and hydrant system: outside the project except for power and status that the fuel company releases
+- Energy boundary for each part: terminal, gates, baggage, airside, cargo, other operators. State what is in the airport's own total and what is resold
+- Gate power, preconditioned air, baggage, people movers and outside lighting apart from the building itself, so that the figure per m² can be compared [S15]
+- The passenger or cargo figure that will stand beside the energy figure, and who supplies it

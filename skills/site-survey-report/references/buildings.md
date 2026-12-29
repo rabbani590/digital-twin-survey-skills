@@ -29,18 +29,29 @@ For every building also ask for: owner and tenant areas, opening hours, occupanc
 |---|---|---|---|
 | Apartment or gated community | Water tanks, pumps, sewage treatment, lifts, common lighting, generator, EV charging | Pump rooms, lift rooms, basement parking | Residents' privacy, shared costs, committee approval |
 | Hotel or resort | Chillers, boilers, hot water, kitchen, laundry, pool, room controls | Guest rooms, kitchen, laundry, pool plant | Occupied rooms, quiet hours, load follows occupancy |
-| Mall or retail store | Central cooling, tenant meters, food court exhaust, escalators, parking ventilation | Food court, atrium, supermarket refrigeration | Work outside trading hours, tenant boundaries, kitchen grease |
 | Restaurant or commercial kitchen | Exhaust and make-up air, refrigeration, gas, hot water, grease trap | Cooking line, cold rooms | Grease, heat, gas safety, washdown |
 | Sports centre, gym or pool | Pool pumps and dosing, dehumidifiers, hot water, large hall ventilation | Pool plant, changing rooms, halls | Pool chemicals, corrosion, changing room privacy |
 | Theatre, convention centre or place of worship | Large AHUs, lighting, sound, generator, kitchens | Main hall, stage, backstage | Load jumps during events, low noise, high ceilings |
 
-## Transport and mixed use
+## Commercial real estate
+
+Buildings that a landlord runs for tenants. Use "Office" for a building with one occupier.
 
 | Type | Look for | Critical or controlled areas | Watch out for |
 |---|---|---|---|
-| Airport, rail or metro station | Large cooling plant, escalators, lifts, tunnel and platform ventilation, baggage systems | Control rooms, platforms, public halls | Security passes, night work windows, several operators on one site |
+| Commercial real estate or commercial building | Main and tenant meters, common-area boards, central cooling, lifts, lobby and parking, generator, water tanks, sewage treatment and reuse | Tenant spaces, server rooms, electrical and riser rooms | Tenant permission, who owns each meter and its data, use for billing, work after hours |
+| Office tower | Rising mains, floor boards, chillers or VRF, air handling on each floor, pressure zones for water, lift groups, tenant server cooling | Risers, tenant server rooms, lift machine rooms, roof plant | Long vertical cable routes, fire stopping, floors with different hours, tenant fit-out changes |
+| IT or business park | Several towers, shared chiller plant or district cooling, high-voltage network, generators, UPS, sewage reuse, food court, parking | Data and network rooms, substations, shared plant | Several owners, round-the-clock tenants, tag clashes between towers, long distances |
+| Mall or retail store | Central cooling, tenant and anchor store meters, common-area lighting, food court exhaust, escalators, parking ventilation | Food court, atrium, supermarket refrigeration | Work outside trading hours, tenant boundaries, kitchen grease |
+| Mixed-use development or campus | District cooling, shared pumps, several substations, many meters, a separate plant for each use or one shared plant | Shared plant rooms, tenant boundaries | Different owners, several buildings on one site origin, tag clashes |
+
+## Transport
+
+| Type | Look for | Critical or controlled areas | Watch out for |
+|---|---|---|---|
+| Airport | Terminal cooling, boarding bridges, preconditioned air and 400 Hz units, baggage system, escalators, tenant meters, substations, airfield lighting vault, cargo sheds, cold rooms, fuel and water plant | Security and immigration halls, baggage hall, control and IT rooms, airside, airfield lighting vault | Passes and escorts, night work windows, loose objects near aircraft, radio approval, many operators on one site |
+| Rail or metro station | Tunnel and platform ventilation, escalators, lifts, station cooling, pumps, lighting, traction supply that belongs to the operator | Platforms, control rooms, technical rooms | Track access rules, night work windows, crowds, equipment owned by the rail operator |
 | Parking structure | Ventilation fans, carbon monoxide sensors, lighting, pumps, EV chargers | Enclosed levels, pump pits | Vehicle movement, weak signal, sensor height |
-| Mixed-use development or campus | District cooling, shared pumps, several substations, many meters | Shared plant rooms, tenant boundaries | Different owners, several buildings on one site origin, tag clashes |
 
 ## Any other site
 

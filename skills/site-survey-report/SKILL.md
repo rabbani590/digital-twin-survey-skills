@@ -1,6 +1,6 @@
 ---
 name: site-survey-report
-description: Plan a site survey for a digital twin, make a phone form for the team, find what was missed before they leave the site, and turn the notes, photos or spreadsheets into a structured survey file and a Word report. Use for surveys of any factory, plant, hospital, office, hotel, mall, data centre or other building that cover electrical, water, HVAC or air quality systems.
+description: Plan a site survey for a digital twin, make a phone form for the team, find what was missed before they leave the site, and turn the notes, photos or spreadsheets into a structured survey file and a Word report. Use for surveys of any factory, plant, hospital, office, hotel, airport, mall, office tower, business park, data centre or other building that cover electrical, water, HVAC or air quality systems.
 ---
 
 # Site survey report

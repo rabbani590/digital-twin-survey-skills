@@ -310,10 +310,31 @@
    "electrical"
   ]
  },
+ "airport": {
+  "match": [
+   "airport",
+   "airfield",
+   "aerodrome",
+   "air terminal",
+   "air cargo"
+  ],
+  "label": "airport",
+  "pains": [
+   "Halls are cooled and ventilated for a full crowd, also between flight banks.",
+   "Shops, airlines and handlers share supplies, so nobody sees who uses what.",
+   "Equipment is spread over terminal, gates and airside, so a fault takes long to find."
+  ],
+  "measure": "Energy per m² of terminal, with passenger numbers beside it",
+  "not_counted": "Fewer disruptions for passengers, and charges to each operator that can be explained",
+  "story": "the operations team matches cooling and lighting to the flight schedule and sees each operator's use",
+  "story_needs": [
+   "electrical",
+   "hvac"
+  ]
+ },
  "transport": {
   "match": [
    "rail",
-   "airport",
    "station",
    "metro",
    "port",
@@ -408,16 +429,41 @@
    "water"
   ]
  },
+ "mixed_use": {
+  "match": [
+   "mixed use",
+   "mixed-use",
+   "commercial real estate",
+   "commercial property",
+   "it park",
+   "it or business park",
+   "business park",
+   "tech park",
+   "technology park"
+  ],
+  "label": "multi-tenant commercial property",
+  "pains": [
+   "Shared plant serves tenants with different hours, so it often runs for a few of them.",
+   "One main bill hides the split between landlord, tenants and common areas.",
+   "Cooling after hours is hard to record and to charge fairly."
+  ],
+  "measure": "Energy per m², with landlord, tenant and common areas apart",
+  "not_counted": "Tenant charges that can be shown and explained, and fewer disputes",
+  "story": "the landlord sees shared plant, common areas and each tenant apart, and corrects what runs for nobody",
+  "story_needs": [
+   "electrical",
+   "hvac"
+  ]
+ },
  "real_estate": {
   "match": [
-   "mixed",
    "office",
    "commercial",
    "real_estate",
    "real estate",
    "building",
    "tower",
-   "business park"
+   "mixed"
   ],
   "label": "commercial building",
   "pains": [

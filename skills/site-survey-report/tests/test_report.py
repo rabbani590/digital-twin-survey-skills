@@ -194,6 +194,11 @@ class Checklist(unittest.TestCase):
             for name in run("survey_checklist.py", "--list").stdout.splitlines():
                 run("survey_checklist.py", out, "--site", name, "--systems", "water")
                 self.assertIn(f"This type of site: {name}", text(out))
+            for site, wants in (("Airport", ("escort", "Baggage hall", "Airfield lighting vault", "bonded", "Energy boundary")), ("commercial building", ("landlord", "Rising mains")),
+                                ("office tower", ("Vacant", "Rising mains")), ("mixed use", ("landlord", "Shared plant")), ("shopping mall", ("Anchor stores",))):
+                run("survey_checklist.py", out, "--site", site)
+                for want in wants:
+                    self.assertIn(want.lower(), text(out).lower(), (site, want))
             run("survey_checklist.py", out, "--site", "Space port")
             self.assertIn("Questions for the site contact", text(out))
 

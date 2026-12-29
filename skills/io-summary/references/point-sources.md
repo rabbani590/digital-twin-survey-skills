@@ -2,9 +2,9 @@
 
 The points in `point-templates.json` were compared with the published sources below on 29 December 2026. Matching a point to a source was a judgement made while reading, not a certification. A source shows that a point is commonly specified or available for that equipment. It does not make the point mandatory for a given site, and local codes come first.
 
-- 46 of 89 equipment types: a source was found for every monitoring point.
-- 22 types: a source was found for some points. The rest follow common practice.
-- 21 types: no source was read. All points follow common practice.
+- 47 of 96 equipment types: a source was found for every monitoring point.
+- 26 types: a source was found for some points. The rest follow common practice.
+- 23 types: no source was read. All points follow common practice.
 
 Measuring ranges, assumed protocols and command points (DO, AO) were not checked against sources. Confirm them from the nameplate, manual or project specification. NFPA 20 and NFPA 110 were read through the summaries linked here, not in the original standards.
 
@@ -82,11 +82,21 @@ Measuring ranges, assumed protocols and command points (DO, AO) were not checked
 | pressure sensor | SEA | - |
 | run status sensor | UCAL | - |
 | refrigerator | WHO, DBO | - |
+| boarding bridge | MAA | In service status, Docked at aircraft status, Common alarm |
+| preconditioned air unit | MAA | Run status, Common alarm, Discharge air temperature |
+| ground power unit | MAA | Run status, Common alarm, Output voltage, Output current |
+| baggage system | MAABHS | Active energy |
+| airfield lighting regulator | FAAALC | - |
+| kitchen exhaust cleaner | none | Run status, Common alarm, Filter differential pressure, Filter dirty switch |
+| heat exchanger | none | Primary supply temperature, Primary return temperature, Secondary supply temperature, Secondary return temperature, Primary differential pressure |
 
 ## Sources
 
 | Id | Source |
 |---|---|
+| MAA | [Maryland Aviation Administration design standards, 15.5 Pre-Conditioned Air and 400 Hertz Systems](https://public.airportal.maa.maryland.gov/PEGS/Volume_2_-_Architectural_and_Engineering/Chapter_15_Passenger_Boarding_Bridges/15_5_Pre-Conditioned_Air_and_400_Hertz_Systems.htm) |
+| MAABHS | [Maryland Aviation Administration design standards, 16.4 Electrical Controls for baggage systems](https://public.airportal.maa.maryland.gov/pegs/Volume_2_-_Architectural_and_Engineering/Chapter_16_Baggage_Handling_Systems/16_4_Electrical_Controls.htm) |
+| FAAALC | [FAA AC 150/5345-56B, Airfield Lighting Control and Monitoring Systems](https://www.faa.gov/documentLibrary/media/Advisory_Circular/150_5345_56b.pdf) |
 | DBO | [Google Digital Buildings Ontology, typical fields of real building equipment (Apache 2.0, version of 2026-12-17)](https://github.com/google/digitalbuildings) |
 | ALB | [Government of Alberta, Guideline Specification for Energy Management Control Systems (2002), point schedules in section 15941](https://www.alberta.ca/system/files/custom_downloaded_images/tr-emcsguideline-2002.pdf) |
 | SEA | [Seattle Public Utilities, Design Standards appendix 10F, Typical SCADA signals by facility type](https://seattle.gov/documents/Departments/SPU/construction-resources/standards-guidelines/DSG/2024/10FTypicalSCADAsignalsbyfacilitytype.pdf) |

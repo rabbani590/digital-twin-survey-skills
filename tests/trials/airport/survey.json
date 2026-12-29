@@ -1,0 +1,886 @@
+{
+ "project": {
+  "name": "Lakeside Regional Airport",
+  "site": "Lakeside Regional Airport",
+  "client": "Example client",
+  "site_type": "real_estate",
+  "site_subtype": "Airport",
+  "survey_date": "2026-12-01",
+  "example": true,
+  "control_scope": "monitor",
+  "network": [
+   "lan"
+  ],
+  "summary": "An invented regional airport with one terminal, a cargo shed and an airfield lighting vault. The survey covers energy by operator, cooling and water.",
+  "access_limits": [
+   "Airside work only from 00:30 to 04:30",
+   "Passes take three weeks"
+  ],
+  "objectives": [
+   {
+    "objective": "See energy for each operator",
+    "measure": "kWh per operator and month",
+    "action": "Agree charges and targets"
+   }
+  ],
+  "exclusions": [
+   "Fuel system",
+   "Navigation aids and the tower"
+  ]
+ },
+ "design": {
+  "assumptions": [
+   "Tags are temporary"
+  ]
+ },
+ "floors": [
+  {
+   "id": "T0",
+   "name": "Ground floor",
+   "building": "Terminal",
+   "elevation_m": 0,
+   "height_m": 6
+  },
+  {
+   "id": "T1",
+   "name": "First floor",
+   "building": "Terminal",
+   "elevation_m": 6,
+   "height_m": 7
+  },
+  {
+   "id": "C0",
+   "name": "Cargo floor",
+   "building": "Cargo shed",
+   "elevation_m": 0,
+   "height_m": 8
+  },
+  {
+   "id": "V0",
+   "name": "Vault floor",
+   "building": "Airfield lighting vault",
+   "elevation_m": 0,
+   "height_m": 4
+  }
+ ],
+ "zones": [
+  {
+   "id": "ARR",
+   "floor": "T0",
+   "name": "Arrivals and reclaim",
+   "x": 0,
+   "y": 0,
+   "length_m": 40,
+   "width_m": 30
+  },
+  {
+   "id": "BAG",
+   "floor": "T0",
+   "name": "Baggage hall",
+   "x": 40,
+   "y": 0,
+   "length_m": 30,
+   "width_m": 30
+  },
+  {
+   "id": "PLT",
+   "floor": "T0",
+   "name": "Plant room",
+   "x": 70,
+   "y": 0,
+   "length_m": 20,
+   "width_m": 30
+  },
+  {
+   "id": "DEP",
+   "floor": "T1",
+   "name": "Departures hall",
+   "x": 0,
+   "y": 0,
+   "length_m": 50,
+   "width_m": 30
+  },
+  {
+   "id": "FC",
+   "floor": "T1",
+   "name": "Food court and shops",
+   "x": 50,
+   "y": 0,
+   "length_m": 20,
+   "width_m": 30
+  },
+  {
+   "id": "GAT",
+   "floor": "T1",
+   "name": "Gates",
+   "x": 70,
+   "y": 0,
+   "length_m": 30,
+   "width_m": 30
+  },
+  {
+   "id": "CRG",
+   "floor": "C0",
+   "name": "Cargo cold area",
+   "x": 140,
+   "y": 0,
+   "length_m": 30,
+   "width_m": 20
+  },
+  {
+   "id": "VLT",
+   "floor": "V0",
+   "name": "Vault",
+   "x": 140,
+   "y": 60,
+   "length_m": 12,
+   "width_m": 8
+  }
+ ],
+ "assets": [
+  {
+   "tag": "MDB-1",
+   "name": "Main LT panel",
+   "system": "electrical",
+   "zone": "PLT",
+   "monitor": true,
+   "breaker_a": 2500,
+   "phases": 3
+  },
+  {
+   "tag": "CH-1",
+   "name": "Water cooled chiller",
+   "system": "hvac",
+   "zone": "PLT",
+   "monitor": true,
+   "rating": "600 kW cooling",
+   "fed_by": "MDB-1"
+  },
+  {
+   "tag": "CH-2",
+   "name": "Water cooled chiller",
+   "system": "hvac",
+   "zone": "PLT",
+   "monitor": true,
+   "rating": "600 kW cooling",
+   "fed_by": "MDB-1"
+  },
+  {
+   "tag": "AHU-1",
+   "name": "Air handling unit, departures",
+   "system": "hvac",
+   "zone": "DEP",
+   "monitor": true,
+   "rating": "30 kW",
+   "fed_by": "MDB-1"
+  },
+  {
+   "tag": "AHU-2",
+   "name": "Air handling unit, departures",
+   "system": "hvac",
+   "zone": "DEP",
+   "monitor": true,
+   "rating": "30 kW",
+   "fed_by": "MDB-1"
+  },
+  {
+   "tag": "AHU-3",
+   "name": "Air handling unit, departures",
+   "system": "hvac",
+   "zone": "DEP",
+   "monitor": true,
+   "rating": "30 kW",
+   "fed_by": "MDB-1"
+  },
+  {
+   "tag": "AHU-4",
+   "name": "Air handling unit, arrivals",
+   "system": "hvac",
+   "zone": "ARR",
+   "monitor": true,
+   "rating": "30 kW",
+   "fed_by": "MDB-1"
+  },
+  {
+   "tag": "PBB-1",
+   "name": "Boarding bridge gate 1",
+   "system": "other",
+   "zone": "GAT",
+   "monitor": true,
+   "fed_by": "MDB-1"
+  },
+  {
+   "tag": "PCA-1",
+   "name": "Preconditioned air unit gate 1",
+   "system": "hvac",
+   "zone": "GAT",
+   "monitor": true,
+   "fed_by": "MDB-1"
+  },
+  {
+   "tag": "GPU-1",
+   "name": "400 Hz unit gate 1",
+   "system": "electrical",
+   "zone": "GAT",
+   "monitor": true,
+   "fed_by": "MDB-1",
+   "breaker_a": 250
+  },
+  {
+   "tag": "PBB-2",
+   "name": "Boarding bridge gate 2",
+   "system": "other",
+   "zone": "GAT",
+   "monitor": true,
+   "fed_by": "MDB-1"
+  },
+  {
+   "tag": "PCA-2",
+   "name": "Preconditioned air unit gate 2",
+   "system": "hvac",
+   "zone": "GAT",
+   "monitor": true,
+   "fed_by": "MDB-1"
+  },
+  {
+   "tag": "GPU-2",
+   "name": "400 Hz unit gate 2",
+   "system": "electrical",
+   "zone": "GAT",
+   "monitor": true,
+   "fed_by": "MDB-1",
+   "breaker_a": 250
+  },
+  {
+   "tag": "PBB-3",
+   "name": "Boarding bridge gate 3",
+   "system": "other",
+   "zone": "GAT",
+   "monitor": true,
+   "fed_by": "MDB-1"
+  },
+  {
+   "tag": "PCA-3",
+   "name": "Preconditioned air unit gate 3",
+   "system": "hvac",
+   "zone": "GAT",
+   "monitor": true,
+   "fed_by": "MDB-1"
+  },
+  {
+   "tag": "GPU-3",
+   "name": "400 Hz unit gate 3",
+   "system": "electrical",
+   "zone": "GAT",
+   "monitor": true,
+   "fed_by": "MDB-1",
+   "breaker_a": 250
+  },
+  {
+   "tag": "PBB-4",
+   "name": "Boarding bridge gate 4",
+   "system": "other",
+   "zone": "GAT",
+   "monitor": true,
+   "fed_by": "MDB-1"
+  },
+  {
+   "tag": "PCA-4",
+   "name": "Preconditioned air unit gate 4",
+   "system": "hvac",
+   "zone": "GAT",
+   "monitor": true,
+   "fed_by": "MDB-1"
+  },
+  {
+   "tag": "GPU-4",
+   "name": "400 Hz unit gate 4",
+   "system": "electrical",
+   "zone": "GAT",
+   "monitor": true,
+   "fed_by": "MDB-1",
+   "breaker_a": 250
+  },
+  {
+   "tag": "BHS-1",
+   "name": "Baggage handling system",
+   "system": "other",
+   "zone": "BAG",
+   "monitor": true,
+   "integration": "OPC port, says the contractor",
+   "fed_by": "MDB-1"
+  },
+  {
+   "tag": "CCR-1",
+   "name": "Constant current regulator",
+   "system": "electrical",
+   "zone": "VLT",
+   "monitor": true
+  },
+  {
+   "tag": "CCR-2",
+   "name": "Constant current regulator",
+   "system": "electrical",
+   "zone": "VLT",
+   "monitor": true
+  },
+  {
+   "tag": "CCR-3",
+   "name": "Constant current regulator",
+   "system": "electrical",
+   "zone": "VLT",
+   "monitor": true
+  },
+  {
+   "tag": "CCR-4",
+   "name": "Constant current regulator",
+   "system": "electrical",
+   "zone": "VLT",
+   "monitor": true
+  },
+  {
+   "tag": "CCR-5",
+   "name": "Constant current regulator",
+   "system": "electrical",
+   "zone": "VLT",
+   "monitor": true
+  },
+  {
+   "tag": "CCR-6",
+   "name": "Constant current regulator",
+   "system": "electrical",
+   "zone": "VLT",
+   "monitor": true
+  },
+  {
+   "tag": "SH-1",
+   "name": "Shop feeder 1",
+   "system": "electrical",
+   "zone": "FC",
+   "monitor": true,
+   "type": "tenant feeder",
+   "breaker_a": 100,
+   "phases": 3,
+   "fed_by": "MDB-1"
+  },
+  {
+   "tag": "SH-2",
+   "name": "Shop feeder 2",
+   "system": "electrical",
+   "zone": "FC",
+   "monitor": true,
+   "type": "tenant feeder",
+   "breaker_a": 100,
+   "phases": 3,
+   "fed_by": "MDB-1"
+  },
+  {
+   "tag": "SH-3",
+   "name": "Shop feeder 3",
+   "system": "electrical",
+   "zone": "FC",
+   "monitor": true,
+   "type": "tenant feeder",
+   "breaker_a": 100,
+   "phases": 3,
+   "fed_by": "MDB-1"
+  },
+  {
+   "tag": "SH-4",
+   "name": "Shop feeder 4",
+   "system": "electrical",
+   "zone": "FC",
+   "monitor": true,
+   "type": "tenant feeder",
+   "breaker_a": 100,
+   "phases": 3,
+   "fed_by": "MDB-1"
+  },
+  {
+   "tag": "SH-5",
+   "name": "Shop feeder 5",
+   "system": "electrical",
+   "zone": "FC",
+   "monitor": true,
+   "type": "tenant feeder",
+   "breaker_a": 100,
+   "phases": 3,
+   "fed_by": "MDB-1"
+  },
+  {
+   "tag": "SH-6",
+   "name": "Shop feeder 6",
+   "system": "electrical",
+   "zone": "FC",
+   "monitor": true,
+   "type": "tenant feeder",
+   "breaker_a": 100,
+   "phases": 3,
+   "fed_by": "MDB-1"
+  },
+  {
+   "tag": "SH-7",
+   "name": "Shop feeder 7",
+   "system": "electrical",
+   "zone": "FC",
+   "monitor": true,
+   "type": "tenant feeder",
+   "breaker_a": 100,
+   "phases": 3,
+   "fed_by": "MDB-1"
+  },
+  {
+   "tag": "SH-8",
+   "name": "Shop feeder 8",
+   "system": "electrical",
+   "zone": "FC",
+   "monitor": true,
+   "type": "tenant feeder",
+   "breaker_a": 100,
+   "phases": 3,
+   "fed_by": "MDB-1"
+  },
+  {
+   "tag": "LNG",
+   "name": "Airline lounge feeder",
+   "system": "electrical",
+   "zone": "DEP",
+   "monitor": true,
+   "breaker_a": 63,
+   "phases": 3,
+   "fed_by": "MDB-1"
+  },
+  {
+   "tag": "CRG-P",
+   "name": "Cargo shed feeder, tenant",
+   "system": "electrical",
+   "zone": "CRG",
+   "monitor": true,
+   "breaker_a": 400,
+   "phases": 3,
+   "fed_by": "MDB-1"
+  },
+  {
+   "tag": "W-IN",
+   "name": "Municipal water inlet",
+   "system": "water",
+   "zone": "PLT",
+   "monitor": true,
+   "type": "pipe",
+   "pipe_dn_mm": 150,
+   "medium": "water"
+  },
+  {
+   "tag": "W-TR",
+   "name": "Treated water to toilets",
+   "system": "water",
+   "zone": "PLT",
+   "monitor": true,
+   "type": "pipe",
+   "pipe_dn_mm": 80,
+   "medium": "treated water"
+  },
+  {
+   "tag": "TK-1",
+   "name": "Roof tank",
+   "system": "water",
+   "zone": "DEP",
+   "monitor": true
+  },
+  {
+   "tag": "CR-1",
+   "name": "Cargo cold room",
+   "system": "other",
+   "zone": "CRG",
+   "monitor": null,
+   "rating": "2 to 8 °C"
+  }
+ ],
+ "panels": [
+  {
+   "tag": "GW-01",
+   "name": "Gateway panel",
+   "zone": "PLT",
+   "status": "new",
+   "spec": "IP54, Modbus and OPC gateway"
+  }
+ ],
+ "devices": [
+  {
+   "tag": "EM-01",
+   "description": "Three phase energy meter",
+   "system": "electrical",
+   "status": "new",
+   "asset": "MDB-1",
+   "zone": "PLT",
+   "panel": "GW-01",
+   "spec": "CT operated, 2500 A circuit",
+   "protocol": "Modbus RTU",
+   "cable": {
+    "type": "Shielded pair",
+    "length_m": 20
+   },
+   "purpose": "Site total",
+   "priority": "high"
+  },
+  {
+   "tag": "EM-G1",
+   "description": "Three phase energy meter",
+   "system": "electrical",
+   "status": "new",
+   "asset": "GPU-1",
+   "zone": "GAT",
+   "panel": "GW-01",
+   "spec": "CT operated, 250 A circuit",
+   "protocol": "Modbus RTU",
+   "cable": {
+    "type": "Shielded pair",
+    "length_m": 60
+   },
+   "purpose": "Gate energy",
+   "priority": "high"
+  },
+  {
+   "tag": "EM-G2",
+   "description": "Three phase energy meter",
+   "system": "electrical",
+   "status": "new",
+   "asset": "GPU-2",
+   "zone": "GAT",
+   "panel": "GW-01",
+   "spec": "CT operated, 250 A circuit",
+   "protocol": "Modbus RTU",
+   "cable": {
+    "type": "Shielded pair",
+    "length_m": 60
+   },
+   "purpose": "Gate energy",
+   "priority": "high"
+  },
+  {
+   "tag": "EM-G3",
+   "description": "Three phase energy meter",
+   "system": "electrical",
+   "status": "new",
+   "asset": "GPU-3",
+   "zone": "GAT",
+   "panel": "GW-01",
+   "spec": "CT operated, 250 A circuit",
+   "protocol": "Modbus RTU",
+   "cable": {
+    "type": "Shielded pair",
+    "length_m": 60
+   },
+   "purpose": "Gate energy",
+   "priority": "high"
+  },
+  {
+   "tag": "EM-G4",
+   "description": "Three phase energy meter",
+   "system": "electrical",
+   "status": "new",
+   "asset": "GPU-4",
+   "zone": "GAT",
+   "panel": "GW-01",
+   "spec": "CT operated, 250 A circuit",
+   "protocol": "Modbus RTU",
+   "cable": {
+    "type": "Shielded pair",
+    "length_m": 60
+   },
+   "purpose": "Gate energy",
+   "priority": "high"
+  },
+  {
+   "tag": "TM-01",
+   "description": "Tenant energy meter",
+   "system": "electrical",
+   "status": "new",
+   "asset": "SH-1",
+   "zone": "FC",
+   "panel": "GW-01",
+   "spec": "CT operated, 100 A circuit",
+   "protocol": "Modbus RTU",
+   "cable": {
+    "type": "Shielded pair",
+    "length_m": 45
+   },
+   "purpose": "Tenant billing",
+   "priority": "high"
+  },
+  {
+   "tag": "TM-02",
+   "description": "Tenant energy meter",
+   "system": "electrical",
+   "status": "new",
+   "asset": "SH-2",
+   "zone": "FC",
+   "panel": "GW-01",
+   "spec": "CT operated, 100 A circuit",
+   "protocol": "Modbus RTU",
+   "cable": {
+    "type": "Shielded pair",
+    "length_m": 45
+   },
+   "purpose": "Tenant billing",
+   "priority": "high"
+  },
+  {
+   "tag": "TM-03",
+   "description": "Tenant energy meter",
+   "system": "electrical",
+   "status": "new",
+   "asset": "SH-3",
+   "zone": "FC",
+   "panel": "GW-01",
+   "spec": "CT operated, 100 A circuit",
+   "protocol": "Modbus RTU",
+   "cable": {
+    "type": "Shielded pair",
+    "length_m": 45
+   },
+   "purpose": "Tenant billing",
+   "priority": "high"
+  },
+  {
+   "tag": "TM-04",
+   "description": "Tenant energy meter",
+   "system": "electrical",
+   "status": "new",
+   "asset": "SH-4",
+   "zone": "FC",
+   "panel": "GW-01",
+   "spec": "CT operated, 100 A circuit",
+   "protocol": "Modbus RTU",
+   "cable": {
+    "type": "Shielded pair",
+    "length_m": 45
+   },
+   "purpose": "Tenant billing",
+   "priority": "high"
+  },
+  {
+   "tag": "TM-05",
+   "description": "Tenant energy meter",
+   "system": "electrical",
+   "status": "new",
+   "asset": "SH-5",
+   "zone": "FC",
+   "panel": "GW-01",
+   "spec": "CT operated, 100 A circuit",
+   "protocol": "Modbus RTU",
+   "cable": {
+    "type": "Shielded pair",
+    "length_m": 45
+   },
+   "purpose": "Tenant billing",
+   "priority": "high"
+  },
+  {
+   "tag": "TM-06",
+   "description": "Tenant energy meter",
+   "system": "electrical",
+   "status": "new",
+   "asset": "SH-6",
+   "zone": "FC",
+   "panel": "GW-01",
+   "spec": "CT operated, 100 A circuit",
+   "protocol": "Modbus RTU",
+   "cable": {
+    "type": "Shielded pair",
+    "length_m": 45
+   },
+   "purpose": "Tenant billing",
+   "priority": "high"
+  },
+  {
+   "tag": "TM-07",
+   "description": "Tenant energy meter",
+   "system": "electrical",
+   "status": "new",
+   "asset": "SH-7",
+   "zone": "FC",
+   "panel": "GW-01",
+   "spec": "CT operated, 100 A circuit",
+   "protocol": "Modbus RTU",
+   "cable": {
+    "type": "Shielded pair",
+    "length_m": 45
+   },
+   "purpose": "Tenant billing",
+   "priority": "high"
+  },
+  {
+   "tag": "TM-08",
+   "description": "Tenant energy meter",
+   "system": "electrical",
+   "status": "new",
+   "asset": "SH-8",
+   "zone": "FC",
+   "panel": "GW-01",
+   "spec": "CT operated, 100 A circuit",
+   "protocol": "Modbus RTU",
+   "cable": {
+    "type": "Shielded pair",
+    "length_m": 45
+   },
+   "purpose": "Tenant billing",
+   "priority": "high"
+  },
+  {
+   "tag": "TM-09",
+   "description": "Tenant energy meter",
+   "system": "electrical",
+   "status": "new",
+   "asset": "LNG",
+   "zone": "DEP",
+   "panel": "GW-01",
+   "spec": "Direct connected, 63 A circuit",
+   "protocol": "Modbus RTU",
+   "cable": {
+    "type": "Shielded pair",
+    "length_m": 50
+   },
+   "purpose": "Tenant billing",
+   "priority": "high"
+  },
+  {
+   "tag": "TM-10",
+   "description": "Tenant energy meter",
+   "system": "electrical",
+   "status": "new",
+   "asset": "CRG-P",
+   "zone": "CRG",
+   "panel": "GW-01",
+   "spec": "CT operated, 400 A circuit",
+   "protocol": "Modbus RTU",
+   "cable": {
+    "type": "Shielded pair",
+    "length_m": 15
+   },
+   "purpose": "Operator charge",
+   "priority": "high"
+  },
+  {
+   "tag": "WM-01",
+   "description": "Water meter",
+   "system": "water",
+   "status": "new",
+   "asset": "W-IN",
+   "zone": "PLT",
+   "panel": "GW-01",
+   "spec": "Electromagnetic, DN150, pulse",
+   "purpose": "Water in",
+   "priority": "high",
+   "cable": {
+    "type": "2-core shielded",
+    "length_m": 12
+   }
+  },
+  {
+   "tag": "WM-02",
+   "description": "Water meter",
+   "system": "water",
+   "status": "new",
+   "asset": "W-TR",
+   "zone": "PLT",
+   "panel": "GW-01",
+   "spec": "DN80, pulse",
+   "purpose": "Reuse",
+   "priority": "medium",
+   "cable": {
+    "type": "2-core shielded",
+    "length_m": 14
+   }
+  },
+  {
+   "tag": "LT-01",
+   "description": "Tank level sensor",
+   "system": "water",
+   "status": "new",
+   "asset": "TK-1",
+   "zone": "DEP",
+   "panel": "GW-01",
+   "spec": "Hydrostatic, 4-20 mA",
+   "cable": {
+    "type": "2-core shielded",
+    "length_m": 70
+   }
+  },
+  {
+   "tag": "AQ-01",
+   "description": "Air quality sensor",
+   "system": "air_quality",
+   "status": "new",
+   "zone": "DEP",
+   "panel": "GW-01",
+   "spec": "CO2, PM2.5, temperature, humidity",
+   "protocol": "LoRaWAN",
+   "purpose": "Match fresh air to the crowd"
+  },
+  {
+   "tag": "AQ-02",
+   "description": "Air quality sensor",
+   "system": "air_quality",
+   "status": "new",
+   "zone": "ARR",
+   "panel": "GW-01",
+   "spec": "CO2, PM2.5, temperature, humidity",
+   "protocol": "LoRaWAN",
+   "purpose": "Match fresh air to the crowd"
+  }
+ ],
+ "points": [],
+ "findings": [
+  {
+   "system": "electrical",
+   "location": "Vault",
+   "observation": "Cooling unit of the vault shows a fault",
+   "evidence": "Lamp seen from the door",
+   "priority": "high",
+   "recommendation": "The airfield lighting owner should check it"
+  }
+ ],
+ "gaps": [
+  {
+   "item": "Baggage OPC port",
+   "why_it_matters": "The read-only link depends on it",
+   "action": "BagCo to confirm the port and approve",
+   "owner": "Baggage contractor"
+  },
+  {
+   "item": "Roof tank size",
+   "why_it_matters": "Level cannot be shown as volume",
+   "action": "Give height and volume of the tank",
+   "owner": "Airport company"
+  }
+ ],
+ "boundaries": [
+  {
+   "id": "B1",
+   "name": "Shops and lounge",
+   "includes": [
+    "SH-1",
+    "SH-2",
+    "SH-3",
+    "SH-4",
+    "SH-5",
+    "SH-6",
+    "SH-7",
+    "SH-8",
+    "LNG"
+   ],
+   "meters": [
+    "TM-01",
+    "TM-02",
+    "TM-03",
+    "TM-04",
+    "TM-05",
+    "TM-06",
+    "TM-07",
+    "TM-08",
+    "TM-09"
+   ]
+  }
+ ]
+}
