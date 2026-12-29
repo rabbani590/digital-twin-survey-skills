@@ -21,9 +21,9 @@ REPORT, IO, BOM, PAGE, SOLUTION = "Survey report", "IO summary", "BOM", "3D page
 TOUCHES = {"floors": {REPORT, PAGE}, "zones": {REPORT, PAGE}, "assets": {REPORT, IO, BOM, PAGE, SOLUTION}, "panels": {REPORT, IO, BOM, PAGE, SOLUTION},
            "devices": {REPORT, IO, BOM, PAGE, SOLUTION}, "points": {REPORT, IO, BOM, PAGE, SOLUTION}, "findings": {REPORT, PAGE, SOLUTION},
            "gaps": {REPORT, BOM, PAGE, SOLUTION}, "boundaries": {REPORT}, "network_nodes": {SOLUTION}, "design": {REPORT, IO, BOM}, "project": {REPORT, IO, BOM, PAGE, SOLUTION}}
-PRIVATE = {"notes", "make", "model", "assumed"}  # left out of a list for the client
+PRIVATE = {"notes", "make", "model", "assumed", "serial", "photo_values"}  # left out of a list for the client
 LABEL = {"spec": "specification", "breaker_a": "breaker (A)", "pipe_dn_mm": "pipe size (DN)", "length_m": "length (m)", "width_m": "width (m)", "height_m": "height (m)",
-         "zone": "room", "monitor": "to be connected", "size_m": "size (m)", "fed_by": "supplied by", "airflow_m3h": "airflow (m³/h)", "photos": "photos"}
+         "zone": "room", "monitor": "to be connected", "size_m": "size (m)", "fed_by": "supplied by", "airflow_m3h": "airflow (m³/h)", "photos": "photos", "serial": "serial number", "photo_values": "read from photos"}
 
 
 def survey_of(path):
@@ -177,7 +177,7 @@ def main():
         raw["project"]["revision"] = next_revision(now)
         target.write_text(json.dumps(raw, indent=1, ensure_ascii=False), encoding="utf-8")
         print(f"Wrote {target}: revision {now or 'not recorded'} \u2192 {raw['project']['revision']}")
-        if target.resolve().parent != survey_of(a.old).resolve().parent and any(r.get("photos") for r in raw.get("assets", []) + raw.get("findings", [])):
+        if target.resolve().parent != survey_of(a.old).resolve().parent and any(r.get("photos") for r in [x for k in ("zones", "assets", "devices", "findings") for x in raw.get(k) or []]):
             print("WARNING photo paths are relative to the survey. Keep the new file in the same folder")
         return
     if not a.new:
