@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.2.1 (2026-12-29)
+
+Corrections to the calculations of 1.1.0 and 1.2.0. If you made a BOM or IO summary with one of those versions, make it again.
+
+- **24 V supply:** the watts of a mains device or an electrical meter no longer count, unless its text says 24 V. The supply could come out too large.
+- **Controllers:** when the company settings lack a network figure that matters, the controller is marked "Confirm first" and the missing figure is named. A controller with complete figures is chosen first. Meters behind a converter count as one device.
+- **RS-485 trunks:** read time and cable length use the fullest trunk.
+- **Network equipment:** listed equipment that is neither new nor existing no longer removes the allowance.
+- **Models:** a model gives its load only when its pipe size and protocol fit the device. An unclear or misspelt protocol is reported.
+- **BOQ:** every empty rate cell is counted. Write 0 where a rate does not apply.
+- **Addresses:** the same IP address on two protocols is reported.
+- **Files:** a failed calculation leaves the old set of files untouched.
+
 ## 1.2.0 (2026-12-29)
 
 ### New

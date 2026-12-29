@@ -1,6 +1,6 @@
 {
   "name": "digital-twin-survey-skills",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "displayName": "Digital Twin Survey Skills",
   "description": "Turn a building or plant site survey into a survey report, IO summary, BOM, BOQ, 3D page, system architecture and solution document with ROI",
   "author": {"name": "rabbani590", "url": "https://github.com/rabbani590"},
