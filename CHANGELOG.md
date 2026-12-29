@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.4.0 (2026-12-29)
+
+### New
+- **Engineering design:** drafts of the DED, the FDS, an integration specification with a mapping sheet for each protocol, a risk, gap and traceability register, and a comparison of options. Scores and weights come only from people.
+- **Testing and handover:** installation schedule with sensor layouts, FAT and SAT procedures, and one Excel test record. The filled record gives the commissioning report, as-built documents, handover report and O&M manual. Empty results stay empty, and a pass needs a name and a date. Life-safety equipment gets no commands.
+- **Full package:** puts the design drafts in `internal/design`. The files for the client are the same as before.
+
+### Survey format
+- New optional fields, among them `decisions`, `risks`, `leads_to`, `data_type`, `scale` and `byte_order`. Old survey files work as before.
+
 ## 1.3.0 (2026-12-29)
 
 ### New

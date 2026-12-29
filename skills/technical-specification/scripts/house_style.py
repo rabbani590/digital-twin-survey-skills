@@ -11,7 +11,8 @@ NAME = "company-profile.json"
 HOME = pathlib.Path.home() / ".claude" / NAME
 TEXT = ("company", "logo", "number", "confidentiality", "colour", "font", "contact")
 CODES = {"report": "SSR", "checklist": "CHK", "io": "IO", "bom": "BOM", "3d": "3D", "solution": "SOL", "changes": "CHG", "architecture": "ARC", "specification": "SPC", "plan": "IMP",
-         "ded": "DED", "fds": "FDS", "integration": "INT", "risk": "RSK", "options": "OPT"}
+         "ded": "DED", "fds": "FDS", "integration": "INT", "risk": "RSK", "options": "OPT",
+         "installation": "INS", "tests": "TPR", "record": "TST", "commissioning": "TCR", "handover": "HOR", "manual": "OMM", "asbuilt": "ABD"}
 PLACES = ("project", "type", "site", "client", "revision", "date", "year")
 DARK = "1F3A4D"
 

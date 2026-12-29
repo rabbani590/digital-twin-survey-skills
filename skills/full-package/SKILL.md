@@ -1,11 +1,11 @@
 ---
 name: full-package
-description: Make the complete set of digital twin site survey documents in one go - survey report, IO summary, BOM and BOQ with supplier price request, 3D page, system architecture drawings, technical specification, implementation plan and solution document with ROI, also as PDF - from survey notes, photos, spreadsheets or a survey file. Use when someone asks for the full package, all documents, everything from a survey, or names several of these outputs in one request for a building, hospital, hotel, plant or campus.
+description: Make the complete set of digital twin site survey documents in one go - survey report, IO summary, BOM and BOQ with supplier price request, 3D page, system architecture drawings, technical specification, implementation plan, engineering design drafts and solution document with ROI, also as PDF - from survey notes, photos, spreadsheets or a survey file. Use when someone asks for the full package, all documents, everything from a survey, or names several of these outputs in one request for a building, hospital, hotel, plant or campus.
 ---
 
 # Full package
 
-Runs the other survey skills in order, so that all documents come from one survey file and agree with each other. It needs these skills beside it: `site-survey-report`, `io-summary`, `bom-preparation`, `digital-twin-3d`, `system-architecture`, `technical-specification`, `implementation-plan` and `solution-document`. A missing one is skipped and named.
+Runs the other survey skills in order, so that all documents come from one survey file and agree with each other. It needs these skills beside it: `site-survey-report`, `io-summary`, `bom-preparation`, `digital-twin-3d`, `system-architecture`, `technical-specification`, `implementation-plan`, `engineering-design` and `solution-document`. A missing one is skipped and named.
 
 ## Steps
 
@@ -43,9 +43,13 @@ Runs the other survey skills in order, so that all documents come from one surve
 | Folder | Files |
 |---|---|
 | `client` | Site survey report, IO summary, BOM without prices and makes, 3D page, solution document, system architecture drawings, technical specification, implementation plan |
-| `internal` | Full BOM, BOQ with blank rates, supplier price request, open points for your team, ROI inputs, plan inputs, the survey file that was used, and `package.json` with the counts |
+| `internal` | Full BOM, BOQ with blank rates, supplier price request, open points for your team, ROI inputs, plan inputs, the engineering design drafts in `design` (DED, FDS, integration specification, risk and gap register, options), the survey file that was used, and `package.json` with the counts |
 
 The price request goes to suppliers, and the BOQ goes to whoever quotes for supply and installation. Both are in `internal` because rates are not for the client.
+
+The design documents are drafts. After a qualified engineer has reviewed them, the DED, FDS and integration specification can go to the client. The risk register and the options stay with the team.
+
+Test and handover documents are not part of the package, because they belong to the site work. When the user asks for a FAT, SAT, installation schedule, O&M manual or as-built documents, run the `testing-handover` skill with `internal/survey-used.json`.
 
 ## Rules
 

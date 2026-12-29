@@ -33,12 +33,14 @@ class Package(unittest.TestCase):
         self.make(SURVEY, "--currency", "INR")
         self.assertEqual(sorted(p.name[0] for p in (self.dir / "out/client").iterdir()), list("12345678"))
         names = {p.name for p in (self.dir / "out/internal").iterdir()}
-        self.assertLessEqual({"bom-full.xlsx", "boq.xlsx", "supplier-price-request.xlsx", "roi-inputs.json", "plan-inputs.json", "survey-used.json", "package.json", "open-points-for-our-team.md"}, names)
+        self.assertLessEqual({"bom-full.xlsx", "boq.xlsx", "supplier-price-request.xlsx", "roi-inputs.json", "plan-inputs.json", "survey-used.json", "package.json", "open-points-for-our-team.md", "design"}, names)
+        self.assertEqual(len(list((self.dir / "out/internal/design").iterdir())), 5)
         pack = json.loads((self.dir / "out/internal/package.json").read_text())
         self.assertGreater(pack["counts"]["points"], 0)
         self.assertEqual(sorted(p.name for p in self.dir.iterdir()), ["out", "pump.jpg", "survey.json"])  # nothing is left beside the survey
         self.make({**SURVEY, "assets": [], "panels": []})
         self.assertFalse((self.dir / "out/client/3-bom.xlsx").exists())  # an old BOM does not stay
+        self.assertFalse(list((self.dir / "out/internal/design").iterdir()))  # nor an old design
         self.make(SURVEY)  # a second run into the same package works, and keeps the ROI inputs
 
     def test_other_folders_are_not_touched(self):

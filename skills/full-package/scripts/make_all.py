@@ -17,7 +17,9 @@ import survey_common as sc
 
 MADE = ("client/1-site-survey-report.docx", "client/2-io-summary.xlsx", "client/3-bom.xlsx", "client/4-digital-twin-3d.html", "client/5-solution-document.docx",
         "client/6-system-architecture.html", "client/7-technical-specification.docx", "client/8-implementation-plan.docx",
-        "internal/boq.xlsx", "internal/bom-full.xlsx", "internal/supplier-price-request.xlsx", "internal/open-points-for-our-team.md", "internal/survey-used.json")
+        "internal/boq.xlsx", "internal/bom-full.xlsx", "internal/supplier-price-request.xlsx", "internal/open-points-for-our-team.md", "internal/survey-used.json",
+        *(f"internal/design/{n}" for n in ("detailed-engineering-design.docx", "functional-design-specification.docx", "integration-specification.xlsx",
+                                           "risk-gap-traceability.xlsx", "solution-options.docx")))
 SKILLS = pathlib.Path(__file__).resolve().parents[2]
 
 
@@ -93,6 +95,10 @@ def main():
             step("System architecture", "system-architecture/scripts/draw_architecture.py", work, client / "6-system-architecture.html", *look)
         else:
             skipped.append("System architecture: the survey has no devices or panels")
+        if filled["points"]:
+            step("Engineering design", "engineering-design/scripts/design_documents.py", work, internal / "design", *look)
+        else:
+            skipped.append("Engineering design: the survey names no signals")
         roi = pathlib.Path(a.roi).resolve() if a.roi else None
         blank = internal / "roi-inputs.json"
         if not roi and not blank.exists():
