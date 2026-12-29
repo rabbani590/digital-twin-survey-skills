@@ -18,6 +18,7 @@ import architecture
 import content
 import roi
 import house_style
+import pdf_out
 import survey_common as sc
 
 NAMES = {"electrical": "Electricity", "water": "Water", "hvac": "HVAC", "air_quality": "Air quality", "other": "Other systems"}
@@ -83,6 +84,7 @@ def main():
     ap.add_argument("--roi", help="ROI inputs file")
     ap.add_argument("--bom", help="priced BOM workbook, used for the project cost")
     ap.add_argument("--profile", help="company settings with a 'document' part. company-profile.json beside the survey is used if it exists")
+    ap.add_argument("--pdf", action="store_true", help="also save a PDF beside the document. Needs LibreOffice")
     a = ap.parse_args()
     data = sc.load(a.survey)
     warnings = sc.report_checks(data)
@@ -527,6 +529,8 @@ def main():
         bullets(data["design"]["assumptions"])
     para("This document is based on a visual survey. A qualified engineer must check the design before anything is ordered or connected.")
     doc.save(a.output)
+    if a.pdf:
+        pdf_out.beside(a.output)
     beside = pathlib.Path(a.output).with_name(pathlib.Path(a.output).stem + "-internal.md")
     if internal:
         beside.write_text("# Internal checks, not for the client\n\n" + "\n".join(f"- {t}" for t in internal) + "\n", encoding="utf-8")

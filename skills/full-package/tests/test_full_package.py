@@ -31,9 +31,9 @@ class Package(unittest.TestCase):
         from PIL import Image
         Image.new("RGB", (80, 60), "grey").save(self.dir / "pump.jpg")
         self.make(SURVEY, "--currency", "INR")
-        self.assertEqual(sorted(p.name[0] for p in (self.dir / "out/client").iterdir()), list("123456"))
+        self.assertEqual(sorted(p.name[0] for p in (self.dir / "out/client").iterdir()), list("12345678"))
         names = {p.name for p in (self.dir / "out/internal").iterdir()}
-        self.assertLessEqual({"bom-full.xlsx", "boq.xlsx", "supplier-price-request.xlsx", "roi-inputs.json", "survey-used.json", "package.json", "open-points-for-our-team.md"}, names)
+        self.assertLessEqual({"bom-full.xlsx", "boq.xlsx", "supplier-price-request.xlsx", "roi-inputs.json", "plan-inputs.json", "survey-used.json", "package.json", "open-points-for-our-team.md"}, names)
         pack = json.loads((self.dir / "out/internal/package.json").read_text())
         self.assertGreater(pack["counts"]["points"], 0)
         self.assertEqual(sorted(p.name for p in self.dir.iterdir()), ["out", "pump.jpg", "survey.json"])  # nothing is left beside the survey

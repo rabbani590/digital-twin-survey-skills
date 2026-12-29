@@ -18,6 +18,8 @@ Claude skills that turn a building or plant survey into the documents a digital 
 | [bom-preparation](skills/bom-preparation) | An Excel bill of materials that shows where each quantity came from, a price request list, a BOQ with separate supply and installation rates, and a copy for the client. It also sizes controllers and 24 V supplies and lists the cables. Options, replaced meters and items on hold are kept apart. Your company's makes, controllers and settings can be saved |
 | [digital-twin-3d](skills/digital-twin-3d) | One offline HTML page with a 3D view of rooms, equipment and sensors, for one or several buildings, with status colours and the history of readings loaded from a file. No live data |
 | [system-architecture](skills/system-architecture) | Drawings of the system, the network and the field devices, with existing, proposed, optional and unconfirmed items marked |
+| [technical-specification](skills/technical-specification) | A Word specification of what each device, controller, network and cable must do, with missing values marked |
+| [implementation-plan](skills/implementation-plan) | Tasks, order and responsibilities, with dates and a bar chart once you give the durations |
 | [solution-document](skills/solution-document) | A Word proposal for the client with an ROI story: cost, savings and payback in a low, base and high case |
 | [revision-update](skills/revision-update) | All documents made again after a change, with a list of what changed from one revision to the next |
 | [final-check](skills/final-check) | A list of what to fix before sending: numbers that differ between files, wrong names, error cells, hidden sheets, leftover text |
@@ -73,7 +75,8 @@ Say "do the full package" to get everything at once. To go step by step, work in
 4. BOM
 5. 3D page
 6. System architecture drawings
-7. Solution document with ROI
+7. Technical specification and implementation plan
+8. Solution document with ROI
 
 You can also start at any step. If there is no survey file yet, Claude makes one from your notes.
 
@@ -171,6 +174,13 @@ The form works without a signal and keeps the survey on the phone until you save
 - "Which parts of the architecture are not confirmed yet?"
 - "Give me the drawings as PNG and SVG for a presentation."
 
+### Technical specification and implementation plan
+
+- "Write the technical specification from this survey and BOM."
+- "Which values are missing before we can order?"
+- "Make the implementation plan. Which durations do you need from us?"
+- "Here are the delivery times and working days. Show the schedule with a bar chart."
+
 ### Solution document and ROI
 
 - "Write the solution document with ROI. Here are our energy bills and the quotation."
@@ -198,6 +208,7 @@ The form works without a signal and keeps the survey on the phone until you save
 ### Everything together
 
 - "Do the full package for this site."
+- "Do the full package and give me PDF copies too."
 - "Here are my notes and photos from an office tower. Make the survey report, IO summary, BOM, 3D page, architecture drawings and solution document."
 
 ### Sites
@@ -228,13 +239,15 @@ python3 skills/io-summary/scripts/io_summary.py examples/survey.json io-summary.
 python3 skills/bom-preparation/scripts/bom.py examples/survey.json bom.xlsx --rfq rfq.xlsx --boq boq.xlsx
 python3 skills/digital-twin-3d/scripts/build_3d_page.py examples/survey.json -o twin.html
 python3 skills/system-architecture/scripts/draw_architecture.py examples/survey.json architecture.html
+python3 skills/technical-specification/scripts/specification.py examples/survey.json specification.docx --bom bom.xlsx
+python3 skills/implementation-plan/scripts/implementation_plan.py examples/survey.json plan.docx
 python3 skills/solution-document/scripts/solution_document.py examples/survey.json solution.docx --roi examples/roi-inputs.json
 ```
 
 ## Limits
 
 - The results are for the survey stage. A qualified engineer should check them before anyone orders, wires or switches anything.
-- Many checklist items, standard points and accessory rules cite a public source, listed in each skill's `references` folder. The rest are general practice and are not cited. Most sources are from the United States. Local rules come first.
+- Many checklist items, standard points and accessory rules cite a public source, listed in each skill's `references` folder. The rest are general practice and are not cited. Most sources are from the United States. For India there is a separate [list of standards](shared/indian-standards.json) to check against. It was made from official pages on 29 December 2026, without reading the standards themselves. Local rules come first.
 - All examples and tests here use made-up surveys, including five written as rough notes in [tests/trials](tests/trials). The skills were also improved after a private check against real survey reports, which are not in this repository. No engineer has reviewed the results yet.
 - Missing data is listed as a gap. Prices stay blank until you supply them, and no ROI is shown without real cost figures.
 - Architecture drawings show how data flows. They are not wiring diagrams. Anything that the survey does not confirm is marked "To confirm".

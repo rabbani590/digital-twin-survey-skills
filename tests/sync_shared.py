@@ -6,7 +6,11 @@ import sys
 root = pathlib.Path(__file__).resolve().parent.parent
 stale = []
 XLSX = ("io-summary", "bom-preparation", "engineering-design")
+SIZES = (*XLSX, "technical-specification", "implementation-plan", "system-architecture", "solution-document")  # skills that read the engineering results
+WORD = ("technical-specification", "implementation-plan", "engineering-design")
+PDF = ("site-survey-report", "solution-document", *WORD)
 DRAWS = ("system-architecture", "solution-document", "engineering-design")
+STANDARDS = ("site-survey-report", "io-summary", "bom-preparation", "solution-document", "final-check", "technical-specification", "engineering-design")
 NO_STYLE = ("final-check", "photo-reader")  # skills that make no styled document
 NO_SURVEY = ("company-setup", "final-check")  # skills that never read a survey
 for skill in sorted((root / "skills").iterdir()):
@@ -14,9 +18,17 @@ for skill in sorted((root / "skills").iterdir()):
     if skill.name not in NO_SURVEY:
         files += [("survey_common.py", "scripts"), ("survey-format.md", "references")]
     if skill.name in XLSX:
-        files += [("xlsx_common.py", "scripts"), ("engineering.py", "scripts")]
+        files.append(("xlsx_common.py", "scripts"))
+    if skill.name in SIZES:
+        files.append(("engineering.py", "scripts"))
+    if skill.name in WORD:
+        files.append(("word_common.py", "scripts"))
+    if skill.name in PDF:
+        files.append(("pdf_out.py", "scripts"))
     if skill.name in DRAWS:
-        files += [("architecture.py", "scripts"), ("engineering.py", "scripts")]
+        files.append(("architecture.py", "scripts"))
+    if skill.name in STANDARDS:
+        files.append(("indian-standards.json", "references"))
     for src, dst in files:
         a, b = root / "shared" / src, skill / dst / src
         if not b.exists() or a.read_bytes() != b.read_bytes():

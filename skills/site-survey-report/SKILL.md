@@ -85,6 +85,8 @@ When someone asks "what did we miss?" or sends notes during the visit:
    python3 <skill folder>/scripts/survey_report.py survey.json site-survey-report.docx
    ```
 
+   Add `--pdf` to save a PDF beside it. This needs LibreOffice.
+
    This needs `python-docx`, and `pillow` when there are photos. Open the result and check it before you hand it over. A `company-profile.json` beside the survey adds the company's logo, document number and colour.
 7. **Hand over** the report and `survey.json`. Tell the user the high priority findings and the open gaps.
 
@@ -113,7 +115,7 @@ When someone asks "what did we miss?" or sends notes during the visit:
 - When two sources disagree, record both in a finding. Do not choose one silently.
 - Use priority `high` for a safety risk, a likely service failure or something that blocks the project. Use `medium` for work needed for the twin, and `low` for improvements. Add `"urgent": false` to a high finding that only blocks the design.
 - Write `project.summary` for a manager in two to four sentences: what is on site, its condition, and what the twin needs.
-- Do not state that a site complies with a law, code or standard. A survey can only record what needs a qualified check.
+- Do not state that a site complies with a law, code or standard. A survey can only record what needs a qualified check. For a site in India, pick the few standards that matter from [references/indian-standards.json](references/indian-standards.json) (`documents` has `report`) and follow its `wording`. Put them in `design.assumptions` as "For a qualified person to check against: ...", with the edition.
 - Leave patient details, staff names, passwords and network addresses out of the file, even when a photo or the notes show them. If a password was on display, record only that it was, as a finding.
 
 ## Safety

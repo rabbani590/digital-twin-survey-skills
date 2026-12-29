@@ -24,7 +24,7 @@ Finds the mistakes that embarrass a company after sending. It works on any docum
    - Each photo shows what its caption says, with no people, screens, or name of another site.
    - Every diagram agrees with its table: tags, counts, sizes and flow direction.
    - Units and quantities make sense: a pump of 500 kW in a small clinic, or a DN300 pipe to a washbasin.
-   - Nothing is promised that the scope does not include, and no law or standard is said to be met without proof.
+   - Nothing is promised that the scope does not include, and no law or standard is said to be met without proof. The script flags such claims and replaced Indian editions that are in [references/indian-standards.json](references/indian-standards.json). It cannot see every wording, and the list has a check date.
    - Names of people, phone numbers and prices are there only on purpose.
 4. **Report** in this order: what must be fixed before sending, what differs between files with both values, and what is only a remark. Say which files you could not read.
 5. **Offer to fix.** When the documents came from `survey.json`, correct that file and make the set again. For other files, ask which value is right before you change anything.

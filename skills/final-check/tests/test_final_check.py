@@ -63,6 +63,28 @@ class Final(unittest.TestCase):
         self.assertNotIn("WM-02", got)
         self.assertNotIn("EM-01", got)
 
+    def test_claims_of_compliance(self):
+        for text in ("The panel complies with IS 732:2019.", "All work is in accordance with the applicable standards.", "The site is NBC compliant.", "The design meets the requirements of the CEA regulations."):
+            with self.subTest(text=text):
+                self.word("a.docx", text)
+                self.assertIn("claim of compliance", self.check())
+        for text in ("Earthing is to be checked against IS 3043:2018.", "The installer must comply with the site's safety rules.", "This survey does not show that the site complies with any standard.",
+                     "The layout is in accordance with the drawing.", "Quote with evidence of conformity to IS 694:2010."):
+            with self.subTest(text=text):
+                self.word("a.docx", text)
+                self.assertNotIn("claim of compliance", self.check())
+
+    def test_replaced_editions(self):
+        for text, want in (("See NBC 2016 for the shafts.", "SP 7:2026 replaced"), ("Fire alarm to IS 2189 : 2008.", "IS 2189:2026 replaced"), ("CT to IS 2705.", "IS 16227"),
+                           ("Meter boxes to IS 2401:1973.", "withdrawn"), ("Earthing to IS 3043:1987.", "IS 3043:2018"), ("Cable to IS 7098 (Part 1):1988.", "IS 7098 (Part 1):2025")):
+            with self.subTest(text=text):
+                self.word("a.docx", text)
+                got = self.check()
+                self.assertIn(want, got)
+                self.assertEqual(got.count("- CHECK"), 1, got)
+        self.word("a.docx", "IS 3043:2018, IS 7098 (Part 1):2025, IS 7098 (Part 2):2011, SP 7:2026, IS/IEC 62305-2:2010 and IS 16444 (Part 1):2015.", "SP 7:2026 replaced NBC 2016.", "Successor of the National Building Code of India 2016.")
+        self.assertIn("No problem found", self.check())
+
     def test_workbook(self):
         wb = Workbook()
         wb.active["A1"] = "#REF!"

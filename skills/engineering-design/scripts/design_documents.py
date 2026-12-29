@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Make the engineering design documents of a survey.
 
-Usage: python3 design_documents.py survey.json FOLDER [--only ded,fds,integration,risk,options] [--calculations calculations.json] [--profile company-profile.json]
+Usage: python3 design_documents.py survey.json FOLDER [--only ded,fds,integration,risk,options] [--pdf] [--calculations calculations.json] [--profile company-profile.json]
        python3 design_documents.py survey.json --start-decisions decisions.json
 
 The second form writes the questions that the survey leaves open, with options but without scores. Fill it, and copy the list into 'decisions' of survey.json.
@@ -13,6 +13,7 @@ import sys
 
 import design_model
 import house_style
+import pdf_out
 import survey_common as sc
 
 # key: (file, title)
@@ -28,6 +29,7 @@ def main():
     ap.add_argument("--only", help=f"some of: {', '.join(FILES)}")
     ap.add_argument("--start-decisions", metavar="FILE")
     ap.add_argument("--calculations", help="results of the engineering-calculations skill, shown in the detailed design")
+    ap.add_argument("--pdf", action="store_true", help="also save the Word documents as PDF. Needs LibreOffice")
     ap.add_argument("--profile")
     a = ap.parse_args()
     if bool(a.folder) == bool(a.start_decisions):
@@ -78,6 +80,8 @@ def main():
         look = house_style.load(a.survey, a.profile, data["project"], k)
         said = make[k](x, look, out / name)
         print(f"Wrote {out / name}: {title}. " + ", ".join(f"{v} {w}" for w, v in said.items()))
+        if a.pdf and name.endswith(".docx"):
+            pdf_out.beside(out / name)
 
 
 if __name__ == "__main__":

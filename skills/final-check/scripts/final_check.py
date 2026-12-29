@@ -31,6 +31,13 @@ TAG = r"\b[A-Z]{1,6}(?:-[A-Z0-9]{1,6}){0,3}-?\d{1,4}[A-Z]?\b"
 FACTS = (("pipe size", r"\bDN\s?(\d{2,4})\b", "DN{}"), ("current rating", r"\b(\d{2,4}(?:\.\d+)?)\s?A\b(?!\w)", "{} A"), ("power", r"\b(\d+(?:\.\d+)?)\s?kW\b", "{} kW"),
          ("capacity", r"\b(\d+(?:\.\d+)?)\s?TR\b", "{} TR"), ("volume", r"\b(\d+(?:\.\d+)?)\s?(?:m³|m3|KL|kL)\b(?!/)", "{} m³"))
 THINGS = r"(assets?|devices?|points|signals|sensors|meters|energy meters|water meters|flow meters|panels|gateways|pumps|chillers|ahus|rooms|floors|beds|findings)"
+# "The panel complies with IS 732" needs proof. "Must comply", "to be checked" and "no compliance is claimed" do not claim anything
+CLAIM = (r"\b(compl(?:y|ies|ied) with|(?:fully )?compliant (?:with|to)|in (?:full )?(?:compliance|conformity|accordance) with|conform(?:s|ed)? (?:to|with)|"
+         r"(?:meets?|satisf(?:y|ies)) (?:all )?(?:the )?(?:requirements? of|applicable)|certified (?:to|as per)|(?:code|standards?|IS|NBC|BIS|CEA)[- ]compliant)\b")
+RULE = r"(\b(?:IS|SP|IEC|ISO|NBC|NBCS|NEC|CEA|BIS|CPHEEO|ECBC|ECSBC)\b|\b(?i:standards?|codes?|regulations?|laws?|rules|norms|bye-?laws)\b)"
+NO_CLAIM = r"\b(not|no|never|cannot|must|shall|should|to be|to confirm|check(?:ed)?|verif(?:y|ied)|whether|if|ask)\b"
+CITED = r"\b(?:IS|SP)(?:/(?:IEC|ISO)(?:/TR|/TS)?)?[ -]?(\d{1,5}(?:-\d{1,2}(?!\d))*)\s*(?:\(?\s*Part\s*(\d+)[^):\d]{0,20}\)?)?\s*[:\u2013-]\s*((?:19|20)\d\d)\b"
+STANDARDS = pathlib.Path(__file__).resolve().parent.parent / "references" / "indian-standards.json"
 REVISION = r"\b(?:rev(?:ision)?\.?\s*[:#]?\s*|R)(\d{1,2})\b"
 
 
@@ -211,6 +218,41 @@ def look(d, client, others, expected):
                 d.add("CHECK", f"does not mention '{e}'")
 
 
+def editions(entries):
+    """{(number, part): (year, text)} of the listed current standards, such as ('16444', '1'): (2015, 'IS 16444 (Part 1):2015')."""
+    out = {}
+    for e in entries:
+        m = re.match(r"((?:IS|SP)[/A-Z]*) (\d+(?:-\d+)*)", e["number"])
+        if not m or e["status"] != "current":
+            continue
+        for first, last, year in re.findall(r"(?:\(Parts? (\d+)(?: (?:to|and) (\d+))?\))?:(\d{4})", e["number"]):
+            for part in range(int(first), int(last or first) + 1) if first else [""]:
+                out[m[2], str(part)] = int(year), f"{m[1]} {m[2]}{f' (Part {part})' if part else ''}:{year}"
+    return out
+
+
+def standards(d, listed):
+    """Claims of compliance, and editions that the list of Indian standards shows as replaced or withdrawn."""
+    now = editions(listed)
+    old = [(re.sub(r"\\? ", r"\\s*", re.escape(n)).replace(":", r"\s*[:\u2013-]\s*"), n, e) for e in listed for n in e["replaces"] + ([e["number"]] if e["status"] == "superseded" else [])]
+    for b in d.blocks:
+        for part in re.split(r"(?<=[.;!?])\s+|\s\|\s", b):
+            m = re.search(CLAIM, part, re.I)
+            if m and re.search(RULE, part) and not re.search(NO_CLAIM, part, re.I):
+                d.add("CHECK", f"claim of compliance, which needs recorded evidence: \u2026{around(part, m)}\u2026")
+        if re.search(r"\b(replac|supersed|withdr|successor|older|previous|earlier)", b, re.I):
+            continue  # the text itself says that it is an old edition
+        told = set()
+        for pattern, name, e in old:
+            if re.search(rf"\b{pattern}(?!\d)", b):
+                told.add(re.sub(r"\D+", "", name))
+                d.add("CHECK", f"names {name}, " + ("which is withdrawn" if e["status"] == "superseded" else f"which {e['number']} replaced") + f" (list checked {e['checked_on']})")
+        for number, part, year in re.findall(CITED, b):
+            have = now.get((number, part))
+            if have and int(year) < have[0] and number + part + year not in told:
+                d.add("CHECK", f"names the {year} edition of a standard. The list has {have[1]}")
+
+
 def facts(d):
     """{(tag, fact): values} from paragraphs and table rows that describe exactly one tag."""
     out = {}
@@ -308,8 +350,13 @@ def main():
     if a.survey:
         across, names, same = against_survey(docs, a.survey)
         expected += names
+    try:
+        listed = json.loads(STANDARDS.read_text(encoding="utf-8"))["entries"]
+    except (OSError, ValueError, KeyError):
+        listed = []
     for d in docs:
         look(d, a.client, a.others, expected)
+        standards(d, listed)
     across += compare(docs, same)
     order = ("STOP", "CHECK", "NOTE")
     lines, count = [], dict.fromkeys(order, 0)

@@ -112,6 +112,20 @@ class Files(unittest.TestCase):
         r = subprocess.run([sys.executable, str(check), *(str(self.out / "d" / n) for n in names), "--client", "--survey", str(CLINIC)], capture_output=True, text=True)
         self.assertNotIn("STOP", r.stdout)
 
+    def test_pdf_with_lost_rows_is_refused(self):
+        import pdf_out
+        if not pdf_out.shutil.which("pdftotext") or not pdf_out.office():
+            self.skipTest("LibreOffice and pdftotext are needed")
+        long, short = Document(), Document()
+        for i in range(60):
+            long.add_paragraph("Several ordinary words in this line")
+        short.add_paragraph("Several ordinary words in this line")
+        long.save(self.out / "long.docx")
+        short.save(self.out / "short.docx")
+        pdf = pdf_out.convert(self.out / "short.docx")
+        self.assertEqual(pdf_out.lost_text(self.out / "short.docx", pdf), 0)
+        self.assertGreater(pdf_out.lost_text(self.out / "long.docx", pdf), 90)
+
     def test_empty_survey(self):
         f = self.out / "empty.json"
         f.write_text(json.dumps({"project": {"name": "Empty"}}))

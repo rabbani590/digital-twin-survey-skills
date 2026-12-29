@@ -2,7 +2,7 @@
 """Make every document from one survey file.
 
 Usage: python3 make_all.py survey.json package [--roi roi-inputs.json] [--prices FILE] [--currency INR]
-                           [--all-equipment] [--include-control] [--profile company-profile.json]
+                           [--all-equipment] [--include-control] [--profile company-profile.json] [--plan plan-inputs.json] [--pdf]
 """
 import argparse
 import json
@@ -16,7 +16,8 @@ import house_style
 import survey_common as sc
 
 MADE = ("client/1-site-survey-report.docx", "client/2-io-summary.xlsx", "client/3-bom.xlsx", "client/4-digital-twin-3d.html", "client/5-solution-document.docx",
-        "client/6-system-architecture.html", "internal/boq.xlsx", "internal/bom-full.xlsx", "internal/supplier-price-request.xlsx", "internal/open-points-for-our-team.md", "internal/survey-used.json")
+        "client/6-system-architecture.html", "client/7-technical-specification.docx", "client/8-implementation-plan.docx",
+        "internal/boq.xlsx", "internal/bom-full.xlsx", "internal/supplier-price-request.xlsx", "internal/open-points-for-our-team.md", "internal/survey-used.json")
 SKILLS = pathlib.Path(__file__).resolve().parents[2]
 
 
@@ -28,13 +29,15 @@ def main():
     ap.add_argument("--prices", help="supplier prices for the BOM")
     ap.add_argument("--currency", default="")
     ap.add_argument("--profile")
+    ap.add_argument("--plan", help="inputs file of the implementation plan, with durations")
+    ap.add_argument("--pdf", action="store_true", help="also save each Word document as PDF. Needs LibreOffice")
     ap.add_argument("--all-equipment", action="store_true")
     ap.add_argument("--include-control", action="store_true")
     a = ap.parse_args()
     source, out = pathlib.Path(a.survey).resolve(), pathlib.Path(a.output).resolve()
     data = sc.load(str(source))
     sc.report_checks(data)  # stops on errors
-    for f in (a.roi, a.prices, a.profile):
+    for f in (a.roi, a.prices, a.profile, a.plan):
         if f and not pathlib.Path(f).exists():
             ap.error(f"{f} does not exist")
     if out.exists() and any(out.iterdir()) and not (out / "internal" / "package.json").exists():
@@ -44,8 +47,10 @@ def main():
         d.mkdir(parents=True, exist_ok=True)
     for name in MADE:  # an old file must never stay in a new set
         (out / name).unlink(missing_ok=True)
+        (out / name).with_suffix(".pdf").unlink(missing_ok=True)
     found = house_style.find(source, a.profile)
     look = ["--profile", str(found)] if found else []
+    word = [*look, *(["--pdf"] if a.pdf else [])]
     results, skipped = {}, []
 
     def step(title, script, *args, keep=r"^(CHECK|ERROR|WARNING|NOTE)"):
@@ -67,7 +72,7 @@ def main():
         extra = [f for f, on in (("--all-equipment", a.all_equipment), ("--include-control", a.include_control)) if on]
         if not step("Signals", "io-summary/scripts/suggest_points.py", source, work, *extra):
             shutil.copyfile(source, work)
-        step("Survey report", "site-survey-report/scripts/survey_report.py", work, client / "1-site-survey-report.docx", *look)
+        step("Survey report", "site-survey-report/scripts/survey_report.py", work, client / "1-site-survey-report.docx", *word)
         filled = sc.load(str(work))
         if filled["points"]:
             io = client / "2-io-summary.xlsx"
@@ -80,8 +85,9 @@ def main():
             step("BOM", "bom-preparation/scripts/bom.py", work, internal / "bom-full.xlsx", "--rfq", internal / "supplier-price-request.xlsx",
                  "--client", client / "3-bom.xlsx", "--boq", internal / "boq.xlsx", *(["--io", io] if use_io else []), *(["--prices", a.prices] if a.prices else []),
                  *(["--currency", a.currency] if a.currency else []), *look)
+            step("Technical specification", "technical-specification/scripts/specification.py", work, client / "7-technical-specification.docx", "--bom", internal / "bom-full.xlsx", *word)
         else:
-            skipped.append("BOM: the survey has no new devices or panels")
+            skipped.append("BOM and technical specification: the survey has no new devices or panels")
         step("3D page", "digital-twin-3d/scripts/build_3d_page.py", work, "-o", client / "4-digital-twin-3d.html", *look)
         if filled["devices"] or filled["panels"]:
             step("System architecture", "system-architecture/scripts/draw_architecture.py", work, client / "6-system-architecture.html", *look)
@@ -92,9 +98,13 @@ def main():
         if not roi and not blank.exists():
             step("ROI inputs", "solution-document/scripts/start_roi.py", work, blank, *(["--currency", a.currency] if a.currency else []))
         document = client / "5-solution-document.docx"
-        if step("Solution document", "solution-document/scripts/solution_document.py", work, document, *(["--roi", roi] if roi else []), *look):
+        if step("Solution document", "solution-document/scripts/solution_document.py", work, document, *(["--roi", roi] if roi else []), *word):
             for notes in client.glob("*-internal.md"):
                 shutil.move(notes, internal / "open-points-for-our-team.md")
+        plan = pathlib.Path(a.plan).resolve() if a.plan else None
+        if not plan and not (internal / "plan-inputs.json").exists():
+            step("Plan inputs", "implementation-plan/scripts/implementation_plan.py", work, "--start", internal / "plan-inputs.json")
+        step("Implementation plan", "implementation-plan/scripts/implementation_plan.py", work, client / "8-implementation-plan.docx", *(["--inputs", plan] if plan else []), *word)
         shutil.copyfile(work, survey)
     finally:
         work.unlink(missing_ok=True)
