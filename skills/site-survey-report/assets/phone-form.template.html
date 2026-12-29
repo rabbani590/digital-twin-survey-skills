@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Site survey form</title>
+<style>
+:root{--ink:#1c2733;--mute:#5b6b7a;--line:#d5dde4;--back:#f3f6f8;--card:#fff;--main:#1f3a4d;--bad:#a63d00;color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;font:17px/1.4 system-ui,sans-serif;color:var(--ink);background:var(--back);padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+header{position:sticky;top:0;z-index:2;background:var(--main);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;display:flex;gap:10px;align-items:center;min-height:54px}
+header h1{font-size:18px;margin:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+header button{background:none;border:1px solid #ffffff80;color:#fff}
+main{max-width:640px;margin:auto;padding:12px}
+h2{font-size:17px;margin:20px 0 8px}p{margin:8px 0}
+.mute{color:var(--mute);font-size:15px}.bad{color:var(--bad)}
+.card{display:block;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;margin:8px 0;color:inherit;font:inherit;overflow-wrap:anywhere}
+.card b{display:block}.row{display:flex;gap:10px}.row>*{flex:1;min-width:0}
+button{font:inherit;min-height:46px;border-radius:10px;border:1px solid var(--line);background:#fff;color:var(--ink);padding:8px 14px}
+button.main{background:var(--main);border-color:var(--main);color:#fff;width:100%;margin-top:14px;font-weight:600}
+button.warn{color:var(--bad);width:100%;margin-top:28px}
+label{display:block;margin:12px 0 0;font-size:15px;color:var(--mute)}
+input,select,textarea{display:block;width:100%;font:inherit;min-height:46px;margin-top:4px;padding:9px 10px;border:1px solid #aab7c2;border-radius:8px;background:#fff;color:var(--ink)}
+textarea{min-height:84px}
+label.tick{display:flex;gap:12px;align-items:flex-start;color:var(--ink);font-size:16px;margin:0}
+label.tick input{width:26px;height:26px;min-height:0;margin:0;flex:none}
+:focus-visible{outline:3px solid #e69f00;outline-offset:1px}
+nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom);z-index:2}
+nav button{flex:1;border:0;border-radius:0;min-height:58px;padding:4px 2px;font-size:14px;color:var(--mute);background:none}
+nav button[aria-current=true]{color:var(--main);font-weight:700;box-shadow:inset 0 3px var(--main)}
+.photos{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}.photos div{position:relative}
+.photos img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;display:block}
+.photos button{position:absolute;top:4px;right:4px;min-height:34px;padding:2px 10px;background:#ffffffe6}
+.pick{display:block;text-align:center;border:2px dashed #7d8f9f;border-radius:10px;padding:14px;color:var(--main);font-weight:600;font-size:17px;background:#fff}
+.pick input{position:absolute;opacity:0;width:1px;height:1px;min-height:0}.pick:focus-within{outline:3px solid #e69f00}
+#say{position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));background:var(--ink);color:#fff;border-radius:10px;padding:12px 14px;z-index:3}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><button id="back" hidden>Back</button><h1 id="title">Site survey</h1></header>
+<main id="main"></main>
+<nav id="nav" aria-label="Pages"></nav>
+<div id="say" role="status" hidden></div>
+<script type="application/json" id="setup">__SETUP__</script>
+<script>
+"use strict";
+(() => {
+const SETUP = JSON.parse(document.getElementById("setup").textContent), TYPES = SETUP.types, CHECKS = SETUP.checks, EXTRAS = SETUP.extras;
+const $ = id => document.getElementById(id), uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const el = (tag, props, ...kids) => { const e = Object.assign(document.createElement(tag), props || {}); e.append(...kids.filter(k => k != null && k !== false)); return e; };
+const SYSTEMS = {electrical: "Electrical", water: "Water", hvac: "HVAC", air_quality: "Air quality", other: "Other utilities"};
+const KINDS = {equipment: "Equipment", existing: "Meter already there", wanted: "New meter or sensor", panel: "Control or gateway panel", problem: "Problem seen", question: "Open question"};
+const PREFIX = [[/chiller/i, "CH"], [/cooling tower/i, "CT"], [/pump/i, "P"], [/ahu|air handling/i, "AHU"], [/fan|blower/i, "FN"], [/tank|sump/i, "TK"], [/panel|board|mdb|db\b/i, "PNL"], [/transformer/i, "TR"], [/generator/i, "DG"], [/compressor/i, "AC"], [/boiler/i, "BL"], [/ups/i, "UPS"]];
+// field: [name, label, type or choices, hint]. "!" marks what would cost a second visit when it is missing.
+const YES = [["", "Not decided"], ["yes", "Yes"], ["no", "No"]], CONDITION = [["", "Not checked"], ["good", "Good"], ["fair", "Fair"], ["poor", "Poor"]], LEVEL = [["medium", "Medium"], ["high", "High: act now"], ["low", "Low"]];
+const sys = ["system", "System!", [["", "Choose"], ...Object.entries(SYSTEMS)]];
+const FIELDS = {
+  equipment: [["name", "What is it?!", "text", "Booster pump, AHU, main panel, tank"], ["tag", "Tag", "text"], sys, ["rating", "Rating from the nameplate!", "text", "7.5 kW, 630 A, 10 m³"], ["make", "Make", "text"], ["model", "Model", "text"],
+    ["integration", "Starter, drive or port", "text", "VFD with Modbus, free contacts"], ["condition", "Condition", CONDITION], ["monitor", "Does the client want it connected?", YES], ["notes", "Notes", "long"]],
+  existing: [["name", "What does it measure?!", "text", "Main water inlet"], ["tag", "Tag", "text"], sys, ["make", "Make", "text"], ["model", "Model", "text"], ["protocol", "Output or port!", "text", "Pulse, Modbus RTU, none seen"],
+    ["existing_condition", "Display!", [["", "Not checked"], ["Display working", "Working"], ["Display dead", "Dead"], ["Display shows a fault", "Shows a fault"]]], ["reading", "Reading now", "text"], ["notes", "Notes", "long"]],
+  wanted: [["name", "Meter or sensor!", "text", "Water meter, energy meter, room sensor"], ["tag", "Tag", "text"], sys, ["size", "Pipe size, or breaker rating of the feeder!", "text", "DN80 GI, or 200 A"], ["straight", "Straight pipe before and after", "text", "1.2 m before, 0.5 m after"],
+    ["cable", "Cable route to the panel, in metres!", "number"], ["purpose", "What is it for?", "text", "Find night leaks"], ["priority", "Priority", [["medium", "Medium"], ["high", "High"], ["low", "Low"]]], ["notes", "Notes", "long"]],
+  panel: [["name", "Name!", "text", "New gateway panel"], ["tag", "Tag", "text"], ["status", "Is it there already?", [["new", "No, to be supplied"], ["existing", "Yes, existing"]]], ["power", "Power supply nearby?!", [["", "Not checked"], ["yes", "Yes"], ["no", "No"]]],
+    ["network", "Network point or mobile signal!", "text", "4G two bars, LAN point 3 m away"], ["spare_space", "Free space or channels", "text"], ["notes", "Notes", "long"]],
+  problem: [["name", "What did you see?!", "long", "Leak at the pump seal"], sys, ["priority", "How urgent?", LEVEL], ["recommendation", "What should be done?", "long"]],
+  question: [["name", "What is not known?!", "long"], ["owner", "Who can answer?", "text"]]};
+const PHOTO = {equipment: true, existing: true, wanted: false, panel: false, problem: true, question: false};
+
+/* ---------- storage: everything stays in this browser ---------- */
+let db = null, S = null, cache = {}, page = ["site"], safe = true;
+const open = () => new Promise(done => { try { const r = indexedDB.open("site-survey-form", 1); r.onupgradeneeded = () => { r.result.createObjectStore("state"); r.result.createObjectStore("photos"); }; r.onsuccess = () => done(r.result); r.onerror = r.onblocked = () => done(null); } catch (e) { done(null); } });
+const tx = (store, mode, act) => new Promise((done, fail) => { if (!db) return done(undefined); const t = db.transaction(store, mode), r = act(t.objectStore(store)); t.oncomplete = () => done(r && r.result); t.onerror = t.onabort = () => fail(t.error); });
+let timer;
+const store = () => tx("state", "readwrite", s => s.put(JSON.parse(JSON.stringify(S)), "now")).catch(() => { safe = false; say("The phone could not save this. Send your file now, then free some space."); });
+const save = () => { clearTimeout(timer); timer = setTimeout(store, 250); };
+addEventListener("pagehide", store); document.addEventListener("visibilitychange", () => document.hidden && S && store());
+const photo = async id => cache[id] || (cache[id] = await tx("photos", "readonly", s => s.get(id)));
+const fresh = () => ({id: uid(), project: {name: "", site_subtype: "", survey_date: new Date().toLocaleDateString("sv"), surveyor: "", summary: "", systems: ["electrical", "water", "hvac", "air_quality"], ...SETUP.project}, floors: SETUP.floors.length ? structuredClone(SETUP.floors) : [{id: "F1", name: "Ground floor"}], rooms: structuredClone(SETUP.rooms), items: [], checks: {}});
+let quiet; function say(text) { const s = $("say"); s.textContent = text; s.hidden = false; clearTimeout(quiet); quiet = setTimeout(() => s.hidden = true, 5000); }
+
+/* ---------- pages ---------- */
+const NAV = [["site", "Site"], ["rooms", "Rooms"], ["checks", "Checklist"], ["missing", "Missing"], ["send", "Send"]];
+function go(...to) { page = to; draw(); scrollTo(0, 0); }
+const room = id => S.rooms.find(r => r.id === id), floor = id => S.floors.find(f => f.id === id), inRoom = id => S.items.filter(i => i.room === id);
+function field(obj, [name, label, type, hint], after) {
+  const key = !label.endsWith("!"), l = el("label", {textContent: key ? label : label.slice(0, -1)});
+  let box;
+  if (Array.isArray(type)) { box = el("select"); for (const [v, t] of type) box.append(el("option", {value: v, textContent: t})); box.value = obj[name] ?? type[0][0]; if (obj[name] == null) obj[name] = box.value; }
+  else { box = el(type === "long" ? "textarea" : "input", {value: obj[name] ?? "", placeholder: hint ? "Such as: " + hint : "", autocomplete: "off"}); if (type === "number") { box.type = "text"; box.inputMode = "decimal"; } else if (type === "date") box.type = "date"; }
+  box.setAttribute("aria-label", l.textContent);
+  box.oninput = () => { obj[name] = box.value; save(); if (after) after(); }; l.append(box); return l;
+}
+function tagFor(kind, name) {
+  const p = kind === "existing" ? "EX" : kind === "wanted" ? (/energy|power/i.test(name) ? "EM" : /water|flow/i.test(name) ? "WM" : "S") : kind === "panel" ? "GW" : (PREFIX.find(([r]) => r.test(name)) || [0, "EQ"])[1];
+  let n = 1; while (S.items.some(i => i.tag === `${p}-${String(n).padStart(2, "0")}`)) n++; return `${p}-${String(n).padStart(2, "0")}`;
+}
+const lacks = i => FIELDS[i.kind].filter(f => f[1].endsWith("!") && !String(i[f[0]] || "").trim()).map(f => f[1].slice(0, -1).replace("?", "").toLowerCase()).concat((i.kind === "equipment" || i.kind === "existing") && !(i.photos || []).length ? ["photo"] : []);
+const PAGES = {
+  site() {
+    const p = S.project, groups = {}; for (const [n, t] of Object.entries(TYPES)) (groups[t.group] = groups[t.group] || []).push(n);
+    const pick = el("select", {ariaLabel: "Type of site"}); pick.append(el("option", {value: "", textContent: "Choose, or leave open"}), ...Object.entries(groups).map(([g, names]) => el("optgroup", {label: g}, ...names.map(n => el("option", {value: n, textContent: n})))));
+    pick.value = p.site_subtype; pick.onchange = () => { p.site_subtype = pick.value; save(); draw(); };
+    const t = TYPES[p.site_subtype];
+    return [!db && el("p", {className: "bad", textContent: "This browser cannot store the survey here. Send your file before you close the page."}),
+      field(p, ["name", "Site name", "text"]), el("label", {}, "Type of site", pick), field(p, ["surveyor", "Your name", "text"]), field(p, ["survey_date", "Date", "date"]),
+      el("h2", {textContent: "Systems in this survey"}), ...Object.entries(SYSTEMS).map(([k, n]) => { const c = el("input", {type: "checkbox", checked: p.systems.includes(k)}); c.onchange = () => { p.systems = c.checked ? [...p.systems, k] : p.systems.filter(s => s !== k); save(); }; return el("div", {className: "card"}, el("label", {className: "tick"}, c, n)); }),
+      field(p, ["summary", "What does the client want to know?", "long"]),
+      t && el("div", {className: "card"}, el("b", {textContent: "Watch out for"}), t.watch), t && el("div", {className: "card"}, el("b", {textContent: "Usually found here"}), t.look),
+      el("p", {className: "mute", textContent: "Look only. Do not open live panels, switch equipment, or enter tanks and closed areas. Take no photos of people, patient data or passwords."}),
+      el("button", {className: "main", textContent: "Go to rooms", onclick: () => go("rooms")})];
+  },
+  rooms() {
+    const out = [];
+    for (const f of S.floors) {
+      const rename = el("button", {textContent: "Edit", onclick: () => go("floor", f.id)});
+      out.push(el("div", {className: "row", style: "align-items:center;margin-top:16px"}, el("h2", {textContent: f.name || "Floor", style: "margin:0"}), el("div", {style: "flex:none"}, rename)));
+      for (const r of S.rooms.filter(r => r.floor === f.id)) { const n = inRoom(r.id), m = n.filter(i => lacks(i).length).length;
+        out.push(el("button", {className: "card", onclick: () => go("room", r.id)}, el("b", {textContent: r.name || "Room"}), el("span", {className: m ? "bad" : "mute", textContent: `${n.length} item${n.length === 1 ? "" : "s"}${m ? `, ${m} not complete` : ""}`}))); }
+      out.push(el("button", {textContent: "+ Room", onclick: () => { const r = {id: uid(), floor: f.id, name: ""}; S.rooms.push(r); save(); go("room", r.id); }}));
+    }
+    out.push(el("button", {className: "main", textContent: "+ Floor or building", onclick: () => { const f = {id: uid(), name: ""}; S.floors.push(f); save(); go("floor", f.id); }}));
+    return out;
+  },
+  floor(id) {
+    const f = floor(id), used = S.rooms.some(r => r.floor === id);
+    return [field(f, ["name", "Floor", "text", "Basement, First floor, Roof"]), field(f, ["building", "Building, if there are several", "text"]), field(f, ["height_m", "Ceiling height, in metres", "number"]),
+      el("button", {className: "main", textContent: "Done", onclick: () => go("rooms")}),
+      !used && S.floors.length > 1 && el("button", {className: "warn", textContent: "Remove this floor", onclick: () => { S.floors = S.floors.filter(x => x !== f); save(); go("rooms"); }})];
+  },
+  room(id) {
+    const r = room(id), kinds = Object.entries(KINDS).map(([k, n]) => el("button", {textContent: "+ " + n, onclick: () => { const i = {id: uid(), kind: k, room: id, photos: []}; S.items.push(i); save(); go("item", i.id); }}));
+    return [field(r, ["name", "Room or area", "text", "Pump room"]), el("div", {className: "row"}, field(r, ["length_m", "Length (m)", "number"]), field(r, ["width_m", "Width (m)", "number"])),
+      el("h2", {textContent: "In this room"}), ...inRoom(id).map(card), el("h2", {textContent: "Add"}), el("div", {style: "display:grid;gap:8px"}, ...kinds),
+      el("button", {className: "main", textContent: "Done with this room", onclick: () => go("rooms")}),
+      !inRoom(id).length && el("button", {className: "warn", textContent: "Remove this room", onclick: () => { S.rooms = S.rooms.filter(x => x !== r); save(); go("rooms"); }})];
+  },
+  item(id) {
+    const i = S.items.find(x => x.id === id), grid = el("div", {className: "photos"});
+    if (i.kind !== "problem" && i.kind !== "question" && !i.own && i.name && !i.tag) i.tag = tagFor(i.kind, i.name);
+    const showPhotos = async () => { const all = await Promise.all((i.photos || []).map(async p => [p, await photo(p)])); grid.replaceChildren(...all.map(([p, src], n) => el("div", {}, el("img", {src: src || "", alt: `Photo ${n + 1}`}),
+      el("button", {textContent: "Remove", onclick: async () => { i.photos = i.photos.filter(x => x !== p); delete cache[p]; await tx("photos", "readwrite", s => s.delete(p)); save(); showPhotos(); }})))); };
+    const take = el("input", {type: "file", accept: "image/*", multiple: true}); take.onchange = async () => { for (const f of take.files) try { const d = await shrink(f), p = uid(); cache[p] = d; await tx("photos", "readwrite", s => s.put(d, p)); i.photos.push(p); } catch (e) { say(`${f.name} could not be added. Try a JPG photo.`); } take.value = ""; await store(); showPhotos(); };
+    showPhotos();
+    const parts = FIELDS[i.kind].map(f => { const l = field(i, f, f[0] === "name" ? () => { if (!i.own && i.kind !== "problem" && i.kind !== "question") { i.tag = i.name ? (i.tag = "", tagFor(i.kind, i.name)) : ""; if (tag) tag.value = i.tag; } } : f[0] === "tag" ? () => { i.own = !!i.tag; note(); } : null); if (f[0] === "tag") tag = l.querySelector("input"); return l; });
+    var tag; const twice = el("p", {className: "bad", hidden: true, textContent: "Another item has this tag. Give each one its own."}), note = () => twice.hidden = !i.tag || !S.items.some(x => x !== i && x.tag === i.tag);
+    tag = parts.map(l => l.querySelector("input,textarea,select"))[FIELDS[i.kind].findIndex(f => f[0] === "tag")]; note();
+    const all = S.rooms.map(r => [r.id, `${(floor(r.floor) || {}).name || ""}, ${r.name || "Room"}`]);
+    return [el("p", {className: "mute", textContent: KINDS[i.kind]}), ...parts, twice, PHOTO[i.kind] || (i.photos || []).length || i.kind !== "question" ? el("h2", {textContent: "Photos"}) : null, i.kind !== "question" && el("label", {className: "pick"}, "Take or choose photos", take), grid,
+      field(i, ["room", "Room", all]),
+      el("button", {className: "main", textContent: "Done", onclick: () => { if (!twice.hidden) return say("Change the tag first. Another item has the same one."); go("room", i.room); }}),
+      el("button", {textContent: "Copy as a new item", style: "width:100%;margin-top:8px", onclick: () => { const c = {...i, id: uid(), photos: [], tag: "", own: false, reading: ""}; S.items.push(c); if (c.kind !== "problem" && c.kind !== "question") c.tag = tagFor(c.kind, c.name || ""); save(); go("item", c.id); say("Copied. Check the rating and add photos."); }}),
+      el("button", {className: "warn", textContent: "Remove this item", onclick: async e => { if (e.target.dataset.sure) { for (const p of i.photos || []) await tx("photos", "readwrite", s => s.delete(p)); S.items = S.items.filter(x => x !== i); save(); go("room", i.room); } else { e.target.dataset.sure = 1; e.target.textContent = "Tap again to remove it"; } }})];
+  },
+  checks() {
+    const p = S.project, names = ["Every site", ...p.systems.map(s => SYSTEMS[s]), ...(EXTRAS[p.site_subtype] || [])], out = [el("p", {className: "mute", textContent: "Tick what you have seen. Write what does not fit an item."})];
+    for (const n of names) { out.push(el("h2", {textContent: n})); for (const q of CHECKS[n] || []) { const a = S.checks[q] = S.checks[q] || {}; const c = el("input", {type: "checkbox", checked: !!a.done}); c.onchange = () => { a.done = c.checked; save(); };
+      const t = el("input", {value: a.answer || "", placeholder: "Answer", ariaLabel: "Answer: " + q}); t.oninput = () => { a.answer = t.value; save(); }; out.push(el("div", {className: "card"}, el("label", {className: "tick"}, c, q), t)); } }
+    return out;
+  },
+  missing() {
+    const open = S.items.filter(i => lacks(i).length), empty = S.rooms.filter(r => !inRoom(r.id).length), bare = S.floors.filter(f => !S.rooms.some(r => r.floor === f.id)), out = [];
+    if (!S.items.length) return [el("p", {textContent: "Nothing is recorded yet. Start with a room."})];
+    if (!open.length && !empty.length && !bare.length) out.push(el("p", {textContent: "Every item has its main facts. Look at the checklist once more before you leave."}));
+    if (open.length) out.push(el("h2", {textContent: "Get this before you leave"}), ...open.map(i => card(i, true)));
+    if (empty.length) out.push(el("h2", {textContent: "Rooms with nothing in them"}), ...empty.map(r => el("button", {className: "card", textContent: r.name || "Room", onclick: () => go("room", r.id)})));
+    if (bare.length) out.push(el("h2", {textContent: "Floors without rooms"}), el("p", {textContent: bare.map(f => f.name || "Floor").join(", ")}));
+    return out;
+  },
+  send() {
+    const n = S.items.reduce((s, i) => s + (i.photos || []).length, 0), info = el("p", {className: "mute", textContent: `${S.items.length} items and ${n} photos. Nothing has left this phone yet.`});
+    const load = el("input", {type: "file", accept: ".json,.txt,application/json,text/plain", multiple: true}); load.onchange = async () => { try { await bring([...load.files]); say("Loaded."); go("rooms"); } catch (e) { say("This file is not a survey from this form."); } load.value = ""; };
+    const out = share => async () => { const files = await pack(share); if (share) { try { for (const f of files) await navigator.share({files: [f]}); } catch (e) { if (e.name !== "AbortError") say("Sharing did not work here. Use Save file."); } } else for (const f of files) { const a = el("a", {href: URL.createObjectURL(f), download: f.name}); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); await new Promise(r => setTimeout(r, 400)); }
+      if (files.length > 1) say(`${files.length} files. Send all of them.`); };
+    let can = false; try { can = !!navigator.canShare && navigator.canShare({files: [new File(["x"], "x.txt", {type: "text/plain"})]}); } catch (e) {}
+    return [info, el("button", {className: "main", textContent: "Save file", onclick: out(false)}), can && el("button", {textContent: "Share file", style: "width:100%;margin-top:8px", onclick: out(true)}),
+      el("p", {textContent: "Then give the file to Claude and say: \u201cMake the survey report from this form.\u201d"}),
+      el("h2", {textContent: "Continue on another phone"}), el("label", {className: "pick"}, "Load a saved file", load), el("p", {className: "mute", textContent: "This replaces what is on this phone. If the survey came in several files, choose all of them."}),
+      el("button", {className: "warn", textContent: "Start a new survey", onclick: async e => { if (!e.target.dataset.sure) { e.target.dataset.sure = 1; e.target.textContent = "Tap again. This deletes the survey on this phone"; return; } await tx("photos", "readwrite", s => s.clear()); cache = {}; S = fresh(); await store(); go("site"); }})];
+  }};
+function card(i, gaps) { const m = lacks(i), r = room(i.room); return el("button", {className: "card", onclick: () => go("item", i.id)}, el("b", {textContent: [i.tag, i.name || KINDS[i.kind]].filter(Boolean).join(" · ")}), el("span", {className: "mute", textContent: gaps === true ? (r && r.name) || "" : KINDS[i.kind]}), m.length ? el("span", {className: "bad", style: "display:block", textContent: "Missing: " + m.join(", ")}) : null); }
+function draw() {
+  const [name, id] = page, top = NAV.some(n => n[0] === name), i = name === "item" && S.items.find(x => x.id === id);
+  $("title").textContent = name === "room" ? room(id).name || "New room" : i ? i.name || "New item" : name === "floor" ? "Floor" : S.project.name || "Site survey";
+  $("back").hidden = top; $("back").onclick = () => i ? go("room", i.room) : go("rooms");
+  $("main").replaceChildren(...PAGES[name](id).filter(Boolean));
+  const on = top ? name : "rooms"; $("nav").replaceChildren(...NAV.map(([k, t]) => { const b = el("button", {textContent: t, onclick: () => go(k)}); b.setAttribute("aria-current", k === on); return b; }));
+}
+async function shrink(file) { // a smaller copy, which also drops the position and camera data
+  const url = URL.createObjectURL(file); try { const img = new Image(); img.src = url; await img.decode(); const k = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight)), c = el("canvas", {width: Math.round(img.naturalWidth * k), height: Math.round(img.naturalHeight * k)});
+    c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); return c.toDataURL("image/jpeg", .75); } finally { URL.revokeObjectURL(url); }
+}
+async function pack(share) { // files of at most about 20 MB, because larger ones are often refused
+  await store(); const parts = [{}]; let size = 0;
+  for (const i of S.items) for (const p of i.photos || []) { const d = await photo(p); if (!d) continue; if (size + d.length > 20e6) { parts.push({}); size = 0; } parts.at(-1)[p] = d; size += d.length; }
+  const base = (S.project.name || "site").replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "") || "site";
+  return parts.map((photos, n) => new File([JSON.stringify({form: "site-survey-form", version: 1, part: n + 1, parts: parts.length, state: S, photos})], `${base}-survey${parts.length > 1 ? `-${n + 1}of${parts.length}` : ""}.${share ? "txt" : "json"}`, {type: share ? "text/plain" : "application/json"}));
+}
+async function bring(files) {
+  const all = await Promise.all(files.map(async f => JSON.parse(await f.text()))); if (!all.length || all.some(d => d.form !== "site-survey-form" || !d.state || !Array.isArray(d.state.items)) || new Set(all.map(d => d.state.id)).size > 1) throw Error("not a form");
+  await tx("photos", "readwrite", s => s.clear()); cache = {}; for (const d of all) for (const [p, v] of Object.entries(d.photos)) if (/^data:image\/jpeg;base64,/.test(v)) { cache[p] = v; await tx("photos", "readwrite", s => s.put(v, p)); }
+  S = all[0].state; await store(); if (all.length < all[0].parts) say(`Only ${all.length} of ${all[0].parts} files were loaded, so some photos are missing.`);
+}
+(async () => { db = await open(); S = await tx("state", "readonly", s => s.get("now")).catch(() => null) || fresh(); if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); draw();
+  if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost") && SETUP.offline) navigator.serviceWorker.register("sw.js").catch(() => {}); })();
+})();
+</script>
+</body>
+</html>

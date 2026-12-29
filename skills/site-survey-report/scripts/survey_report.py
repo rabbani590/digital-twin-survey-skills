@@ -357,7 +357,7 @@ def consistency(data, folder):
             out.append(f"{host} already has {sc.compress_tags(kinds_['existing'])}, and {sc.compress_tags(kinds_['new'])} is new. Say 'replaces', or check that both are needed")
     out += boundary_checks(data) + missing_parts(data, written)
     # Photos taken but never used
-    used = {p["file"].replace("\\", "/").rsplit("/", 1)[-1].lower() for n in ("assets", "findings") for r in data[n] for p in r.get("photos") or []}
+    used = {p["file"].replace("\\", "/").rsplit("/", 1)[-1].lower() for n in ("assets", "devices", "findings") for r in data[n] for p in r.get("photos") or []}
     shots = sorted(f.name for f in (folder / "photos").glob("*") if f.suffix.lower() in IMAGES) if (folder / "photos").is_dir() else []
     spare = [s for s in shots if s.lower() not in used]
     if spare:
@@ -665,7 +665,7 @@ def main():
         table(["Panel", *sc.SIGNALS], [[p, *(str(v[s]) for s in sc.SIGNALS)] for p, v in c.items()], [5, 2.4, 2.4, 2.4, 2.4, 2.4])
 
     photos = [(f.get("location") or "Finding", p) for f in findings for p in f.get("photos") or []]
-    photos += [(x["tag"], p) for x in data["assets"] for p in x.get("photos") or []]
+    photos += [(x["tag"], p) for x in data["assets"] + data["devices"] for p in x.get("photos") or []]
     left_out = []
     if photos:
         base = pathlib.Path(a.survey).resolve().parent
