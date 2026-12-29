@@ -12,6 +12,7 @@ import sys
 
 import flow_diagram
 import house_style
+import pdf_out
 import survey_common as sc
 
 NAMES = {"electrical": "Electrical", "water": "Water", "hvac": "HVAC", "air_quality": "Air quality", "other": "Other"}
@@ -395,6 +396,7 @@ def main():
     ap.add_argument("output", nargs="?")
     ap.add_argument("--check", action="store_true", help="only check the survey file")
     ap.add_argument("--profile", help="company settings; company-profile.json beside the survey is used if it exists")
+    ap.add_argument("--pdf", action="store_true", help="also save a PDF beside the document. Needs LibreOffice")
     a = ap.parse_args()
     data = sc.load(a.survey)
     warnings = sc.report_checks(data)
@@ -708,6 +710,8 @@ def main():
             doc.add_paragraph(t, style="List Bullet")
             print("WARNING photo", t, file=sys.stderr)
     doc.save(a.output)
+    if a.pdf:
+        pdf_out.beside(a.output)
     print(f"Wrote {a.output}: {len(data['assets'])} assets, {len(findings)} findings, {len(data['gaps'])} gaps, {len(warnings)} warning(s), {len(questions)} place(s) to compare")
 
 

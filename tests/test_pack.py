@@ -47,6 +47,23 @@ class Pack(unittest.TestCase):
         for name, want in (("Boarding bridge interface", False), ("Wireless bridge", True), ("RS-485 converter", True)):
             self.assertEqual(sc.carries_others({"description": name}), want, name)
 
+    def test_specification_agrees_with_the_bom(self):
+        """The specification reads the BOM by its column names, so a renamed column must fail here."""
+        from docx import Document
+        run("bom-preparation/scripts/bom.py", SURVEY, self.out / "b.xlsx")
+        run("technical-specification/scripts/specification.py", SURVEY, self.out / "t.docx", "--bom", self.out / "b.xlsx")
+        rows = list(openpyxl.load_workbook(self.out / "b.xlsx")["Controller Sizing"].iter_rows(min_row=2, values_only=True))
+        text = "\n".join(c.text for t in Document(str(self.out / "t.docx")).tables for r in t.rows for c in r.cells)
+        self.assertTrue(rows)
+        for r in rows:
+            self.assertIn(f"Devices: {r[2]}. Points: {r[3]}", text)
+
+    def test_tags_inside_ranges(self):
+        sys.path.insert(0, str(ROOT / "shared"))
+        import survey_common as sc
+        for tag, want in (("AHU-2-SAT", True), ("AHU-4-SAT", True), ("AHU-5-SAT", False), ("AHU-2-RAT", False), ("XAHU-2-SAT", False), ("FM-03", True), ("FM-09", False)):
+            self.assertEqual(sc.names_tag(tag, "AHU-1-SAT to AHU-4-SAT, FM-01 to FM-05"), want, tag)
+
     def test_protocol_spelling(self):
         sys.path.insert(0, str(ROOT / "shared"))
         import survey_common as sc
@@ -178,6 +195,8 @@ class Pack(unittest.TestCase):
                 run("bom-preparation/scripts/bom.py", filled, self.out / "bom.xlsx", "--io", self.out / "io.xlsx")
                 run("digital-twin-3d/scripts/build_3d_page.py", filled, "-o", self.out / "t.html")
                 run("solution-document/scripts/solution_document.py", filled, self.out / "s.docx")
+                run("technical-specification/scripts/specification.py", filled, self.out / "spec.docx", "--bom", self.out / "bom.xlsx")
+                self.assertIn("no end date", run("implementation-plan/scripts/implementation_plan.py", filled, self.out / "plan.docx"))
 
 
 if __name__ == "__main__":

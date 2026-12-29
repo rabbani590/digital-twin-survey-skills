@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.3.0 (2026-12-29)
+
+### New
+- **Technical specification:** what each device, controller, network, supply and cable must do, with quantities read from the BOM. Missing values are marked "To confirm".
+- **Implementation plan:** tasks, order and responsibilities from the survey. Durations come only from people. With all durations it shows dates, slack and a bar chart.
+- **PDF:** `--pdf` saves the Word documents as PDF. This needs LibreOffice.
+- **Indian standards:** a list of 51 standards, codes and rules to check against, each with edition, link and check date. Three are marked not verified. No document claims compliance.
+- **Final check:** flags claims of compliance and replaced editions of the listed Indian standards.
+- **Full package:** makes the specification and the plan as documents 7 and 8.
+
+### Corrected
+- The Point Map of the BOM now finds devices inside ranges such as "AHU-1-SAT to AHU-4-SAT". Before, it could say "device not decided" for some of them.
+
 ## 1.2.1 (2026-12-29)
 
 Corrections to the calculations of 1.1.0 and 1.2.0. If you made a BOM or IO summary with one of those versions, make it again.
