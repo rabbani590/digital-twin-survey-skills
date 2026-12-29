@@ -11,6 +11,7 @@ import importlib.util
 import json
 import pathlib
 import re
+import shutil
 import socket
 import struct
 import subprocess
@@ -454,6 +455,29 @@ class Interoperability(unittest.TestCase):
         d, p = test([device(way="MQTT", Port=port)], [point("e", **{r: "site/em1", f: "data.kwh"}), point("x", **{r: "site/em1", f: "data.no"}), point("q", **{r: "site/none"})], listen=3)
         self.assertEqual((d["D"]["state"], p["e"]["value"], p["x"]["state"], p["q"]["state"]), ("Answered", 512.5, "Refused", "No answer"))
         self.assertIn("age is not known", p["e"]["why"])
+
+    @have("amqtt")
+    @unittest.skipUnless(shutil.which("openssl"), "openssl is not installed")
+    def test_mqtt_encrypted(self):
+        """The certificate of the broker is checked, and a login travels only over the encrypted link."""
+        from amqtt.broker import Broker
+        port, tmp = free_port(), tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        cert, key = f"{tmp.name}/c.pem", f"{tmp.name}/k.pem"
+        subprocess.run(["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-keyout", key, "-out", cert, "-days", "2", "-subj", "/CN=localhost", "-addext", "subjectAltName=IP:127.0.0.1"], check=True, capture_output=True)
+
+        async def start():
+            b = Broker({"listeners": {"default": {"type": "tcp", "bind": f"127.0.0.1:{port}", "ssl": True, "certfile": cert, "keyfile": key}}, "plugins": {"amqtt.plugins.authentication.AnonymousAuthPlugin": {"allow_anonymous": True}}})
+            await b.start()
+            return b.shutdown
+        server = Server(start)
+        self.addCleanup(server.stop)
+        with self.assertRaisesRegex(wire.Refused, "certificate|self-signed|self signed"):
+            wire.mqtt_listen("127.0.0.1", port, ["a/b"], 1)
+        got = wire.mqtt_listen("127.0.0.1", port, ["a/b"], 1, "user", "secret", True, cert)
+        self.assertIsInstance(got["a/b"], wire.Silent)  # connected and subscribed; nobody sent a message
+        d, _ = test([device(way="MQTT", Port=1883, **{"User name": "user"})], [point("a", **{"Register, object or topic": "a/b"})])
+        self.assertIn("unencrypted", d["D"]["why"])
 
     @have("asyncua")
     def test_opc_ua(self):
