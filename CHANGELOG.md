@@ -4,6 +4,7 @@
 
 ### New
 - **Protocol test:** a kit for the team's laptop that reads Modbus, BACnet/IP, MQTT and OPC UA devices from a list, and compares registers, data types, word order and scale with the point map. It has no write function, and it contacts nothing without a recorded permission. Tested against simulators, no real device read yet.
+- **Evidence score:** shows how well each finding, option and saving is supported by measurements, bills, photos or documents, and what is missing. Without the needed evidence there is no score. It never changes scores given by people. New optional survey field: `evidence_items`. The full package makes it in `internal`.
 - **OT security:** questions about the control network, fitted to the survey, and a Word report with weaknesses, priorities, owners and open points. No scan, no score and no compliance claim.
 
 ## 1.5.0 (2026-12-29)

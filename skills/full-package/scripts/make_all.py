@@ -18,7 +18,7 @@ import survey_common as sc
 MADE = ("client/1-site-survey-report.docx", "client/2-io-summary.xlsx", "client/3-bom.xlsx", "client/4-digital-twin-3d.html", "client/5-solution-document.docx",
         "client/6-system-architecture.html", "client/7-technical-specification.docx", "client/8-implementation-plan.docx",
         "internal/boq.xlsx", "internal/bom-full.xlsx", "internal/supplier-price-request.xlsx", "internal/open-points-for-our-team.md", "internal/survey-used.json",
-        "internal/engineering-calculations.xlsx", "internal/calculations.json", "internal/calculation-check.xlsx", "internal/calculation-check.json",
+        "internal/engineering-calculations.xlsx", "internal/calculations.json", "internal/calculation-check.xlsx", "internal/calculation-check.json", "internal/evidence-scores.xlsx", "internal/evidence-scores.json",
         *(f"internal/design/{n}" for n in ("detailed-engineering-design.docx", "functional-design-specification.docx", "integration-specification.xlsx",
                                            "risk-gap-traceability.xlsx", "solution-options.docx")))
 SKILLS = pathlib.Path(__file__).resolve().parents[2]
@@ -117,6 +117,8 @@ def main():
         given = [x for pair in made if pair[1].exists() for x in pair]
         if given:
             step("Calculation check", "calculation-check/scripts/check_calculations.py", work, internal / "calculation-check.xlsx", *given, "--json", internal / "calculation-check.json")
+        known = [("--calculations", internal / "calculations.json"), ("--check", internal / "calculation-check.json")]
+        step("Evidence scores", "evidence-score/scripts/evidence_score.py", work, internal / "evidence-scores.xlsx", *[x for pair in known if pair[1].exists() for x in pair], "--json", internal / "evidence-scores.json")
         plan = pathlib.Path(a.plan).resolve() if a.plan else None
         if not plan and not (internal / "plan-inputs.json").exists():
             step("Plan inputs", "implementation-plan/scripts/implementation_plan.py", work, "--start", internal / "plan-inputs.json")

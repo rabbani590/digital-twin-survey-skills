@@ -23,6 +23,7 @@ Claude skills that turn a building or plant survey into the documents a digital 
 | [implementation-plan](skills/implementation-plan) | Tasks, order and responsibilities, with dates and a bar chart once you give the durations |
 | [engineering-calculations](skills/engineering-calculations) | An Excel workbook with live formulas for tanks, pipes, pumps, transformer load, power factor, chillers, bills and energy or water balances. A missing input leaves the result open |
 | [calculation-check](skills/calculation-check) | A second calculation of the figures in the calculations, IO summary, BOM and ROI by separate code, with every difference listed and a sheet for your engineer to sign |
+| [evidence-score](skills/evidence-score) | A score for how well each finding, option and saving is supported, with what would raise it. It scores the proof, not which option is best |
 | [engineering-design](skills/engineering-design) | Drafts for your engineer: detailed engineering design (DED), functional design specification (FDS), integration specification with a mapping sheet for each protocol, a risk, gap and traceability register, and a comparison of options |
 | [testing-handover](skills/testing-handover) | Installation schedule with sensor layouts, FAT and SAT procedures and one Excel test record. From the filled record: commissioning report, as-built documents, handover report and O&M manual |
 | [protocol-test](skills/protocol-test) | A test kit for your laptop that reads the listed meters and controllers on site, never writes to them, and compares them with the point map |
@@ -78,6 +79,7 @@ You don't need special commands. Ask in your own words and attach what you have:
 | Implementation plan | implementation plan, project schedule, tasks and responsibilities |
 | Engineering calculations | tank size, pump power, pipe velocity, power factor, water or energy balance |
 | Calculation check | verify the calculations, double-check the quantities, are these numbers right |
+| Evidence score | how sure are we, what backs this recommendation, which recommendations are weak |
 | Engineering design | DED, FDS, integration specification, point mapping, risk register, gap analysis, compare options |
 | Testing and handover | FAT, SAT, commissioning, sensor layout, installation schedule, punch list, O&M manual, as-built, handover |
 | Protocol test | test Modbus or BACnet communication, check the registers, why does this meter show a wrong value |
@@ -223,6 +225,7 @@ The form works without a signal and keeps the survey on the phone until you save
 - "Make a water balance from these meter readings and bills."
 - "Which figures do you still need for the calculations?"
 - "Check the numbers in the IO summary and BOM a second way."
+- "How well is each recommendation supported, and what proof is missing?"
 
 ### Engineering design
 
@@ -339,6 +342,7 @@ python3 skills/solution-document/scripts/solution_document.py examples/survey.js
 - A DWG drawing must be exported as DXF first. How well handwriting is read has not been measured, so check those values.
 - No engineer has reviewed the calculations. The calculation check is a second calculation by software. It can't find a wrong reading, and it does not cover accessory allowances, man-hours or the BOQ.
 - PDF files are made with LibreOffice and compared with the Word file. The comparison needs `pdftotext`. Without it you get a warning: compare the two yourself.
+- Evidence scores use points and limits that this pack chose, without a published source. A high score means good proof, not a right decision.
 - The protocol test was tested against simulators. No real device has been read with it yet. Start with one device that is not critical, and only with the owner's permission.
 - The security assessment works from people's answers. Nobody tests the network, no security specialist has reviewed the questions, and it is no proof of compliance.
 - Engineering hours come only from what your team records. Without a recorded baseline, no time saved is shown.

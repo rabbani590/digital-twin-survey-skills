@@ -579,6 +579,29 @@ def check_network(data, panels, zones, taken):
     return errors
 
 
+EVIDENCE = ("measured", "bill", "document", "nameplate", "photo", "seen", "stated", "published", "assumed")
+
+
+def check_evidence(who, row):
+    """Errors in 'evidence_items' of a finding or of an option."""
+    items = row.get("evidence_items")
+    if items is None:
+        return []
+    if not isinstance(items, list) or not all(isinstance(i, dict) for i in items):
+        return [f"{who}: evidence_items must be a list of objects"]
+    errors = []
+    for i in items:
+        if i.get("kind") not in EVIDENCE:
+            errors.append(f"{who}: the kind of evidence must be one of {', '.join(EVIDENCE)}")
+        elif not i.get("source") and i["kind"] not in ("seen", "assumed"):
+            errors.append(f"{who}: evidence of the kind '{i['kind']}' needs a source")
+        elif i["kind"] == "published" and not re.match(r"https?://\S+", str(i["source"])):
+            errors.append(f"{who}: published evidence needs a link in 'source'")
+        if i.get("checked") not in (None, True, False):
+            errors.append(f"{who}: 'checked' of evidence must be true or false")
+    return errors
+
+
 def check_design(data, tags):
     """Errors in the fields that the engineering design documents read: decisions, risks, links, alarms and phases."""
     errors, ids = [], {}
@@ -604,6 +627,7 @@ def check_design(data, tags):
     decided = {i for i, n in ids.items() if n == "decisions"}
     for i, f in enumerate(data["findings"]):
         links(f"findings[{i}]", f, "leads_to", tags | decided)
+        errors.extend(check_evidence(f"finding {f.get('id') or i + 1}", f))
     for d in data.get("decisions") or []:
         who = f"decision {d.get('id')}"
         links(who, d, "based_on", tags | set(ids))
@@ -627,6 +651,7 @@ def check_design(data, tags):
         if d.get("status") == "decided" and not d.get("decided_by"):
             errors.append(f"{who}: decided, but 'decided_by' is empty")
         for o in options:
+            errors.extend(check_evidence(f"{who}, {o['name']}", o))
             for field in ("scores", "suggested_scores", "values"):
                 v = o.get(field) or {}
                 if not isinstance(v, dict):

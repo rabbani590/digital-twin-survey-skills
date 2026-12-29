@@ -30,6 +30,13 @@ class Revisions(unittest.TestCase):
         self.assertEqual(r.returncode == 0, ok, r.stdout + r.stderr)
         return r.stdout + r.stderr
 
+    def test_evidence_sources_stay_out_of_the_client_list(self):
+        for name, sheet in (("a", "Old sheet ZQX7"), ("b", "New sheet ZQX7")):
+            data = {**OLD, "findings": [{"id": "F-1", "location": "P-01", "observation": "Leak", "evidence_items": [{"kind": "measured", "source": sheet}]}]}
+            (self.dir / f"{name}.json").write_text(json.dumps(data), encoding="utf-8")
+        self.assertNotIn("ZQX7", self.run_it(SCRIPT, "a.json", "b.json", "--client"))
+        self.assertIn("ZQX7", self.run_it(SCRIPT, "a.json", "b.json"))
+
     def test_next_number(self):
         for now, want in (("R01", "R02"), ("R09", "R10"), ("Rev 3", "Rev 4"), ("A", "B"), (2, "3"), (None, "R02"), ("v1.9", "v1.10")):
             self.assertEqual(cr.next_revision(now), want)
