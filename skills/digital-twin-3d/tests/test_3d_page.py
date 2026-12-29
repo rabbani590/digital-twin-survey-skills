@@ -82,10 +82,54 @@ class Page(unittest.TestCase):
         self.assertIn("not to be connected", str(m["equipment"][0]["details"]))
         self.assertEqual(m["equipment"][1]["details"], [])
 
+    def test_buildings_stand_side_by_side(self):
+        data = self.survey(assets=[{"tag": "P1", "type": "pump", "zone": "B1"}])
+        data["floors"] = [{"id": "G", "building": "Main", "height_m": 4}, {"id": "F1", "building": "Main", "height_m": 4}, {"id": "P", "building": "Plant", "height_m": 5}]
+        data["zones"] += [{"id": "A1", "floor": "F1"}, {"id": "B1", "floor": "P"}]
+        m = self.build(data)
+        f = {x["id"]: x for x in m["floors"]}
+        self.assertEqual([f[i]["elev"] for i in ("G", "F1", "P")], [0, 4, 0])
+        self.assertEqual([f[i]["level"] for i in ("G", "F1", "P")], [0, 1, 0])
+        self.assertEqual(f["G"]["dx"], 0)
+        self.assertGreater(f["P"]["dx"] + f["P"]["x"], 10)
+        self.assertEqual(next(z for z in m["zones"] if z["id"] == "B1")["w"], page.ROOM[0])  # not the outline of the other building
+        self.assertTrue(any("Plant" in n and "beside" in n for n in m["notes"]))
+
+    def test_buildings_with_measured_places_stay_there(self):
+        data = self.survey()
+        data["floors"] = [{"id": "G", "building": "Main"}, {"id": "P", "building": "Plant"}]
+        data["zones"].append({"id": "B1", "floor": "P", "x": 30, "y": 0, "length_m": 5, "width_m": 5})
+        self.assertEqual([f["dx"] for f in self.build(data)["floors"]], [0, 0])
+
+    def test_mezzanine_stays_inside_its_floor(self):
+        data = self.survey()
+        data["floors"] = [{"id": "G", "height_m": 6}, {"id": "M", "mezzanine_of": "G"}, {"id": "F1", "height_m": 4}]
+        data["zones"] += [{"id": "MZ", "floor": "M"}, {"id": "T", "floor": "F1"}]
+        f = {x["id"]: x for x in self.build(data)["floors"]}
+        self.assertEqual(f["F1"]["elev"], 6)
+        self.assertTrue(0 < f["M"]["elev"] and f["M"]["elev"] + f["M"]["h"] <= 6.001)
+        self.assertEqual((f["M"]["level"], f["F1"]["level"]), (0, 1))
+
+    def test_written_size_against_drawn_shape(self):
+        data = self.survey()
+        data["zones"][0].update(length_m=10, width_m=10.5)
+        self.assertFalse(any("written size" in n for n in self.build(data)["notes"]))
+        data["zones"][0]["width_m"] = 6
+        self.assertTrue(any("written size" in n for n in self.build(data)["notes"]))
+
+    def test_calculated_and_replaced_meters(self):
+        m = self.build(self.survey(devices=[
+            {"tag": "OLD", "zone": "Z", "status": "existing", "system": "water"}, {"tag": "NEW", "zone": "Z", "status": "new", "replaces": "OLD", "system": "water"},
+            {"tag": "SUM", "zone": "Z", "status": "new", "source": "calculated", "formula": "NEW", "system": "water"}]))
+        self.assertEqual([p["id"] for p in m["points"]], ["OLD", "NEW"])
+        self.assertIn("replaced by NEW", str(m["points"][0]["details"]))
+
     def test_shapes(self):
         for row, shape in (({"type": "pump_panel"}, "cabinet"), ({"name": "Chilled water pump 2"}, "pump"), ({"type": "ahu"}, "ahu"),
                            ({"name": "Solar panels"}, "solar"), ({"type": "cooling_tower"}, "cooling_tower"), ({"name": "RO plant"}, "vessels"),
-                           ({"name": "Product scale"}, "box"), ({"type": "tanks"}, "tank")):
+                           ({"name": "Product scale"}, "box"), ({"type": "oxygen_generator"}, "vessels"), ({"name": "Diesel generator"}, "generator"), ({"name": "Oxygen manifold"}, "manifold"),
+                           ({"name": "Evaporative condenser 1"}, "evap_condenser"), ({"name": "Ammonia receiver"}, "receiver"), ({"type": "silo"}, "silo"), ({"type": "pipe", "name": "CHW pump header"}, "pipe"),
+                           ({"name": "Cold room evaporator"}, "unit_cooler"), ({"name": "Milk pasteuriser"}, "pasteuriser"),  ({"type": "tanks"}, "tank")):
             self.assertEqual(page.equipment_shape(row)[0], shape, row)
 
     def test_viewer_draws_every_shape(self):

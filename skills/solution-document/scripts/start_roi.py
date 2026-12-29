@@ -7,6 +7,7 @@ Costs are left empty (null) for the user to supply.
 import argparse
 import json
 import pathlib
+import re
 import sys
 
 import survey_common as sc
@@ -28,13 +29,17 @@ def main():
     a = ap.parse_args()
     if pathlib.Path(a.output).exists():
         sys.exit(f"{a.output} already exists. Move it first, so that its figures are not lost.")
-    key, prof = profile(sc.load(a.survey)["project"])
+    survey = sc.load(a.survey)
+    key, prof = profile(survey["project"])
     rates = json.loads(RATES.read_text(encoding="utf-8"))
     energy = rates["energy"][key]
     data = {"currency": a.currency, "period_years": 5, "first_year_percent": 50, "discount_percent": None,
             "capital": [{"name": "Equipment, installation and software setup", "amount": None, "basis": "quote", "source": ""}],
             "running": [{"name": "Hosting, licences and support", "amount": None, "basis": "quote", "source": ""}],
             "savings": [saving("Energy", energy), saving("Maintenance", rates["maintenance"])]}
+    if any(d.get("system") == "water" and re.search(r"meter", str(d.get("description")), re.I) for d in survey["devices"]):
+        data["savings"].append({"name": "Water", "baseline": None, "basis": "client", "source": "", "percent": {"low": None, "base": None, "high": None},
+                                "percent_basis": "assumed", "percent_source": "No published rate is supplied. Agree one with the client, for example from measured night flow"})
     with open(a.output, "w", encoding="utf-8") as f:
         json.dump(data, f, indent=1, ensure_ascii=False)
     print(f"Wrote {a.output} for a {prof['label']}")

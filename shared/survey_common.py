@@ -12,9 +12,15 @@ SYSTEMS = ("electrical", "water", "hvac", "air_quality", "other")
 SIGNALS = ("AI", "AO", "DI", "DO", "COMM")
 HARDWIRED = ("AI", "AO", "DI", "DO")
 STATUSES = ("new", "existing", "unknown")
+SCOPES = ("base", "optional", "conditional")
+ACTIONS = ("install", "replace", "integrate", "verify", "integrate_or_replace")
+CONTROL = {"monitor": "Monitoring only. Nothing is switched or adjusted by the system.",
+           "advise": "Monitoring and advice. People make every change.",
+           "operator_approved": "The system may propose a change, and an operator must approve it before it happens.",
+           "automatic": "Automatic control, within limits agreed with the site."}
 DEFAULT_MODULES = {"AI": 8, "AO": 4, "DI": 16, "DO": 8}
 DEFAULT_SPARE = 20  # percent
-LISTS = ("floors", "zones", "assets", "panels", "devices", "points", "findings", "gaps")
+LISTS = ("floors", "zones", "assets", "panels", "devices", "points", "findings", "gaps", "boundaries")
 
 
 def load(path):
@@ -32,7 +38,32 @@ def load(path):
         if not isinstance(value, list) or not all(isinstance(x, dict) for x in value):
             sys.exit(f"{path}: '{key}' must be a list of objects")
         data[key] = value
+    # A meter that is being replaced gives no signals to the new system
+    old = replaced(data)
+    data["points"] = [p for p in data["points"] if p.get("device") not in old]
     return data
+
+
+def replaced(data):
+    """{old tag: new tag} for devices that a new device takes the place of."""
+    return {d["replaces"]: d.get("tag") for d in data["devices"] if isinstance(d.get("replaces"), str) and d["replaces"]}
+
+
+def not_a_device(d):
+    """A calculated value, or a point that another meter already covers. It is listed, but never bought or wired."""
+    return d.get("source") == "calculated" or bool(d.get("covered_by"))
+
+
+def control_text(data):
+    """What the system may do, in one sentence. Monitoring only, unless the project says otherwise."""
+    scope = data["project"].get("control_scope")
+    if not scope and any(p.get("signal") in ("AO", "DO") for p in data["points"]):
+        return "Monitoring, with some control points. The client must approve each one before it is connected."
+    return CONTROL.get(scope or "monitor", CONTROL["monitor"])
+
+
+def in_base(d):
+    return d.get("scope") in (None, "", "base")
 
 
 def is_num(v):
@@ -47,15 +78,16 @@ def compress_tags(tags):
     """'FM-01, X-9, FM-02, FM-03' becomes 'FM-01 to FM-03, X-9'. Runs shorter than three stay as they are."""
     runs, stems = [], {}
     for tag in tags:
-        m = re.fullmatch(r"(.*?)(\d+)", str(tag))
-        stems.setdefault(m[1] if m else str(tag), []).append((int(m[2]) if m else 0, tag, m))
+        m = re.fullmatch(r"(.*?)(\d+)([-.][A-Za-z][\w.-]*)?", str(tag))  # AHU-01-SAT counts by its middle number
+        stems.setdefault((m[1], m[3]) if m else str(tag), []).append((int(m[2]) if m else 0, tag, m))
     for _, tag, m in (row for rows in stems.values() for row in sorted(rows, key=lambda r: r[0])):
         last = runs[-1] if runs else None
-        if m and last and last["stem"] == m[1] and int(m[2]) == last["n"] + 1 and len(m[2]) == len(last["digits"]):
+        if m and last and last["stem"] == (m[1], m[3]) and int(m[2]) == last["n"] + 1 and (
+                len(m[2]) == len(last["digits"]) or not any(len(n) > 1 and n[0] == "0" for n in (m[2], last["digits"]))):
             last["tags"].append(tag)
             last["n"] += 1
         else:
-            runs.append({"stem": m[1] if m else None, "n": int(m[2]) if m else 0, "digits": m[2] if m else "", "tags": [tag]})
+            runs.append({"stem": (m[1], m[3]) if m else None, "n": int(m[2]) if m else 0, "digits": m[2] if m else "", "tags": [tag]})
     out = []
     for r in runs:
         out += [f"{r['tags'][0]} to {r['tags'][-1]}"] if len(r["tags"]) > 2 else [str(t) for t in r["tags"]]
@@ -88,6 +120,75 @@ def names_tag(tag, text, ranges=None):
     m = re.fullmatch(r"(.*?)(\d+)", tag)
     return bool(m) and any(m[1].lower() == stem and a <= int(m[2]) <= b and len(m[2]) == max(w, len(str(int(m[2]))))
                            for stem, a, b, w in (tag_ranges(text) if ranges is None else ranges))
+
+
+INCH = {0.5: 15, 0.75: 20, 1: 25, 1.25: 32, 1.5: 40, 2: 50, 2.5: 65, 3: 80, 4: 100, 5: 125, 6: 150, 8: 200, 10: 250, 12: 300, 14: 350, 16: 400}
+
+
+def pipe_sizes(text):
+    """{DN number: as written}. Inches become the nearest nominal size, so 2 inch and DN50 agree."""
+    out = {}
+    for m in re.finditer(r"\bDN\s?(\d+)", str(text), re.I):
+        out.setdefault(m[1], f"DN{m[1]}")
+    for m in re.finditer(r"(?<![\d./-])(?:(\d+)[ -])?(\d+)(?:/(\d+)|(\.\d+))?\s?-?(?:inch(?:es)?\b|[\"\u201d\u2033])", str(text), re.I):
+        value = float(m[2] + (m[4] or "")) / float(m[3] or 1) + (float(m[1]) if m[1] and m[3] else 0) if m[3] != "0" else 0
+        if value in INCH:
+            out.setdefault(str(INCH[value]), f"{value:g} inch, which is DN{INCH[value]}")
+    return out
+
+
+def own_text(d):
+    return f"{d.get('description') or ''} {d.get('spec') or ''}"
+
+
+def around(a):
+    return " ".join(str(a.get(k) or "") for k in ("name", "type", "medium"))
+
+
+def is_electrical(d):
+    return d.get("system") == "electrical" or bool(re.search(r"(energy|power|electricity|multi-?function) (meter|analy)", str(d.get("description")), re.I))
+
+
+GAS = r"medical (gas|air|vacuum|oxygen)|nitrous|\bmgps\b"
+GAS_HOSPITAL = r"(?<!dissolved )oxygen|\bo2\b|\bn2o\b|\bagss\b|vacuum"
+GAS_PLACE = r"manifold|regulating station|gas shaft|zone valve|valve box|liquid oxygen|oxygen (generator|plant|tank)|medical"
+
+
+def is_medical_gas(d, asset, hospital):
+    """True for a device that opens or reads a medical gas line. Its electrical meters and vibration sensors do not."""
+    own, place = own_text(d), around(asset or {})
+    if is_electrical(d) or re.search(r"vibration|current (switch|sensor)|air[ -]quality|\biaq\b", own, re.I):
+        return False
+    if re.search(GAS, f"{own} {place}", re.I):
+        return True
+    if not hospital or re.search(r"steam|water|\bahu\b|duct|room|natural gas|\blpg\b|\bpng\b|diesel", own, re.I):
+        return bool(hospital and re.search(r"(?<!dissolved )oxygen", own, re.I))
+    if re.search(GAS_HOSPITAL, f"{own} {place}", re.I):
+        return True
+    in_line = re.search(r"flow|meter\b|pressure|regulator|valve|transmitter|gauge", own, re.I)
+    return bool(in_line and (re.search(r"\bco\s?2\b|carbon dioxide|\bair\b.*\b[47](\.0)?\s?bar\b|\b[47](\.0)?\s?bar\b.*\bair\b", f"{own} {place}", re.I)
+                             or re.search(GAS_PLACE, place, re.I)))
+
+
+REFRIGERANT = r"ammonia|\br-?717\b|\bnh3\b|refrigerant|\br-?(22|32|134a|290|404a|407c|410a|448a|449a|507a?|744)\b"
+
+
+def is_refrigerant_line(d, asset):
+    """True for a device that opens a refrigerant line. Clamp-on, room, vibration and electrical devices do not."""
+    own = own_text(d)
+    if is_electrical(d) or not re.search(REFRIGERANT, f"{own} {around(asset or {})}", re.I):
+        return False
+    if re.search(r"clamp|strap|surface|vibration|room|\bgas (leak )?(detector|sensor)|leak|drive|\bvfd\b|water|glycol|brine|ambient|interface|gateway", own, re.I):
+        return False
+    return bool(re.search(r"pressure|flow|meter\b|coriolis|level|valve|temperature|transmitter", own, re.I))
+
+
+BRIDGE = r"\bbridges?\b|converter|pulse (counter|logger)|interface box|data logger"
+
+
+def carries_others(d):
+    """True for a bridge, converter or pulse counter. It passes on the signals of the meters behind it and has none of its own."""
+    return bool(re.search(BRIDGE, str(d.get("description") or d.get("name") or ""), re.I))
 
 
 def group_warnings(warnings):
@@ -184,7 +285,36 @@ def check(data):
                 number(kind, r, k)
             if not r.get("zone"):
                 warnings.append(f"{kind} {r.get('tag')}: no zone recorded")
+    by_tag = index(data["devices"])
+    for d in data["devices"]:
+        if d.get("action") not in (None, "", *ACTIONS):
+            errors.append(f"device {d.get('tag')}: action must be one of {', '.join(ACTIONS)}")
+        if d.get("source") not in (None, "", "metered", "calculated"):
+            errors.append(f"device {d.get('tag')}: source must be metered or calculated")
+        ref("device", d, "covered_by", devices)
+        if re.search(r"4\s*-\s*20|0\s*-\s*10\s*v", str(d.get("spec")), re.I) and re.search(r"lora|wireless|wi-?fi|zigbee", str(d.get("protocol")), re.I):
+            warnings.append(f"device {d.get('tag')}: analog output with a wireless protocol, so its I/O box needs a free analog input")
+        if d.get("scope") not in (None, "", *SCOPES):
+            errors.append(f"device {d.get('tag')}: scope must be base, optional or conditional")
+        ref("device", d, "replaces", devices)
+        if d.get("replaces") in by_tag and (by_tag[d["replaces"]].get("status") != "existing" or d.get("status") != "new"):
+            errors.append(f"device {d.get('tag')}: 'replaces' needs a new device that takes the place of an existing one")
+        reads = d.get("reads")
+        if reads is not None and not (isinstance(reads, list) and all(isinstance(t, str) for t in reads)):
+            errors.append(f"device {d.get('tag')}: reads must be a list of device tags")
+        else:
+            errors.extend(f"device {d.get('tag')}: reads '{t}' is not defined" for t in reads or [] if t not in devices)
+        if carries_others(d) and not reads and d.get("status") == "new":
+            warnings.append(f"device {d.get('tag')}: no meters linked, list them in 'reads'")
+    readers = {}
+    for d in data["devices"]:
+        for t in d["reads"] if isinstance(d.get("reads"), list) else []:
+            readers.setdefault(str(t), []).append(d.get("tag"))
+    warnings.extend(f"device {t}: read by more than one converter" for t, r in readers.items() if len(r) > 1)
     for a in data["assets"]:
+        wanted = a.get("wanted_points")
+        if wanted is not None and not (isinstance(wanted, list) and all(isinstance(w, str) and w.strip() for w in wanted)):
+            errors.append(f"asset {a.get('tag')}: wanted_points must be a list of text")
         size = a.get("size_m")
         if size is not None and not (isinstance(size, list) and len(size) == 3 and all(is_num(s) and s > 0 for s in size)):
             errors.append(f"asset {a.get('tag')}: size_m must be [length, width, height]")
@@ -195,6 +325,8 @@ def check(data):
         if d.get("priority") not in (None, "", "high", "medium", "low"):
             errors.append(f"device {d.get('tag')}: priority must be high, medium or low")
     for r in data["devices"] + data["panels"]:
+        if not_a_device(r):
+            continue
         if r.get("status", "unknown") not in STATUSES:
             errors.append(f"{r.get('tag')}: unknown status '{r['status']}'")
         elif r.get("status", "unknown") == "unknown":
@@ -214,7 +346,7 @@ def check(data):
             if photos is not None and not (isinstance(photos, list) and all(
                     isinstance(p, dict) and isinstance(p.get("file"), str) and p["file"] for p in photos)):
                 errors.append(f"{name}[{i}]: photos must be a list of objects with a 'file'")
-    points_by_device = {}
+    points_by_device, old = {}, replaced(data)
     for p in data["points"]:
         ref("point", p, "device", devices, True)
         if p.get("signal") not in SIGNALS:
@@ -224,7 +356,9 @@ def check(data):
         ref("device", d, "asset", assets)
         ref("device", d, "panel", panels)
         tag, pts = d.get("tag"), points_by_device.get(d.get("tag"), [])
-        if not pts:
+        if not_a_device(d):
+            continue
+        if not pts and tag not in old and not carries_others(d):
             warnings.append(f"device {tag}: no points")
         if pts and not d.get("panel"):
             warnings.append(f"device {tag}: no panel assigned")
@@ -240,6 +374,22 @@ def check(data):
                 warnings.append(f"device {tag}: cable length not measured")
         elif d.get("status") != "existing" and str(d.get("protocol", "")).lower() not in ("lorawan", "wireless", "wi-fi", "wifi"):
             warnings.append(f"device {tag}: no cable recorded")
+    if data["project"].get("control_scope") not in (None, "", *CONTROL):
+        errors.append(f"project.control_scope must be one of {', '.join(CONTROL)}")
+    if data["project"].get("control_scope") in ("monitor", "advise") and any(p.get("signal") in ("AO", "DO") for p in data["points"]):
+        warnings.append("the project only monitors, but the points include commands (AO or DO)")
+    by_floor = {f.get("id"): f for f in data["floors"]}
+    for f in data["floors"]:
+        parent = f.get("mezzanine_of")
+        if parent and (parent not in by_floor or parent == f.get("id") or by_floor[parent].get("mezzanine_of")):
+            errors.append(f"floor {f.get('id')}: mezzanine_of '{parent}' must be another full floor")
+    for b in data.get("boundaries") or []:
+        for field, allowed in (("includes", assets), ("meters", devices)):
+            tags = b.get(field) or []
+            if not isinstance(tags, list):
+                errors.append(f"boundary {b.get('id')}: {field} must be a list of tags")
+            else:
+                errors.extend(f"boundary {b.get('id')}: {field} '{t}' is not defined" for t in tags if t not in allowed)
     design = data["design"]
     for k in ("spare_percent", "cable_wastage_percent"):
         if design.get(k) is not None and (not is_num(design[k]) or design[k] < 0):
@@ -280,6 +430,12 @@ def modules_needed(count, spare, channels):
         return 0
     # integer-safe: round before ceil so 10 * 1.2 does not become 12.0000001
     return math.ceil(round(count * (1 + spare / 100), 6) / channels)
+
+
+def without_options(data):
+    """The survey with only the devices and points of the base scope."""
+    extra = {d["tag"] for d in data["devices"] if not in_base(d)}
+    return {**data, "devices": [d for d in data["devices"] if d["tag"] not in extra], "points": [p for p in data["points"] if p.get("device") not in extra]}
 
 
 def panel_counts(data):

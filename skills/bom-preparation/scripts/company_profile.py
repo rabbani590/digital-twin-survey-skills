@@ -8,14 +8,15 @@ import survey_common as sc
 
 NAME = "company-profile.json"
 KEYS = {"company", "currency", "spare_percent", "cable_wastage_percent", "module_channels", "cable_drum_m",
-        "preferred_makes", "accessories", "columns"}
+        "preferred_makes", "accessories", "columns", "labels_per_cable", "labour_norms", "coordination_percent", "hours_per_day", "controller_frames", "document"}
+HOURS = ("mechanical", "instrument", "commissioning", "supervision")
 ACCESSORY_KEYS = {"skip", "change", "add_per_device", "add_per_new_panel"}
 ITEM_KEYS = ("category", "description", "spec", "qty", "unit", "note")
 CHANGE_KEYS = {"category", "description", "spec", "note", "status"}
 # field: (heading, width)
 FIELDS = {"item": ("Item", 6), "category": ("Category", 20), "description": ("Description", 30), "spec": ("Specification", 32),
           "make": ("Make / model", 16), "qty": ("Qty", 8), "unit": ("Unit", 7), "unit_price": ("Unit price", 12),
-          "amount": ("Amount", 13), "status": ("Status", 12), "basis": ("Quantity basis", 40), "note": ("Note", 40), "blank": ("", 14)}
+          "amount": ("Amount", 13), "status": ("Status", 12), "basis": ("Quantity basis", 40), "note": ("Note", 40), "hold": ("Hold", 8), "blank": ("", 14)}
 DEFAULT_COLUMNS = [f for f in FIELDS if f != "blank"]
 NEEDED = ("description", "qty", "unit", "category", "unit_price", "amount", "status")  # the Summary sheet reads these
 
@@ -40,7 +41,7 @@ def load(path, categories, statuses, known):
     if not isinstance(p, dict):
         sys.exit(f"{path}: the top level must be an object")
     bad += [f"unknown setting '{k}' (use {', '.join(sorted(KEYS))})" for k in p if k not in KEYS]
-    for k in ("spare_percent", "cable_wastage_percent", "cable_drum_m"):
+    for k in ("spare_percent", "cable_wastage_percent", "cable_drum_m", "labels_per_cable", "coordination_percent", "hours_per_day"):
         if p.get(k) is not None and (not sc.is_num(p[k]) or p[k] < 0):
             bad.append(f"{k} must be zero or more")
     mods = p.get("module_channels") or {}
@@ -49,6 +50,19 @@ def load(path, categories, statuses, known):
     for i, m in enumerate(listed(p, "preferred_makes", bad), 1):
         if not m.get("match") or not m.get("make"):
             bad.append(f"preferred_makes {i} needs match and make")
+    for i, n in enumerate(listed(p, "labour_norms", bad), 1):
+        hours = [n.get(k) for k in HOURS if n.get(k) is not None]
+        if not n.get("match") or not hours or any(not sc.is_num(h) or h < 0 for h in hours) or set(n) - {"match", *HOURS}:
+            bad.append(f"labour_norms {i} needs match and hours per point for one or more of {', '.join(HOURS)}")
+        else:
+            try:
+                re.compile(str(n["match"]))
+            except re.error as e:
+                bad.append(f"labour_norms {i}: '{n['match']}' is not a valid pattern: {e}")
+    for i, f in enumerate(listed(p, "controller_frames", bad), 1):
+        parts = [f] + ([f["expansion"]] if isinstance(f.get("expansion"), dict) else [])
+        if not f.get("name") or any(type(x.get(k, 0)) is not int or x.get(k, 0) < 0 for x in parts for k in (*sc.HARDWIRED, "universal", "max")):
+            bad.append(f"controller_frames {i} needs a name, and whole numbers for AI, AO, DI, DO, universal and expansion")
     acc = p.get("accessories") or {}
     if not isinstance(acc, dict):
         bad.append("accessories must be an object")
@@ -114,6 +128,8 @@ def apply_design(profile, data):
 
 def merge_rules(profile, rules):
     acc = profile.get("accessories") or {}
+    if profile.get("labels_per_cable") is not None:
+        rules = {**rules, "labels_per_cable": profile["labels_per_cable"]}
     return {**rules, "per_device": rules["per_device"] + (acc.get("add_per_device") or []),
             "per_new_panel": rules["per_new_panel"] + (acc.get("add_per_new_panel") or [])}
 
@@ -132,7 +148,7 @@ def make_for(profile, ln):
     text = f"{ln['description']} {ln['spec']}".lower()
     for m in profile.get("preferred_makes") or []:
         if str(m["match"]).lower() in text:
-            return m["make"] + ("" if m.get("or_equal") is False else " or equal")
+            return m["make"] + ("" if m.get("or_equal") is False or re.search(r"\bor (equal|equivalent|similar)|approved equal", str(m["make"]), re.I) else " or equal")
     return ""
 
 

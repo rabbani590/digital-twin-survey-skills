@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Build a client-ready Word solution document, with an ROI story, from survey.json.
 
-Usage: python3 solution_document.py survey.json solution.docx [--roi roi-inputs.json] [--bom bom.xlsx]
+Usage: python3 solution_document.py survey.json solution.docx [--roi roi-inputs.json] [--bom bom.xlsx] [--profile company-profile.json]
 
-Without complete ROI inputs the document is still built, and it lists what the
-ROI needs instead of showing a figure. When only the project cost is missing,
+What only your own team must settle goes into a second file, solution-internal.md, and
+to the terminal. Without complete ROI inputs the document is still built, and it says how
+savings will be measured instead of showing a figure. When only the project cost is missing,
 it shows the highest cost that the savings can repay.
 """
 import argparse
@@ -13,6 +14,7 @@ import pathlib
 import re
 import sys
 
+import content
 import roi
 import survey_common as sc
 
@@ -64,15 +66,50 @@ def plain_checks(warnings):
             for text, tags in groups.items()]
 
 
+def company(survey, given):
+    """The 'document' part of the company settings: company, logo, number, confidentiality. All may be blank."""
+    path = pathlib.Path(given) if given else pathlib.Path(survey).resolve().parent / "company-profile.json"
+    if not given and not path.exists():
+        return {}
+    try:
+        found = json.loads(path.read_text(encoding="utf-8-sig"))
+    except (OSError, ValueError) as e:
+        sys.exit(f"Cannot read {path}: {e}")
+    look = found.get("document") if isinstance(found, dict) else None
+    look = {k: str(v) for k, v in (look or {}).items() if v}
+    if look.get("logo"):
+        logo = (path.resolve().parent / look["logo"]).resolve()
+        if logo.exists():
+            look["logo"] = str(logo)
+        else:
+            print(f"WARNING logo {look['logo']} was not found, so it is left out", file=sys.stderr)
+            look.pop("logo")
+    return look
+
+
+def document_title(project):
+    if project.get("document_title"):
+        return str(project["document_title"])
+    kind = "Monitoring and control solution" if project.get("control_scope") in ("operator_approved", "automatic") else "Digital twin solution"
+    return f"{kind} for {project.get('site') or 'the site'}"
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("survey")
     ap.add_argument("output")
     ap.add_argument("--roi", help="ROI inputs file")
     ap.add_argument("--bom", help="priced BOM workbook, used for the project cost")
+    ap.add_argument("--profile", help="company settings with a 'document' part. company-profile.json beside the survey is used if it exists")
     a = ap.parse_args()
     data = sc.load(a.survey)
     warnings = sc.report_checks(data)
+    look = company(a.survey, a.profile)
+    old = sc.replaced(data)
+    options = [d for d in data["devices"] if not sc.in_base(d) and not sc.not_a_device(d)]
+    data = sc.without_options(data)
+    everything = data["devices"]
+    data["devices"] = [d for d in data["devices"] if d["tag"] not in old and not sc.not_a_device(d)]
     # The client's "no" wins: nothing is proposed for an asset marked monitor: false.
     refused = {x["tag"] for x in data["assets"] if x.get("monitor") is False}
     dropped = {x["tag"] for x in data["devices"] if x.get("asset") in refused}
@@ -105,6 +142,7 @@ def main():
                 print("ERROR  ", e, file=sys.stderr)
             sys.exit(f"{len(errors)} error(s). Fix the ROI inputs and run again.")
     ready = bool(inputs) and not missing
+    internal = []
 
     try:
         from docx import Document
@@ -217,9 +255,26 @@ def main():
     high = [f for f in data["findings"] if f.get("priority") == "high" and f.get("urgent") is not False]
     rest = sorted((f for f in data["findings"] if f not in high), key=lambda f: ORDER.get(f.get("priority"), 3))
 
+    options = [d for d in options if d.get("asset") not in refused]
     outside = [x.get("name") or x["tag"] for x in undecided if x.get("system") in ("electrical", "hvac", "water")]
     outside += [f"{x.get('description') or x['tag']} (not decided)" for x in data["devices"] if x.get("status") not in ("new", "existing")]
-    doc.add_heading(f"Digital twin solution for {site}", 0)
+    head, foot = sec.header.paragraphs[0], sec.footer.paragraphs[0]
+    if look.get("logo"):
+        head.add_run().add_picture(look["logo"], height=Cm(1))
+        head.add_run("   ")
+    head.add_run("   |   ".join(x for x in (look.get("company"), look.get("number"), f"Revision {pr['revision']}" if pr.get("revision") else "") if x)).font.size = Pt(8.5)
+    foot.add_run(f"{look['confidentiality']}   |   " if look.get("confidentiality") else "").font.size = Pt(8.5)
+    foot.add_run("Page ").font.size = Pt(8.5)
+    for kind, text in (("begin", None), (None, "PAGE"), ("end", None)):
+        run = foot.add_run()
+        run.font.size = Pt(8.5)
+        el = OxmlElement("w:fldChar" if kind else "w:instrText")
+        if kind:
+            el.set(qn("w:fldCharType"), kind)
+        else:
+            el.text = text
+        run._r.append(el)
+    doc.add_heading(document_title(pr), 0)
     if pr.get("example"):
         para("This site and all its figures are made up to show how the document looks.", lead="Example only.")
     line = [f"Client: {pr['client']}" if pr.get("client") else "", f"Survey date: {pr['survey_date']}" if pr.get("survey_date") else ""]
@@ -232,7 +287,7 @@ def main():
              f"{'It does' if len(high) == 1 else 'They do'} not depend on this project and should not wait for it.", lead="Act now.")
     if pr.get("summary"):
         para(pr["summary"])
-    para(f"The proposed digital twin brings {listed} into one view, so the team can find waste and faults earlier.")
+    para(f"The proposed digital twin brings {listed} into one view, so the team can find waste and faults earlier. {sc.control_text(data)}")
     if ready:
         verdict = (f"In the base case the {money(base['capital'])} project pays back in {base['payback']:.1f} years and returns "
                    f"{base['roi']:.0f}% over {plural(inputs['period_years'], 'year')}." if base["payback"] is not None else
@@ -242,7 +297,22 @@ def main():
             verdict += " This depends on equipment that is not in the design yet, listed under ROI story."
         para(verdict)
     else:
-        para("The return is not calculated yet, because some figures are still needed. They are listed under ROI story.")
+        para("The return is not calculated in this document. The section on savings says how they will be measured.")
+    existing = sum(1 for d in data["devices"] if d.get("status") == "existing")
+    added = sum(1 for d in data["devices"] if d.get("status") == "new")
+    open_ = len(data["devices"]) - added - existing
+    kit = ", ".join(f"{n} {word}" for n, word in ((added, "new"), (existing, "existing"), (open_, "undecided")) if n)
+    diagram([("Measure", f"{kit} meters and sensors" if kit else "Meters and sensors to be selected"),
+             ("Connect", f"{plural(len(data['panels']), 'panel')} or gateways" if len(data["panels"]) > 1 else data["panels"][0].get("name") or data["panels"][0]["tag"] if data["panels"] else "Panel or gateway to be selected"),
+             ("Understand", "3D view, history and alerts"), ("Act", "Fix, adjust and plan")])
+
+    goals = pr.get("objectives") or []
+    if goals:
+        doc.add_heading("Objectives", 1)
+        rows = [[g.get("objective"), g.get("measure") or "To be agreed", g.get("action") or "To be agreed"] if isinstance(g, dict) else [str(g), "To be agreed", "To be agreed"] for g in goals]
+        table(["Objective", "How it is measured", "What the team does with it"], rows, [5.4, 5.8, 5.8])
+    else:
+        internal.append("The client's objectives are not recorded. Ask for two to four, and add them to project.objectives.")
 
     if high:
         doc.add_heading("Act now, with or without this project", 1)
@@ -251,8 +321,12 @@ def main():
               [[f.get("location"), f.get("observation"), f.get("recommendation"), f.get("evidence")] for f in high], [3.4, 4.6, 5, 4])
 
     doc.add_heading("The need", 1)
-    para(f"Common problems at this type of {prof['label']}:")
-    bullets(prof["pains"])
+    pains, dropped = content.true_here(prof["pains"], data)
+    if pains:
+        para(f"Common at a {prof['label']} like this one, and to be checked against its own readings:")
+        bullets(pains)
+    if dropped:
+        internal.append("General wording left out, because the survey does not show its subject: " + " ".join(dropped))
     if rest:
         para("Other findings from the survey. Repairs in this list are separate from the project.")
         table(["Priority", "Location", "Observation", "Recommendation"],
@@ -263,47 +337,60 @@ def main():
 
     doc.add_heading("The solution", 1)
     para("Readings from the site become actions for the team. The savings come from the last step, so someone must own it.")
-    existing = sum(1 for d in data["devices"] if d.get("status") == "existing")
-    added = sum(1 for d in data["devices"] if d.get("status") == "new")
-    open_ = len(data["devices"]) - added - existing
-    kit = ", ".join(f"{n} {word}" for n, word in ((added, "new"), (existing, "existing"), (open_, "undecided")) if n)
-    panels = [p["tag"] + ("" if p.get("status") in ("new", "existing") else " (undecided)") for p in data["panels"]]
-    diagram([("Meters and sensors", kit or "To be selected"),
-             ("Panel or gateway", ", ".join(panels[:3]) + (" and more" if len(panels) > 3 else "") or "To be selected"),
-             ("Digital twin", "3D view, history and alerts"), ("Team acts", "Fix, adjust and plan")])
-    rows = []
     for s in systems:
-        assets = [x for x in connected if (x.get("system") or "other") == s]
-        kinds = {}
-        for x in data["devices"]:
-            if (x.get("system") or "other") == s:
-                status = x.get("status") if x.get("status") in ("new", "existing") else "undecided"
-                k = x.get("description") or x["tag"]
-                kinds.setdefault(status, {}).setdefault(k, 0)
-                kinds[status][k] += 1
-        text = "; ".join(f"{label}: " + ", ".join(f"{n} x {k}" for k, n in kinds[status].items())
-                         for status, label in (("new", "New"), ("existing", "Already on site"), ("undecided", "Not decided")) if status in kinds)
-        rows.append([NAMES[s], ", ".join(x.get("name") or x["tag"] for x in assets) or "Rooms or shared areas", text or "No device chosen yet"])
-    if rows:
-        table(["System", "Equipment connected", "Meters and sensors"], rows, [3, 6, 8])
+        assets = [x for x in connected if (x.get("system") or "other") == s and str(x.get("type") or "").lower() != "pipe"]
+        pipes = [x for x in connected if (x.get("system") or "other") == s and str(x.get("type") or "").lower() == "pipe"]
+        kit_ = [x for x in data["devices"] if (x.get("system") or "other") == s]
+        rows = content.layers(s, assets + pipes, kit_)
+        if rows:
+            doc.add_heading(NAMES[s], 2)
+            table(["Layer", "What is covered", "Meters and sensors", "What the team can do"], rows, [2.8, 4.8, 4.8, 4.6])
+    if options:
+        para("These are priced apart and are not in the base scope:", lead="Options.")
+        rows = []
+        for k in sc.SCOPES[1:]:
+            mine = [d for d in options if d["scope"] == k]
+            if mine:
+                rows.append([k.capitalize(), content.named(mine, "description"), len(mine), "Replace only if the existing meter has no usable output" if k == "conditional" else "The client may add these later"])
+        table(["Scope", "Items", "Quantity", "When it applies"], rows, [2.6, 6.4, 2, 6])
     if refused:
-        para(", ".join(x.get("name") or x["tag"] for x in data["assets"] if x["tag"] in refused) + ".", lead="Not connected, by decision:")
+        para(content.named([x for x in data["assets"] if x["tag"] in refused], most=8) + ".", lead="Not connected, by decision:")
     if undecided:
-        para(", ".join(x.get("name") or x["tag"] for x in undecided) + ". Nothing is proposed for these until the client decides.",
+        para(content.named(undecided, most=8) + ". Nothing is proposed for these until the client decides.",
              lead="Recorded, no decision yet:")
     para("The twin adds information for the team. It does not replace fire, gas, medical or other safety alarms.")
     counts = sc.panel_counts(data)
     if data["points"]:
         para(f"The design collects {plural(len(data['points']), 'signal')}:")
-        table(["Panel", *sc.SIGNALS], [[p, *(str(v[s]) for s in sc.SIGNALS)] for p, v in counts.items()], [5, 2.4, 2.4, 2.4, 2.4, 2.4])
+        rows = [[p, *(str(v[s]) for s in sc.SIGNALS)] for p, v in counts.items()] if len(counts) <= 6 else [
+            [f"All {len(counts)} panels", *(str(sum(v[s] for v in counts.values())) for s in sc.SIGNALS)]]
+        table(["Panel", *sc.SIGNALS], [["Panel to be chosen" if x[0] == "UNASSIGNED" else x[0], *x[1:]] for x in rows], [5, 2.4, 2.4, 2.4, 2.4, 2.4])
     assumed = sum(1 for p in data["points"] if p.get("assumed"))
     if assumed:
-        para(f"{plural(assumed, 'signal')} came from standard practice, not from the survey, and must be confirmed on site.")
+        internal.append(f"{plural(assumed, 'signal')} came from standard practice, not from the survey. Confirm them on site.")
     controls = sum(1 for p in data["points"] if p.get("signal") in ("AO", "DO"))
     if controls:
         para(f"{plural(controls, 'signal')} can start, stop or adjust equipment. The client must approve each one before it is connected.")
 
-    doc.add_heading("ROI story", 1)
+    doc.add_heading("What is not included", 1)
+    lines = [str(x) for x in pr.get("exclusions") or []]
+    lines += [t for t, rx in (("Civil work, scaffolding and making good", "civil|scaffold"), ("Planned shutdowns, which the client arranges", "shutdown"), ("Repair of the faults found in the survey", "repair")) if not re.search(rx, " ".join(lines), re.I)]
+    if not controls:
+        lines.append("Control of equipment. The system only reads")
+    bullets(lines)
+    para("Local controls, fire systems and other safety systems always keep authority.")
+
+    doc.add_heading("Software and use", 1)
+    table(["Application", "What it shows", "What the client gains"], [list(content.SOFTWARE[s]) for s in systems] or [list(content.SOFTWARE["other"])], [3.4, 7, 6.6])
+    para(content.ALERTS, lead="An alert goes one way:")
+    table(["User", "Sees", "Can do"], [list(x) for x in content.ROLES], [3.4, 7, 6.6])
+    meters = [d for d in everything if d["tag"] not in old and not sc.not_a_device(d) and re.search(r"meter", str(d.get("description")), re.I)]
+    calc = content.rules({**data, "devices": everything}, meters)
+    if len(calc) > 1:
+        doc.add_heading("How values are calculated", 1)
+        table(["Value", "Made from", "Rule"], [list(x) for x in calc], [5, 6, 6])
+
+    doc.add_heading("ROI story" if ready else "How savings will be measured", 1)
     if ready:
         spend = "; ".join(f"{r['name'].lower()} costs {money(r['baseline'])} a year" for r in inputs["savings"])
         para(f"Today, {spend}.", lead="Before.")
@@ -383,8 +470,14 @@ def main():
         para("ROI is the net gain over the period divided by the project cost. Tax, inflation and finance costs are left out. "
              "These are estimates, not a guarantee.")
     else:
-        para("These figures are needed before a return can be shown:")
-        bullets(m[0].upper() + m[1:] for m in missing)
+        internal.append("Before a return can be shown, get: " + "; ".join(missing) + ".")
+        baseline = pr.get("savings_method") or {}
+        table(["Step", "How"], [["Baseline", baseline.get("baseline") or "12 months of bills and readings before the change"],
+                                ["Adjustment", baseline.get("adjustment") or "For weather, occupancy or output, using the same period for both figures"],
+                                ["Meters used", baseline.get("meters") or (sc.short_tags(d["tag"] for d in meters) if meters else "To be agreed")],
+                                ["Main measure", prof["measure"]],
+                                ["Review", baseline.get("review") or "Every month with the person who acts on the results"],
+                                ["Owner", baseline.get("owner") or "To be named by the client"]], [3.6, 13.4])
         if inputs and roi.budget_ready(inputs):
             para("The savings and running cost are known, so the highest project cost they can repay is:")
             ends = [y for y in (2, 3, 5) if y <= inputs["period_years"]] or [inputs["period_years"]]
@@ -395,14 +488,13 @@ def main():
             bullets(f"{r['name']}: {money(r['baseline'])} a year ({roi.BASES[r['basis']].lower()}), saving "
                     f"{rate(r)} ({r.get('percent_source') or roi.BASES[r['percent_basis']].lower()})"
                     for r in inputs["savings"])
-        para(f"Once they are known, the main measure to follow is: {prof['measure'][0].lower() + prof['measure'][1:]}.")
     extra = (inputs or {}).get("not_counted") or [prof["not_counted"]]
     para("Benefits that are real but not counted in the return:" if ready else "Benefits to discuss with the client:")
     bullets(extra)
 
     doc.add_heading("Delivery plan", 1)
     para("The client approves each stage before the next one starts.")
-    bullets((["Confirm that the high priority issues have been dealt with."] if high else []) + ["Close the open survey items listed below.",
+    bullets((["Confirm that the high priority issues have been dealt with."] if high else []) + ["Close the decisions listed below.",
              f"Agree the baseline from 12 months of bills. Track it as: {prof['measure'][0].lower() + prof['measure'][1:]}.",
              "Finalise the IO summary and the bill of materials, then confirm the price.",
              "Install during agreed shutdowns and check every signal against a reading on site.",
@@ -412,18 +504,32 @@ def main():
         para("Site limits that affect the plan:")
         bullets(pr["access_limits"])
 
-    doc.add_heading("Open items and assumptions", 1)
-    if data["gaps"]:
-        table(["Open item", "Why it matters", "Action", "Owner"],
-              [[g.get("item"), g.get("why_it_matters"), g.get("action"), g.get("owner")] for g in sc.group_gaps(data["gaps"])], [4.4, 5, 5, 2.6])
-    if warnings:
-        para("Survey data still to complete:")
-        bullets(plain_checks(warnings))
+    doc.add_heading("How the work is accepted", 1)
+    table(["Activity", "Evidence"], [list(x) for x in content.acceptance({**data, "devices": everything}, controls)], [4, 13])
+
+    asks, ours = content.decisions(data, undecided)
+    if asks:
+        doc.add_heading("Decisions to close", 1)
+        para("The design and price can be released when these are settled.")
+        rows = []
+        for name, items in asks.items():
+            rows += [[name if i == 0 else "\u200b", *x] for i, x in enumerate(items[:4])]
+            if len(items) > 4:
+                internal.append(f"{name}: {len(items) - 4} more question(s) for the client: " + "; ".join(x[0] for x in items[4:]))
+        table(["Subject", "Decision", "Effect", "Owner"], rows, [3.2, 6.2, 5, 2.6])
+    internal += [f"{g.get('item')}: {g.get('action') or 'no action recorded'} (owner: {g.get('owner') or 'not assigned'})" for g in ours]
+    internal += plain_checks(warnings)
     if data["design"].get("assumptions"):
-        para("Design assumptions:")
+        doc.add_heading("Assumptions", 1)
         bullets(data["design"]["assumptions"])
     para("This document is based on a visual survey. A qualified engineer must check the design before anything is ordered or connected.")
     doc.save(a.output)
+    beside = pathlib.Path(a.output).with_name(pathlib.Path(a.output).stem + "-internal.md")
+    if internal:
+        beside.write_text("# Internal checks, not for the client\n\n" + "\n".join(f"- {t}" for t in internal) + "\n", encoding="utf-8")
+        print(f"Wrote {beside}: {plural(len(internal), 'point')} for your own team. Do not send it to the client.")
+    elif beside.exists():
+        beside.unlink()
 
     print(f"Wrote {a.output} (site profile: {prof['label']})")
     if ready:

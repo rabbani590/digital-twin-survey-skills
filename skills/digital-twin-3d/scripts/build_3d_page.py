@@ -21,6 +21,14 @@ SYSTEMS = [  # Okabe-Ito colours, chosen to stay distinct with colour blindness
 # (words in the type or name, shape drawn by the viewer, size used only when size_m is missing).
 # The first match wins and type is read before name, so a "pump panel" is a panel. Order matters.
 CATALOG = [
+    ("(?:gas |oxygen |cylinder |medical |nitrous |vacuum |air )*manifold|cylinder bank", "manifold", (3, 0.6, 1.9)),
+    ("(?:oxygen|nitrogen|psa) (?:generator|plant|concentrator)|psa", "vessels", (2.4, 1.2, 2.2)),
+    ("(?:steam|hot water|vapou?r) generator", "boiler", (2.4, 1.3, 1.8)),
+    ("evaporative condenser", "evap_condenser", (4, 2.4, 3.5)), ("silo", "silo", (3.5, 3.5, 9)),
+    ("pasteuri[sz]er|pasteuri[sz]ing", "pasteuriser", (4, 1.8, 2)), ("homogeni[sz]er", "machine", (2.2, 1.4, 1.6)),
+    ("(?:liquid |refrigerant |ammonia |lp |hp )+receiver|surge drum", "receiver", (3.5, 1.2, 1.6)), ("air receiver", "tank", (1, 1, 2.2)),
+    ("(?:cold room |air |blast |unit )+(?:evaporator|cooler)|unit cooler|evaporator", "unit_cooler", (2, 0.7, 0.7)),
+    ("pipe|pipeline|(?:\\w+ )*header|riser", "pipe", (4, 0.3, 0.3)),
     ("solar|pv|photovoltaic", "solar", (4, 2, 1.2)), ("transformer", "transformer", (2, 1.5, 2)),
     ("generator|genset|dg", "generator", (3.5, 1.4, 2)), ("ups|inverter|battery", "ups", (0.8, 0.9, 1.8)),
     ("panel|board|switchboard|switchgear|mdb|smdb|db|mcc|pcc|vfd|starter|cabinet|rack", "cabinet", (1, 0.4, 2)),
@@ -29,7 +37,7 @@ CATALOG = [
     ("ahu|fahu|doas|rtu|air handling|air handler|rooftop unit", "ahu", (3, 1.6, 1.8)),
     ("fcu|fan coil|cassette|indoor unit|vav", "ceiling_unit", (1, 0.6, 0.3)),
     ("filter|softener|ro|reverse osmosis|water treatment|dosing", "vessels", (2.4, 0.9, 1.8)),
-    ("boiler|calorifier|autoclave", "boiler", (2.4, 1.3, 1.8)), ("compressor", "compressor", (1.8, 0.8, 1.5)),
+    ("boiler|calorifier|autoclave", "boiler", (2.4, 1.3, 1.8)), ("compressor|vacuum plant|vacuum pump", "compressor", (1.8, 0.8, 1.5)),
     ("tank|cylinder|vessel|sump", "tank", (2, 2, 2)), ("pump|booster", "pump", (1, 0.5, 0.9)),
     ("fan|blower|exhaust", "fan", (0.9, 0.9, 0.9)), ("conveyor", "conveyor", (4, 0.8, 1)),
     ("machine|press|cnc|lathe|mixer|filler|extruder|washer", "machine", (2.2, 1.4, 1.8))]
@@ -37,7 +45,7 @@ CATALOG = [
 READING_COLUMNS = (("tag", "point", "point_tag", "point tag"), ("value", "reading"), ("time", "timestamp", "datetime", "date_time"), ("unit", "units"))
 MAX_READINGS = 50000
 DEFAULT_SIZE, PANEL_SIZE = (1, 1, 1), (0.6, 0.25, 0.8)
-ROOM, FLOOR_H, DEVICE_Z = (6, 5), 3.5, 1.5
+ROOM, FLOOR_H, DEVICE_Z, BUILDING_GAP = (6, 5), 3.5, 1.5, 6
 
 
 def has(row, *keys):
@@ -177,7 +185,8 @@ def build(data, readings=None):
                 "x": x, "y": y, "z": z, "w": w, "d": d, "h": h, "shape": "tank_box" if shape == "tank" and abs(w - d) > .3 * max(w, d) else shape,
                 "fed_by": r.get("fed_by"), "status": r.get("status") if is_panel else None,
                 "details": pairs(r, "rating", "make", "model", "condition", "notes")
-                + ([["Monitoring", "Recorded only, not to be connected"]] if r.get("monitor") is False else [])}
+                + ([["Monitoring", "Recorded only, not to be connected"]] if r.get("monitor") is False else [])
+                + ([["Same group", r["group"]]] if r.get("group") else [])}
         finish(item, r, reasons)
         equipment.append(item)
 
@@ -186,7 +195,13 @@ def build(data, readings=None):
     for p in data["points"]:
         signals.setdefault(p["device"], []).append({k: p.get(k) for k in ("tag", "description", "signal", "unit", "range", "reading", "assumed")})
     around = {}
+    virtual = [r["tag"] for r in data["devices"] if r.get("source") == "calculated"]
+    if virtual:
+        notes.append(f"{sc.compress_tags(virtual)}: calculated from other readings, so there is no device to draw.")
+    swapped = {r["replaces"]: r["tag"] for r in data["devices"] if r.get("replaces")}
     for r in data["devices"]:
+        if r["tag"] in virtual:
+            continue
         parent = eq.get(r.get("asset"))
         zone = r.get("zone") or (parent or {}).get("zone")
         drawn_parent = parent and parent["floor"] and parent["zone"] == zone
@@ -211,7 +226,10 @@ def build(data, readings=None):
         item = {"id": r["tag"], "name": r.get("description") or "", "type": "", "system": r.get("system") or "other",
                 "floor": floor, "zone": zone, "x": x, "y": y, "z": z, "status": r.get("status") or "unknown",
                 "asset": r.get("asset"), "panel": r.get("panel"), "signals": signals.get(r["tag"], []),
-                "details": pairs(r, "spec", "protocol") + ([["Cable", cable_text]] if cable_text else [])}
+                "details": pairs(r, "make", "model", "spec", "protocol") + ([["Cable", cable_text]] if cable_text else [])
+                + ([["Scope", "Option, not in the base price" if r["scope"] == "optional" else "Only if a condition is met"]] if r.get("scope") in ("optional", "conditional") else [])
+                + ([["Change", f"To be replaced by {swapped[r['tag']]}"]] if r["tag"] in swapped else [])
+                + ([["Change", f"Replaces {r['replaces']}"]] if r.get("replaces") else [])}
         finish(item, r, reasons)
         points.append(item)
 
@@ -254,6 +272,9 @@ def cells(n, w=None, d=None):
 def layout(data, notes):
     """Fill in missing floor heights and room shapes for the drawing."""
     zones, by_floor, unmeasured = [], [], []
+    by_id = {f["id"]: f for f in data["floors"]}
+    parent = {f["id"]: by_id[f["mezzanine_of"]] for f in data["floors"] if f.get("mezzanine_of") in by_id}
+    buildings = {f["id"]: str(parent.get(f["id"], f).get("building") or f.get("building") or "") for f in data["floors"]}
     for f in data["floors"]:
         rows = [(z, polygon(z)) for z in data["zones"] if z["floor"] == f["id"]]
         here = []
@@ -264,6 +285,10 @@ def layout(data, notes):
                 poly = [(x, y), (x + w, y), (x + w, y + d), (x, y + d)]
             if poly:
                 here.append(room(z, f["id"], poly, False))
+                drawn, written = sorted((here[-1]["w"], here[-1]["d"])), sorted(v for v in (z.get("length_m"), z.get("width_m")) if sc.is_num(v))
+                if len(written) == 2 and any(abs(a - b) > .1 * max(a, b) for a, b in zip(drawn, written)):
+                    notes.append(f"{here[-1]['name']}: the written size is {written[1]:g} x {written[0]:g} m, but the drawn shape is "
+                                 f"{drawn[1]:.3g} x {drawn[0]:.3g} m. Check which one is right.")
         cursor = max((z["x"] + z["w"] for z in here), default=-1) + 1
         base = min((z["y"] for z in here), default=0)
         for i, a in enumerate(here):
@@ -298,8 +323,9 @@ def layout(data, notes):
                          f"The drawing shows {'approximate rooms' if len(missing) > 1 else 'an approximate room'}.")
     measured = [(i, rooms) for i, rooms in enumerate(by_floor) if any(not z["approx"] for z in rooms)]
     for i, f, missing in unmeasured:
+        near = [m for m in measured if buildings[data["floors"][m[0]]["id"]] == buildings[f["id"]]]
         # Split the outline of the nearest measured floor, so a tower does not shrink to a stack of small boxes.
-        _, base = min(measured, key=lambda m: abs(m[0] - i), default=(0, None))
+        _, base = min(near, key=lambda m: abs(m[0] - i), default=(0, None))
         base = [z for z in base or [] if not z["approx"]]
         x, y = min((z["x"] for z in base), default=0), min((z["y"] for z in base), default=0)
         w, d = (max(z["x"] + z["w"] for z in base) - x, max(z["y"] + z["d"] for z in base) - y) if base else (None, None)
@@ -320,16 +346,43 @@ def layout(data, notes):
         x, y = min(z["x"] for z in zs), min(z["y"] for z in zs)
         return {"x": x, "y": y, "w": max(z["x"] + z["w"] for z in zs) - x, "d": max(z["y"] + z["d"] for z in zs) - y}
 
-    floors, above = [], 0
-    for f in data["floors"]:
-        h, e = f.get("height_m") or FLOOR_H, f.get("elevation_m")
-        missing = [n for n, v in (("height", f.get("height_m")), ("elevation", e)) if v is None]
+    floors, above, height = [], {}, {}
+    for f in sorted(data["floors"], key=lambda f: f["id"] in parent):  # full floors first, then the mezzanines inside them
+        up, name = parent.get(f["id"]), buildings[f["id"]]
+        missing = [n for n, v in (("height", f.get("height_m")), ("elevation", f.get("elevation_m"))) if v is None]
         if missing:
             notes.append(f"{f.get('name') or f['id']}: floor {' and '.join(missing)} not in the survey, so the drawing assumes a value.")
-        e = above if e is None else e
-        above = e + h
-        floors.append({"id": f["id"], "name": f.get("name") or f["id"], "elev": e, "h": h, **outline(f["id"])})
-    floors.sort(key=lambda f: f["elev"])
+        if up:
+            base, tall = height[up["id"]]
+            e = base + tall * .55 if f.get("elevation_m") is None else f["elevation_m"]
+            h = f.get("height_m") or max(1, base + tall - e)
+        else:  # each building starts at ground level
+            h, e = f.get("height_m") or FLOOR_H, f.get("elevation_m")
+            e = above.get(name, 0) if e is None else e
+            above[name] = e + h
+        height[f["id"]] = (e, h)
+        floors.append({"id": f["id"], "name": f.get("name") or f["id"], "elev": e, "h": h, "building": name,
+                       "inside": up["id"] if up else None, "dx": 0, **outline(f["id"])})
+    order = list(dict.fromkeys(buildings.values()))
+    levels = {n: sorted({f["elev"] for f in floors if f["building"] == n and not f["inside"]}) for n in order}
+    for f in floors:
+        f["level"] = levels[f["building"]].index(height[f["inside"]][0] if f["inside"] else f["elev"])
+    placed, moved = [], []
+    for name in order:  # buildings measured on one site plan keep their places; the others stand side by side
+        own = [f for f in floors if f["building"] == name]
+        x0, y0 = min(f["x"] for f in own), min(f["y"] for f in own)
+        x1, y1 = max(f["x"] + f["w"] for f in own), max(f["y"] + f["d"] for f in own)
+        if any(x0 < c and x1 > a and y0 < d and y1 > b for a, b, c, d in placed):
+            shift = max(p[2] for p in placed) + BUILDING_GAP - x0
+            x0, x1 = x0 + shift, x1 + shift
+            moved.append(name or "Other areas")
+            for f in own:
+                f["dx"] = shift
+        placed.append((x0, y0, x1, y1))
+    if moved:
+        notes.append(f"{', '.join(moved)}: position on the site not in the survey, so the drawing places "
+                     f"{'it' if len(moved) == 1 else 'them'} beside the other buildings.")
+    floors.sort(key=lambda f: (order.index(f["building"]), f["elev"]))
     return floors, zones
 
 

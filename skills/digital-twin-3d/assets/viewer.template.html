@@ -128,7 +128,10 @@ const findingText = f => [f.priority && f.priority[0].toUpperCase() + f.priority
 /* ---------- side panel ---------- */
 $("title").textContent = M.site.name;
 $("meta").textContent = M.site.meta.join(" · ");
-$("floor").append(el("option", {value: "", textContent: "All floors"}), ...M.floors.map(f => el("option", {value: f.id, textContent: f.name})));
+const sites = [...new Set(M.floors.map(f => f.building))], floorOption = f => el("option", {value: f.id, textContent: f.name});
+const shown = id => !state.floor || id === state.floor || (!!floors[id] && "building:" + floors[id].building === state.floor);
+$("floor").append(el("option", {value: "", textContent: "All floors"}), ...(sites.length < 2 ? M.floors.map(floorOption) : sites.map(b => el("optgroup", {label: b || "Other areas"},
+  el("option", {value: "building:" + b, textContent: "All of " + (b || "the other areas")}), ...M.floors.filter(f => f.building === b).map(floorOption)))));
 $("floor").onchange = e => { state.floor = e.target.value; refresh(); fit(); };
 $("explodeWrap").hidden = M.floors.length < 2;
 $("explode").value = state.explode;
@@ -163,8 +166,8 @@ if (M.findings.length) {
 if (M.site.summary) { $("about").hidden = false; $("about").querySelector("p").textContent = M.site.summary; }
 $("q").oninput = e => { state.q = e.target.value.trim().toLowerCase(); refresh(); };
 
-const where = i => i.floor ? [floors[i.floor].name, zones[i.zone] && zones[i.zone].name].filter(Boolean).join(", ") : "Location not recorded";
-const visible = i => (!state.floor || i.floor === state.floor) && state.sys.has(i.system) &&
+const where = i => i.floor ? [sites.length > 1 && floors[i.floor].building, floors[i.floor].name, zones[i.zone] && zones[i.zone].name].filter(Boolean).join(", ") : "Location not recorded";
+const visible = i => shown(i.floor) && state.sys.has(i.system) &&
   (i.kind === "equipment" ? state.layers.equipment : state.layers[i.status]) &&
   (!state.q || (i.id + " " + i.name + " " + i.type + " " + where(i)).toLowerCase().includes(state.q));
 
@@ -202,7 +205,7 @@ function drawInfo() {
 function select(i, fly) {
   // An item picked through a link may be on a hidden floor or filtered out: reveal it.
   if (i && !visible(i)) {
-    if (i.floor && state.floor && state.floor !== i.floor) { state.floor = i.floor; $("floor").value = i.floor; }
+    if (i.floor && !shown(i.floor)) { state.floor = i.floor; $("floor").value = i.floor; }
     if (state.q) { state.q = ""; $("q").value = ""; }
   }
   state.sel = i; refresh(); drawInfo(); if (i && fly && i.mesh) { flyTo(i); if (innerWidth <= 760) $("stage").scrollIntoView(); }
@@ -308,6 +311,17 @@ const SHAPES = {
     c("x", L * -.27, y, 0, r * 1.1, L * .2, -.1); c("x", L * -.43, y, 0, r * .5, L * .14, -.35); c("y", L * -.27, (y + H) / 2, 0, r * .42, H - y, -.3); c("y", L * -.27, H * .97, 0, r * .7, H * .05, -.5); },
   fan: (b, c, L, D, H) => { const r = Math.min(D, H * .92) / 2, y = H - r; b(0, 0, 0, L * .8, H * .06, D * .8, -.6); for (const x of [-.3, .3]) b(L * x, 0, 0, L * .06, y, D * .5, -.5); c("x", 0, y, 0, r * .94, L, 0); for (const x of [-.46, .46]) c("x", L * x, y, 0, r, L * .06, -.35); for (const x of [-.5, .5]) { c("x", L * x, y, 0, r * .8, L * .01 + .01, -.7); c("x", L * x, y, 0, r * .25, L * .015 + .02, .4); b(L * x, y - r * .75, 0, L * .012 + .015, r * 1.5, r * .14, .3); b(L * x, y - r * .07, 0, L * .012 + .015, r * .14, r * 1.5, .3); } },
   conveyor: (b, c, L, D, H) => { const n = Math.max(2, Math.round(L / 1.5)); for (let i = 0; i <= n; i++) for (const z of [-.42, .42]) b(L * .94 * (i / n - .5), 0, D * z, .06, H * .85, .06, -.6); for (const z of [-.47, .47]) b(0, H * .8, D * z, L, H * .2, D * .06, -.2); const k = Math.min(30, Math.round(L / .3)); for (let i = 0; i < k; i++) c("z", L * .97 * ((i + .5) / k - .5), H * .93, 0, Math.min(.05, H * .06), D * .88, .35); },
+  manifold: (b, c, L, D, H) => { const n = Math.max(2, Math.min(16, Math.round(L / .3))), r = Math.min(L / n, D * .8) * .42; b(0, 0, 0, L, H * .03, D, -.6); b(0, H * .03, D * -.46, L, H * .97, D * .08, -.3);
+    for (let i = 0; i < n; i++) { const x = L * ((i + .5) / n - .5); c("y", x, H * .39, D * .08, r, H * .72, i % 2 ? .1 : 0); c("y", x, H * .78, D * .08, r * .35, H * .06, -.2, r); c("y", x, H * .84, D * .08, r * .15, H * .06, -.6); } c("x", 0, H * .9, D * -.1, H * .015, L * .95, -.5); b(0, H * .84, D * -.34, L * .14, H * .14, D * .16, .45); },
+  receiver: (b, c, L, D, H) => { const r = Math.min(D / 2, H * .42), y = H * .92 - r; for (const x of [-.3, .3]) b(L * x, 0, 0, L * .06, y, D * .7, -.6); c("x", 0, y, 0, r, L * .86, 0); for (const x of [-1, 1]) c("x", L * x * .465, y, 0, r * .8, L * .07, -.2); for (const x of [-.25, 0, .25]) c("y", L * x, H * .95, 0, r * .12, H * .1, -.5); },
+  evap_condenser: (b, c, L, D, H) => { b(0, 0, 0, L, H * .14, D, -.4); b(0, H * .14, 0, L * .96, H * .7, D * .96); for (let i = 0; i < 5; i++) b(0, H * (.2 + i * .06), 0, L * .98, H * .025, D, -.35); const n = Math.max(1, Math.round(L / D)), r = Math.min(L / n, D) * .4;
+    for (let i = 0; i < n; i++) { const x = L * ((i + .5) / n - .5); c("y", x, H * .9, 0, r, H * .14, .15); c("y", x, H * .985, 0, r * .85, H * .03, -.7); } for (const y of [.55, .72]) c("z", L * .4, H * y, 0, H * .035, D, -.6); },
+  silo: (b, c, L, D, H) => { const r = Math.min(L, D) / 2; for (const x of [-1, 1]) for (const z of [-1, 1]) b(r * .65 * x, 0, r * .65 * z, r * .12, H * .2, r * .12, -.6); c("y", 0, H * .14, 0, r * .98, H * .12, -.2, r * .2); c("y", 0, H * .56, 0, r * .98, H * .72, 0); for (const y of [.35, .55, .75]) c("y", 0, H * y, 0, r, H * .008, -.4); c("y", 0, H * .96, 0, r * .15, H * .08, .2, r * .98); b(0, H * .2, r * .97, r * .25, H * .72, r * .06, -.5); },
+  pasteuriser: (b, c, L, D, H) => { b(0, 0, 0, L, H * .05, D, -.6); for (const x of [-.18, .18]) b(L * x, H * .05, D * -.2, L * .03, H * .8, D * .45, -.3); for (let i = 0; i < 9; i++) b(L * (-.14 + i * .035), H * .12, D * -.2, L * .02, H * .62, D * .4, i % 2 ? .3 : .05);
+    c("y", L * -.36, H * .33, 0, Math.min(L * .11, D * .3), H * .5, .2); for (let i = 0; i < 5; i++) c("x", L * .02, H * (.2 + i * .12), D * .36, H * .03, L * .5, -.2); b(L * .38, H * .05, 0, L * .16, H * .95, D * .4, .1); b(L * .38, H * .6, 0, L * .1, H * .16, D * .42, -.6); },
+  unit_cooler: (b, c, L, D, H) => { b(0, H * .06, 0, L, H * .94, D * .9); b(0, 0, 0, L * .96, H * .06, D * .8, -.4); const n = Math.max(1, Math.round(L / H)), r = Math.min(L / n, H * .85) * .4; for (let i = 0; i < n; i++) { const x = L * ((i + .5) / n - .5); c("z", x, H * .53, D * .46, r, D * .08, .3); c("z", x, H * .53, D * .485, r * .85, D * .03, -.7); } },
+  pipe: (b, c, L, D, H) => { if (H > L) { const r = Math.min(L, D) * .4; c("y", 0, H / 2, 0, r, H, 0); for (const y of [.02, .5, .98]) c("y", 0, H * y, 0, r * 1.25, Math.min(.06, H * .04), -.4); return; }
+    const r = Math.min(D, H) * .4; c("x", 0, H / 2, 0, r, L, 0); for (const x of [-.49, 0, .49]) c("x", L * x, H / 2, 0, r * 1.25, Math.min(.06, L * .04), -.4); },
   machine: (b, c, L, D, H) => { b(0, 0, 0, L, H * .3, D, -.35); b(L * -.12, H * .3, 0, L * .7, H * .6, D * .9); b(L * -.12, H * .42, 0, L * .5, H * .34, D * .93, .5); b(L * .38, H * .3, 0, L * .06, H * .4, D * .1, -.5); b(L * .38, H * .62, 0, L * .2, H * .2, D * .16, -.65); c("y", L * -.4, H * .95, 0, Math.min(L, D) * .025, H * .1, .4); },
 };
 const shadeOf = (hex, s) => new T.Color(hex).lerp(new T.Color(s < 0 ? "#10181f" : "#ffffff"), Math.abs(s));
@@ -321,7 +335,6 @@ function equipmentGeometry(i, hex) {
   const g = new T.BufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute(pos, 3)); g.setAttribute("normal", new T.Float32BufferAttribute(nor, 3)); g.setAttribute("color", new T.Float32BufferAttribute(col, 3)); return g;
 }
 
-const levels = [...new Set(M.floors.map(f => f.elev))].sort((a, b) => a - b);
 const groups = {}, meshes = [], labels = [];
 const shape = poly => { const s = new T.Shape(); poly.forEach(([x, y], n) => n ? s.lineTo(x, y) : s.moveTo(x, y)); s.closePath(); return s; };
 const flat = (geo, mat) => { const m = new T.Mesh(geo, mat); m.rotation.x = -Math.PI / 2; return m; };
@@ -342,7 +355,7 @@ for (const s of M.zones) {
   if (!s.approx) s.poly.forEach((p, n) => { // solid lower part of each wall, so the plan is easy to read
     const q = s.poly[(n + 1) % s.poly.length], len = Math.hypot(q[0] - p[0], q[1] - p[1]), k = new T.Mesh(new T.BoxGeometry(len + 0.1, 0.35, 0.1), kerb);
     k.position.copy(V((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, 0.17)); k.rotation.y = Math.atan2(q[1] - p[1], q[0] - p[0]); g.add(k); });
-  labels.push({el: el("span", {textContent: s.name}), floor: s.floor, pos: V(s.cx, s.cy, 0.1), type: "room"});
+  labels.push({el: el("span", {textContent: s.name}), floor: s.floor, pos: V(s.cx, s.cy, 0.1), type: "room", empty: !items.some(i => i.zone === s.id)});
 }
 const ptSize = Math.min(0.45, Math.max(0.2, Math.max(...M.floors.map(b => Math.max(b.w, b.d))) / 130));
 const ptGeo = {existing: new T.SphereGeometry(ptSize, 18, 12), new: new T.OctahedronGeometry(ptSize * 1.3), unknown: new T.TetrahedronGeometry(ptSize * 1.5)};
@@ -369,8 +382,8 @@ const halo = new T.LineSegments(new T.EdgesGeometry(new T.BoxGeometry(1, 1, 1)),
 const box = new T.Box3();
 function bounds() {
   box.makeEmpty();
-  for (const f of M.floors) if (!state.floor || state.floor === f.id) { const b = f, y = groups[f.id].position.y;
-    box.expandByPoint(new T.Vector3(b.x, y, -b.y)); box.expandByPoint(new T.Vector3(b.x + b.w, y + f.h, -b.y - b.d)); }
+  for (const f of M.floors) if (shown(f.id)) { const b = f, y = groups[f.id].position.y, x = b.x + b.dx;
+    box.expandByPoint(new T.Vector3(x, y, -b.y)); box.expandByPoint(new T.Vector3(x + b.w, y + f.h, -b.y - b.d)); }
   return box;
 }
 function look(dir) {
@@ -387,8 +400,8 @@ flyTo = i => { const p = i.mesh.getWorldPosition(new T.Vector3()), d = cam.posit
 $("vReset").onclick = () => fit(); $("vTop").onclick = () => look(new T.Vector3(0, 1, 0.001)); $("vFront").onclick = () => look(new T.Vector3(0, 0.12, 1));
 
 refresh = () => {
-  for (const f of M.floors) { const g = groups[f.id]; g.position.y = f.elev + levels.indexOf(f.elev) * state.explode; g.visible = !state.floor || state.floor === f.id; }
-  slabs.forEach(m => m.opacity = state.floor || M.floors.length === 1 ? 0.95 : 0.45);
+  for (const f of M.floors) { const g = groups[f.id]; g.position.set(f.dx, f.elev + f.level * state.explode, 0); g.visible = shown(f.id); }
+  slabs.forEach(m => m.opacity = floors[state.floor] || M.floors.length === 1 ? 0.95 : 0.45);
   for (const m of meshes) m.visible = visible(m.userData);
   scene.updateMatrixWorld(true);
   for (const l of links) { l.ln.visible = state.layers.feeds && visible(l.a) && visible(l.b); if (!l.ln.visible) continue;
@@ -405,10 +418,12 @@ refresh = () => {
 const labelText = (id, p, n) => !p ? id : `${id}: ${p.unit ? "" : p.description + " "}${valueText(p)}${n > 1 ? " +" + (n - 1) : ""}`;
 function drawLabels(w, h) {
   const taken = [], p = new T.Vector3();
+  // With many rooms on screen, name the empty ones only when the camera comes close.
+  const crowded = labels.filter(l => l.type === "room" && groups[l.floor].visible).length > 40;
   const rank = l => l.item && l.item === state.sel ? 0 : l.value ? 1 : l.type === "tag" ? 2 : 3;
   for (const l of [...labels].sort((a, b) => rank(a) - rank(b))) {
     const sel = rank(l) === 0; let on = groups[l.floor].visible && (l.type === "room" ? state.layers.rooms : sel || state.layers.tags || (state.layers.values && l.value)) && (!l.item || l.item.mesh.visible);
-    if (on) { p.copy(l.pos); p.y += groups[l.floor].position.y; p.project(cam); const x = (p.x + 1) / 2 * w, y = (1 - p.y) / 2 * h; 
+    if (on) { p.copy(l.pos); p.add(groups[l.floor].position); if (crowded && l.empty && p.distanceTo(cam.position) > 35) { l.el.hidden = true; continue; } p.project(cam); const x = (p.x + 1) / 2 * w, y = (1 - p.y) / 2 * h; 
       l.w = l.el.textContent.length * 6.6 + 12; const r = [x - l.w / 2, y - 10, x + l.w / 2, y + 10];
       on = p.z < 1 && r[0] > 0 && r[2] < w && r[1] > 0 && r[3] < h && !taken.some(t => r[0] < t[2] && r[2] > t[0] && r[1] < t[3] && r[3] > t[1]);
       if (on) { taken.push(r); l.x = x; l.y = y; l.el.style.transform = `translate(${x}px,${y}px) translate(-50%,-50%)`; } }

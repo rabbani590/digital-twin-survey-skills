@@ -8,8 +8,11 @@ Usage: python3 bom.py survey.json bom.xlsx [options]
   --rfq rfq.xlsx          also write a price request list for suppliers (.xlsx or .csv)
   --prices prices.csv     read unit prices: a filled-in RFQ file, or any .xlsx or .csv with the
                           columns description, spec, unit_price
+  --client client.xlsx    also write a copy for the client, as values, without prices, makes and notes
   --currency INR          label for the price columns
   --no-allowances         list only what the survey names
+Extra sheets: Options (devices outside the base scope), Existing Equipment, Holds and Man-hours.
+
   --profile FILE          company settings: makes, accessories, wastage, columns. Without this
                           option, company-profile.json beside the survey is used if it exists
   --no-profile            ignore company-profile.json
@@ -26,6 +29,9 @@ import company_profile as cp
 import survey_common as sc
 from xlsx_common import INPUT, Font, Formula, PatternFill, Workbook, get_column_letter, page, put, save, table
 
+PREFIX = dict(zip(("Field devices", "Meters and field accessories", "Panels and control", "I/O modules", "Cable and containment",
+                   "Network", "Software", "Services"), "MAPICNSV"))
+TBD = "TBD"  # shown as the quantity of something nobody has measured yet
 FIELD, ACCESSORY, PANEL, IO, CABLE, NET, SOFTWARE, SERVICE = CATEGORIES = [
     "Field devices", "Meters and field accessories", "Panels and control", "I/O modules",
     "Cable and containment", "Network", "Software", "Services"]
@@ -40,7 +46,8 @@ RULES = pathlib.Path(__file__).resolve().parent.parent / "assets" / "allowances.
 COUNTED = ["Terminal block", "24 V DC power cable for bus sensors", "Fire stopping at floor and wall openings",
            "Ethernet switch", "RS-485 end-of-line resistor", "LoRaWAN gateway", "M-Bus level converter",
            "Conduit or cable tray with fixings", "Cable gland", "Engraved or printed tag label",
-           "Digital twin or monitoring platform licence", "Installation and wiring", "Programming, point testing and handover"]
+           "Digital twin or monitoring platform licence", "Pipe jointing materials", "Leak test and commissioning sundries",
+           "Power supply for meters and converters", "Analog input channel on the wireless I/O box", "Installation and wiring", "Programming, point testing and handover"]
 
 
 def norm(*parts):
@@ -58,6 +65,12 @@ def count(n, word):
 
 def is_new(row):
     return row.get("status") == "new"
+
+
+def is_bridge_box(panel):
+    """A wireless bridge or interface box passes data to a gateway. It needs no internet connection of its own."""
+    text = f"{panel.get('name')} {panel.get('spec')}"
+    return bool(re.search(sc.BRIDGE + r"|i/?o box|\bnode\b", text, re.I)) and not re.search(r"gateway", text, re.I)
 
 
 def is_wireless(device):
@@ -92,7 +105,7 @@ def open_question(d, data):
 
 
 AIR = r"\bco\s?(2|₂)?\b|carbon|\bpm\s?\d|\bt?vocs?\b|formaldehyde|hcho|ozone|\bo3\b|\bno\s?2\b|nitrogen"
-MEDICAL = r"medical (gas|air|vacuum|oxygen)|nitrous|\bmgps\b"
+QUALITY = r"\bph\b|\btds\b|conductivity|turbidity|chlorine|\borp\b|dissolved oxygen|\bcod\b|\bbod\b|\btss\b|hardness"
 
 
 def unclear_air(d, data):
@@ -102,9 +115,24 @@ def unclear_air(d, data):
     return bool(re.search(r"air[ -]quality|\biaq\b|\baqi\b", text, re.I)) and not re.search(AIR, f"{text} {points}", re.I)
 
 
+def unclear_water(d, data):
+    """A water quality sensor with no parameter named cannot be ordered."""
+    points = " ".join(str(p.get("description")) for p in data["points"] if p["device"] == d["tag"])
+    text = f"{sc.own_text(d)} {d.get('purpose')}"
+    return bool(re.search(r"water quality|effluent (quality|analy)", text, re.I)) and not re.search(QUALITY, f"{text} {points}", re.I)
+
+
 def medical_gas(d, assets, hospital=False):
-    a = assets.get(d.get("asset"), {})
-    return bool(re.search(MEDICAL + (r"|(?<!dissolved )oxygen" if hospital else ""), f"{d.get('description')} {d.get('spec')} {a.get('name')} {a.get('type')} {a.get('medium')}", re.I))
+    return sc.is_medical_gas(d, assets.get(d.get("asset")), hospital)
+
+
+def pipe_mismatch(d, assets):
+    """Text when an inline meter and its pipe have different sizes, or ''."""
+    pipe = assets.get(d.get("asset"), {}).get("pipe_dn_mm")
+    own = list(sc.pipe_sizes(sc.own_text(d)))
+    if not sc.is_num(pipe) or not own or int(own[0]) == pipe or not re.search(r"meter", sc.own_text(d), re.I) or re.search(r"clamp|insertion", sc.own_text(d), re.I):
+        return ""
+    return f"DN{own[0]} meter on a DN{pipe:g} pipe"
 
 
 def merged(rows):
@@ -121,19 +149,55 @@ def merged(rows):
     return out
 
 
-def survey_lines(data, counts, spare, channels, assumed, drum=0):
+def controller_plan(data, counts, spare, frames):
+    """One row per panel with hardwired points: the smallest company frame that holds them, or no frame when none is listed or fits."""
+    panels, assets, rows = sc.index(data["panels"]), sc.index(data["assets"]), []
+    zones = sc.index(data["zones"], "id")
+    for tag, c in counts.items():
+        need = {s: math.ceil(round(c[s] * (1 + spare / 100), 6)) for s in sc.HARDWIRED}
+        p = panels.get(tag, {})
+        served = list(dict.fromkeys(str(assets.get(d.get("asset"), {}).get("name") or d.get("asset")) for d in data["devices"] if (d.get("panel") or "UNASSIGNED") == tag and d.get("asset")))
+        row = {"panel": tag, "place": zones.get(p.get("zone"), {}).get("name") or "", "serves": served, "points": dict(c), "need": need,
+               "frame": "", "spec": "", "expansions": 0, "expansion_spec": "", "free": None, "supply": p.get("power_available")}
+        if any(c[s] for s in sc.HARDWIRED):
+            fits = []
+            for f in frames or []:
+                e = f.get("expansion") or {}
+                for n in range(int(e.get("max", 0)) + 1):
+                    have = {s: f.get(s, 0) + n * e.get(s, 0) for s in sc.HARDWIRED}
+                    universal = f.get("universal", 0) + n * e.get("universal", 0)
+                    short = sum(max(0, need[s] - have[s]) for s in sc.HARDWIRED)
+                    if short <= universal:
+                        total = sum(have.values()) + universal
+                        fits.append((n, total, f, total - sum(c[s] for s in sc.HARDWIRED)))
+                        break
+            if fits:
+                n, _, f, free = min(fits, key=lambda x: (x[1], x[0]))
+                show = lambda x: ", ".join(f"{x[s]} {s}" for s in (*sc.HARDWIRED, "universal") if x.get(s))
+                row.update(frame=f["name"], spec=show(f), expansions=n, expansion_spec=show(f.get("expansion") or {}), free=free)
+        rows.append(row)
+    return rows
+
+
+def survey_lines(data, counts, spare, channels, assumed, drum=0, frames=()):
     """Lines the survey supports directly. Returns (lines, left_out)."""
-    lines, left_out, groups, cables, unmeasured = [], [], {}, {}, {}
+    lines, left_out, groups, cables, unmeasured, no_cable = [], [], {}, {}, {}, []
+    old = sc.replaced(data)
+    undecided = {d["tag"] for d in data["devices"] if d.get("status", "unknown") == "unknown"}
     for d in data["devices"]:
         status = d.get("status", "unknown")
-        if status == "new":
+        if sc.not_a_device(d):
+            left_out.append([d["tag"], d.get("description", ""), f"Covered by {d['covered_by']}" if d.get("covered_by") else "Calculated from other meters"])
+            continue
+        if status == "new" or status == "unknown" and d.get("action") == "integrate_or_replace":
             groups.setdefault(norm(d.get("description") or d["tag"], d.get("spec")), []).append(d)
         else:
             left_out.append([d["tag"], d.get("description", ""),
-                             "Already on site" if status == "existing" else "New or existing not confirmed"])
+                             f"Replaced by {old[d['tag']]}" if d["tag"] in old else "Already on site" if status == "existing" else "New or existing not confirmed"])
         cable = d.get("cable")
         if not cable and status == "new" and not is_wireless(d):
             left_out.append([d["tag"], "Cable", "No cable recorded for this device"])
+            no_cable.append(d["tag"])
         if not cable or cable.get("existing"):
             continue
         ctype = cable.get("type") or "Cable, type not recorded"
@@ -158,6 +222,23 @@ def survey_lines(data, counts, spare, channels, assumed, drum=0):
             notes.append(f"The pollutants to measure are not named: {sc.compress_tags(vague)}. Do not order before they are chosen.")
         if any(medical_gas(x, assets, data["project"].get("site_type") == "hospital") for x in ds):
             notes.append("Medical gas: an approved medical gas specialist must select, fit and test it.")
+        if any(sc.is_refrigerant_line(x, assets.get(x.get("asset"))) for x in ds):
+            notes.append("Refrigerant line: a refrigeration contractor must select, isolate, fit and pressure test it."
+                         + (" Ammonia needs steel or stainless wetted parts, never copper or brass." if any(
+                             re.search(r"ammonia|r-?717|nh3", f"{sc.own_text(x)} {sc.around(assets.get(x.get('asset'), {}))}", re.I) for x in ds) else ""))
+        if any(re.search(r"vibration", sc.own_text(x), re.I) and sc.is_medical_gas({"description": "pressure"}, assets.get(x.get("asset")), data["project"].get("site_type") == "hospital") for x in ds):
+            notes.append("On medical gas plant: get the plant owner's approval before fitting.")
+        quality = [x["tag"] for x in ds if unclear_water(x, data)]
+        if quality:
+            notes.append(f"What to measure in the water is not named: {sc.compress_tags(quality)}. Do not order before it is chosen.")
+        sizes = list(dict.fromkeys(t for t in (pipe_mismatch(x, assets) for x in ds) if t))
+        if sizes:
+            notes.append(f"{'; '.join(sizes)}: check the flow range and pressure loss, and choose a reducing spool or a bypass.")
+        either = [x["tag"] for x in ds if x.get("action") == "integrate_or_replace"]
+        if either:
+            notes.append(f"Integrate the existing meter or replace it: {sc.compress_tags(either)}. Check its output first, then buy only if it has none.")
+        if any(re.search(r"ultrasonic", sc.own_text(x), re.I) and not re.search(r"clamp|insertion|full[- ]?bore|in-?line|flanged|level", sc.own_text(x), re.I) for x in ds):
+            notes.append("Clamp-on, insertion or full bore is not stated.")
         unsure = [x["tag"] for x in ds if x.get("system") == "electrical" and re.search(r"(energy|power|multifunction) meter", str(x.get("description")), re.I)
                   and not re.search(r"\bCTs?\b|current transformer|direct|whole current|rogowski", f"{x.get('description')} {x.get('spec')}", re.I)]
         if unsure:
@@ -169,16 +250,44 @@ def survey_lines(data, counts, spare, channels, assumed, drum=0):
             notes.append(f"Suggested from standard practice, not surveyed: {sc.compress_tags(guess)}.")
         lines.append(line(FIELD, d.get("description") or d["tag"], d.get("spec"), len(ds), "No.",
                           CONFIRM if notes else SURVEY, sc.compress_tags(x["tag"] for x in ds), " ".join(notes)))
+    alike = {}
     for p in data["panels"]:
         if is_new(p):
-            lines.append(line(PANEL, p.get("name") or "Controller panel", p.get("spec"), 1, "No.",
-                              SURVEY if p.get("spec") else CONFIRM, p["tag"],
-                              "Enclosure, controller and wiring. Controller must support the protocols in Checks."))
+            name = re.sub(r"[\s#-]*(no\.?\s*)?\d+[a-z]?$", "", p.get("name") or "", flags=re.I) or p.get("name") or "Controller panel"
+            alike.setdefault((name, p.get("spec")), []).append(p)
         else:
             left_out.append([p["tag"], p.get("name", ""),
                              "Already on site" if p.get("status") == "existing" else "New or existing not confirmed"])
+    for (name, spec), ps in alike.items():
+        lines.append(line(PANEL, name if len(ps) > 1 else ps[0].get("name") or name, spec, len(ps), "No.", SURVEY if spec else CONFIRM, sc.compress_tags(p["tag"] for p in ps),
+                          "Check its enclosure rating, device limit and supply." if is_bridge_box(ps[0]) else
+                          "Enclosure, controller and wiring. Controller must support the protocols in Checks."))
     panels = sc.index(data["panels"])
+    by_tag, open_points = sc.index(data["devices"]), {}
+    for p in data["points"]:
+        if p["device"] in undecided:
+            k = (by_tag[p["device"]].get("panel") or "UNASSIGNED", p["signal"])
+            open_points[k] = open_points.get(k, 0) + 1
+    merged_io, plan = {}, controller_plan(data, counts, spare, frames)
+    data["controllers"] = plan
+    chosen = {}
+    for row in plan:
+        if row["frame"] and row["expansions"] >= 0:
+            chosen.setdefault(row["frame"], []).append(row)
+    for name, rows in chosen.items():
+        guess = any(assumed.get((r["panel"], s)) or open_points.get((r["panel"], s)) for r in rows for s in sc.HARDWIRED)
+        old_panel = [r["panel"] for r in rows if r["panel"] not in panels or not is_new(panels[r["panel"]])]
+        lines.append(line(IO, name, rows[0]["spec"], len(rows), "No.", CONFIRM if guess or old_panel else SURVEY, sc.compress_tags(r["panel"] for r in rows),
+                          "Smallest listed controller that holds the points and spare. See the Controllers sheet." +
+                          (f" Check the existing controller first: {sc.compress_tags(old_panel)}." if old_panel else "")))
+        n = sum(r["expansions"] for r in rows)
+        if n:
+            lines.append(line(IO, f"Expansion module for {name}", rows[0]["expansion_spec"], n, "No.", CONFIRM if guess or old_panel else SURVEY,
+                              ", ".join(f"{r['panel']}: {r['expansions']}" for r in rows if r["expansions"]), ""))
+    framed = {r["panel"] for rows in chosen.values() for r in rows}
     for panel, c in counts.items():
+        if panel in framed:
+            continue
         for sig in sc.HARDWIRED:
             ch = channels.get((panel, sig)) or channels[sig]
             n = sc.modules_needed(c[sig], spare, ch)
@@ -194,7 +303,11 @@ def survey_lines(data, counts, spare, channels, assumed, drum=0):
                 status, note = CONFIRM, "Check free channels in this panel first. No module may be needed."
             else:
                 status, note = (CONFIRM if guess else SURVEY), "Must match the chosen controller. Omit if its built-in I/O is enough."
-            lines.append(line(IO, f"{sig} module, {ch} channels", "", n, "No.", status, basis, note))
+            if open_points.get((panel, sig)):
+                status, note = CONFIRM, f"Includes {count(open_points[panel, sig], 'point')} of devices not yet decided. {note}"
+            merged_io.setdefault((sig, ch, status, note), []).append((n, basis))
+    for (sig, ch, status, note), rows in merged_io.items():
+        lines.append(line(IO, f"{sig} module, {ch} channels", "", sum(n for n, _ in rows), "No.", status, "; ".join(b for _, b in rows), note))
     waste = data["design"].get("cable_wastage_percent")
     waste = 10 if waste is None else waste
     for ctype in sorted(cables):
@@ -206,6 +319,12 @@ def survey_lines(data, counts, spare, channels, assumed, drum=0):
                           CONFIRM if missing else SURVEY,
                           f"{total:g} m route + {waste:g}% wastage{f', in {drum:g} m packs' if drum else ''}: " + sc.compress_tags(t for t, _ in runs),
                           (f"Too low: {sc.compress_tags(missing)} not measured. " if missing else "") + ("" if drum else "Round up to the supplier's drum length.")))
+    for ctype, tags in unmeasured.items():
+        if ctype not in cables:
+            lines.append(line(CABLE, ctype, "", TBD, "m", CONFIRM, sc.compress_tags(tags), "Field measure: no route of this type is measured yet."))
+    if no_cable:
+        lines.append(line(CABLE, "Signal and power cable, type not recorded", "", TBD, "m", CONFIRM, sc.compress_tags(no_cable),
+                          "Field measure: record the cable type and route of each device."))
     return lines, left_out
 
 
@@ -213,8 +332,7 @@ def device_values(d, assets):
     """Phases, pipe size and CT ratio for the allowance rules, from the device text first, then its asset."""
     text = f"{d.get('description') or ''} {d.get('spec') or ''}"
     asset = assets.get(d.get("asset"), {})
-    dn = re.search(r"\bDN\s?(\d+)", text, re.I)
-    dn = dn.group(1) if dn else asset.get("pipe_dn_mm")
+    dn = next(iter(sc.pipe_sizes(text)), None) or asset.get("pipe_dn_mm")
     ct = re.search(r"\b(\d{2,5})\s*/\s*([15])\s*A\b", text)
     if re.search(r"(three|3)[- ]?(phase|ph)\b", text, re.I):
         phases = 3
@@ -233,9 +351,22 @@ def needs_pipe_size(d, assets):
             and bool(re.search(r"water meter|flow ?meter|btu meter|heat meter", text, re.I)) and not re.search(r"clamp[- ]?on", text, re.I))
 
 
+JOINTS = ((r"cpvc|upvc|pvc", "Solvent cement and primer for this plastic, and thread tape"), (r"ppr|hdpe|\bpe\b|\bpp\b", "Fusion fittings and thread tape"),
+          (r"stainless|\bss\b", "Stainless welding or press fittings, and thread tape"), (r"\bgi\b|galvani", "Threaded or grooved fittings and thread tape"),
+          (r"steel|\bms\b|\bci\b|\bdi\b|iron", "Welding or grooved fittings"), (r"copper", "Brazed or press fittings"))
+
+
+def needs_supply(d):
+    """Meters and converters with electronics need power, unless they run on a battery or take it from the lines they measure."""
+    text = f"{sc.own_text(d)} {d.get('protocol') or ''}"
+    if sc.is_electrical(d) or re.search(r"battery|loop[- ]powered|2-wire|two-wire", text, re.I):
+        return False
+    return sc.carries_others(d) or bool(re.search(r"meter\b", text, re.I) and re.search(r"magnetic|ultrasonic|coriolis|modbus|bacnet|rs-?485|m-bus", text, re.I))
+
+
 def allowance_lines(data, counts, spare, rules):
     """Usual accessories the survey does not name. Every line says how its quantity was reached."""
-    found, assets = {}, sc.index(data["assets"])
+    found, assets, devices, replaced = {}, sc.index(data["assets"]), sc.index(data["devices"]), sc.replaced(data)
 
     def add(ln, tags):
         key = norm(ln["category"], ln["description"], ln["spec"])
@@ -245,9 +376,23 @@ def allowance_lines(data, counts, spare, rules):
         else:
             found[key] = dict(ln, tags=list(tags))
 
-    new = [d for d in data["devices"] if is_new(d)]
+    new = [d for d in data["devices"] if is_new(d) and not sc.not_a_device(d)]
+    hospital, joints, inline = data["project"].get("site_type") == "hospital", {}, []
     for d in new:
         text, values, phases = device_values(d, assets)
+        gas, cold = sc.is_medical_gas(d, assets.get(d.get("asset")), hospital), sc.is_refrigerant_line(d, assets.get(d.get("asset")))
+        if gas or cold:
+            what = "medical gas" if gas else "refrigerant"
+            add(line(ACCESSORY, f"Isolation and connection parts for {what} line", "Material, size and rating by the specialist", 1, "Set", CONFIRM, "",
+                     f"Selected and fitted only by the {'medical gas specialist' if gas else 'refrigeration contractor'}."), [d["tag"]])
+            continue
+        previous = devices.get(d.get("replaces"), {})
+        valves_there = re.search(r"valve", f"{previous.get('notes')} {previous.get('existing_condition')} {d.get('existing_condition')}", re.I)
+        if pipe_mismatch(d, assets):
+            add(line(ACCESSORY, "Reducing spool or bypass for meter", pipe_mismatch(d, assets), 1, "Set", CONFIRM, "",
+                     "On hold until the flow range and pressure loss are checked."), [d["tag"]])
+        dn_mm = re.search(r"\d+", values["dn"])
+        flanged = bool(re.search(r"flang", text, re.I)) or bool(dn_mm and int(dn_mm[0]) >= 50 and not re.search(r"thread|union|\bbsp|\bnpt\b", text, re.I))
         for rule in rules["per_device"]:
             if d.get("system") not in rule["systems"] or not re.search(rule["match"], text, re.I):
                 continue
@@ -256,8 +401,14 @@ def allowance_lines(data, counts, spare, rules):
             host = assets.get(d.get("asset"), {})
             around = f"{text} {host.get('name')} {host.get('type')} {host.get('medium')}"
             for it in rule["items"]:
-                if it.get("unless") and re.search(it["unless"], around, re.I):
+                if it.get("unless") and re.search(it["unless"], around, re.I) or it.get("only") and not re.search(it["only"], around, re.I):
                     continue
+                if it.get("ends") and it["ends"] != ("flanged" if flanged else "threaded") or it.get("valve") and valves_there:
+                    continue
+                if it.get("inline"):
+                    inline.append(d["tag"])
+                    material = host.get("pipe_material") or "pipe material not recorded"
+                    joints.setdefault(material, []).append(d["tag"])
                 spec, qty, note = it["spec"].format(**values), it["qty"], it["note"]
                 if qty == "phases":
                     qty = phases or 3
@@ -268,23 +419,68 @@ def allowance_lines(data, counts, spare, rules):
                          "", note), [d["tag"]])
     zones = sc.index(data["zones"], "id")
     new_panels = [p["tag"] for p in data["panels"] if is_new(p)]
+    boxes = {p["tag"] for p in data["panels"] if is_new(p) and is_bridge_box(p)}
+    online = [t for t in new_panels if t not in boxes]
+    buildings = {}
+    for p in data["panels"]:
+        if p["tag"] in online:
+            place = sc.index(data["floors"], "id").get(zones.get(p.get("zone"), {}).get("floor"), {})
+            buildings.setdefault(p.get("network_zone") or place.get("building"), p["tag"])
+    internet = set(buildings.values())
     for tag in new_panels:
         for it in rules["per_new_panel"]:
             add(line(it["category"], it["description"], it["spec"], it["qty"], it["unit"],
                      CONFIRM if it.get("confirm") else ALLOWANCE, "", it["note"]), [tag])
-        for n in data["project"].get("network") or []:
+        for n in [] if tag in boxes else data["project"].get("network") or []:
             for it in rules["network"].get(n, []):
-                add(line(NET, it["description"], it["spec"], 1, it["unit"], ALLOWANCE, "", it["note"]), [tag])
+                if n == "cellular" and tag not in internet:
+                    continue  # the other panels reach it over the building network
+                extra = " One for each building or network zone. The other panels need a link to it." if n == "cellular" and len(online) > 1 else ""
+                add(line(NET, it["description"], it["spec"], 1, it["unit"], CONFIRM if extra else ALLOWANCE, "", it["note"] + extra), [tag])
         channels = sum(math.ceil(round(counts.get(tag, {}).get(s, 0) * (1 + spare / 100), 6)) for s in sc.HARDWIRED)
         if channels:
             add(line(PANEL, "Terminal block", "2.5 mm², DIN rail", channels * 2, "No.", ALLOWANCE, "",
                      "Two per hardwired channel with spare. May be part of the panel price."), [tag])
     lines = [{**{k: v for k, v in f.items() if k != "tags"}, "basis": "For " + sc.compress_tags(f["tags"])} for f in found.values()]
 
+    by_dev = {}
+    for p in data["points"]:
+        by_dev.setdefault(p["device"], []).append(p)
+    started = [d["tag"] for d in data["devices"] if any(p["signal"] == "DO" and re.search(r"start|on/off|enable|command", str(p.get("description")), re.I) for p in by_dev.get(d["tag"], []))]
+    if started:
+        lines.append(line(ACCESSORY, "Interposing relay for motor start", "Coil and contacts to suit the starter", len(started), "No.", CONFIRM, sc.compress_tags(started), "Starter type and control voltage must be recorded first."))
+        lines.append(line(ACCESSORY, "Local/remote selector for motor start", "Local position always wins", len(started), "No.", CONFIRM, sc.compress_tags(started), "Omit if the starter already has one."))
+    drives = [d for d in data["devices"] if re.search(r"actuator", str(d.get("description")), re.I) and d["tag"] not in replaced]
+    if drives:
+        lines.append(line(ACCESSORY, "Transformer or supply for low-voltage actuators", "24 V, sized for the connected actuators", 1, "Lot", CONFIRM, sc.compress_tags(d["tag"] for d in drives), "Omit for mains voltage actuators or when the panel supply is large enough."))
+    kept = [d["tag"] for d in drives if d.get("status") == "existing"]
+    if kept:
+        lines.append(line(SERVICE, "Health check of retained actuator", "Stroke, signal and closing force", len(kept), "No.", CONFIRM, sc.compress_tags(kept), "Do this before the control price is fixed."))
+
+    for material, tags in joints.items():
+        kind = next((k for rx, k in JOINTS if re.search(rx, material, re.I)), "Welding, grooved, threaded or glued parts, to suit the pipe")
+        tags = list(dict.fromkeys(tags))
+        lines.append(line(ACCESSORY, "Pipe jointing materials", f"{material}: {kind}", 1, "Lot",
+                          CONFIRM if "not recorded" in material else ALLOWANCE, f"{count(len(tags), 'inline meter')}: {sc.compress_tags(tags)}", "Record the pipe material first." if "not recorded" in material else ""))
+    if inline:
+        n = len(set(inline))
+        lines.append(line(ACCESSORY, "Leak test and commissioning sundries", "Gauge, plugs, sealant and flushing parts", 1, "Lot", ALLOWANCE, count(n, "inline meter"), ""))
+    fed = [d["tag"] for d in new if needs_supply(d)]
+    if fed:
+        lines.append(line(ACCESSORY, "Power supply for meters and converters", "Voltage to suit the chosen model, with isolation and protection", len(fed), "Set", CONFIRM,
+                          f"One for each of: {sc.compress_tags(fed)}", "Several devices in one box can share a supply. Omit for battery types."))
+    analog = [d["tag"] for d in new if is_wireless(d) and re.search(r"4\s*-\s*20|0\s*-\s*10\s*v", str(d.get("spec")), re.I)]
+    if analog:
+        lines.append(line(NET, "Analog input channel on the wireless I/O box", "4-20 mA or 0-10 V, to suit the sensors", len(analog), "Ch.", CONFIRM,
+                          sc.compress_tags(analog), "These sensors have an analog output, so the radio box needs one input for each."))
+
     buses = {}
     for d in data["devices"]:
+        if d["tag"] in replaced or sc.not_a_device(d):
+            continue
         if "rtu" in str(d.get("protocol") or "").lower() or "ms/tp" in str(d.get("protocol") or "").lower():
             buses.setdefault((d.get("panel") or "UNASSIGNED", d["protocol"]), []).append(d["tag"])
+    buses = {k: v for k, v in buses.items() if len(v) > 1}
     if buses:
         segments = {k: math.ceil(len(v) / BUS_LIMIT) for k, v in buses.items()}
         lines.append(line(NET, "RS-485 end-of-line resistor", "120 or 150 ohm, to suit the cable and controller", 2 * sum(segments.values()), "No.", ALLOWANCE,
@@ -294,11 +490,20 @@ def allowance_lines(data, counts, spare, rules):
     if len(ip) > 1:
         lines.append(line(NET, "Ethernet switch", "Industrial, DIN rail, ports to suit", 1, "No.", ALLOWANCE,
                           f"{len(ip)} networked devices: {sc.compress_tags(ip)}", "Omit if they join the site network at their own location."))
-    for proto, item in (("lorawan", "LoRaWAN gateway"), ("m-bus", "M-Bus level converter")):
-        tags = [d["tag"] for d in data["devices"] if proto in str(d.get("protocol") or "").lower()]
+    floors = sc.index(data["floors"], "id")
+    for proto, item in (("lora", "LoRaWAN gateway"), ("m-bus", "M-Bus level converter")):
+        tags = [d for d in data["devices"] if proto in f"{d.get('protocol')} {d.get('spec') if sc.carries_others(d) else ''}".lower()]
+        if proto == "lora":
+            tags += [p for p in data["panels"] if is_bridge_box(p) and "lora" in f"{p.get('name')} {p.get('spec')} {p.get('protocol')}".lower()]
+            if any(re.search(r"lora.*gateway", f"{p.get('name')} {p.get('spec')}", re.I) for p in data["panels"]):
+                continue  # the survey already lists its gateways
         if tags:
-            lines.append(line(NET, item, "", 1, "No.", CONFIRM, f"{len(tags)} devices: {sc.compress_tags(tags)}",
-                              "One assumed. A radio coverage test or the bus load sets the number."))
+            sites = {floors.get(zones.get(t.get("zone"), {}).get("floor"), {}).get("building") for t in tags}
+            given = data["design"].get("gateway_count") if proto == "lora" else None
+            lines.append(line(NET, item, "", given or max(1, len(sites)), "No.", CONFIRM, f"{len(tags)} devices: {sc.compress_tags(t['tag'] for t in tags)}",
+                              "Number given in the survey. Prove it with a radio test, with cold room and plant room doors closed." if given else
+                              "One for each building assumed. A radio test with cold room and plant room doors closed sets the number." if proto == "lora" else
+                              "One assumed. The bus load sets the number."))
 
     runs = [d for d in data["devices"] if d.get("cable") and not d["cable"].get("existing") and d.get("status") in ("new", "existing")]
     if runs:
@@ -322,17 +527,21 @@ def allowance_lines(data, counts, spare, rules):
                               f"Cables that change floor: {sc.compress_tags(crossing)}", "Count the openings on site. Follow local fire rules."))
         lines.append(line(CABLE, "Cable gland", "Size to suit the cable", 2 * len(runs), "No.", ALLOWANCE,
                           f"Two for each of {count(len(runs), 'new cable run')}", ""))
-    labels = len(new) + len(new_panels) + 2 * len(runs)
+    per_cable = rules.get("labels_per_cable", 2)
+    labels = len(new) + len(new_panels) + per_cable * len(runs)
     if labels:
         lines.append(line(CABLE, "Engraved or printed tag label", "", labels, "No.", ALLOWANCE,
-                          " + ".join([count(n, w) for n, w in ((len(new), "device"), (len(new_panels), "panel")) if n] + [f"both ends of {count(len(runs), 'cable')}"] * bool(runs)), ""))
+                          " + ".join([count(n, w) for n, w in ((len(new), "device"), (len(new_panels), "panel")) if n] + [f"{'both ends' if per_cable == 2 else f'{per_cable:g} each'} of {count(len(runs), 'cable')}"] * bool(runs and per_cable)), ""))
     total = sum(sum(c.values()) for c in counts.values())
     if total:
         lines.append(line(SOFTWARE, "Digital twin or monitoring platform licence", f"At least {total} data points", 1, "Lot", CONFIRM,
                           f"{total} points", "Agree cloud or on-site hosting, term and user count."))
+    if replaced:
+        lines.append(line(SERVICE, "Remove the old meter and make the pipe or panel ready", "", len(replaced), "No.", ALLOWANCE,
+                          f"Replaced: {sc.compress_tags(replaced)}", "Agree the shutdown, and who keeps the old meter and its last reading."))
     if new or new_panels:
         lines.append(line(SERVICE, "Installation and wiring", "", 1, "Lot", ALLOWANCE,
-                          ", ".join(count(n, w) for n, w in ((len(new), "device"), (len(new_panels), "panel"), (len(runs), "cable run")) if n), "Price after the site access rules are agreed."))
+                          ", ".join(count(n, w) for n, w in ((len(new), "device"), (len(new_panels), "panel"), (len(runs), "cable run")) if n), "See the Man-hours sheet. Price after the site access rules are agreed."))
         lines.append(line(SERVICE, "Programming, point testing and handover", "", 1, "Lot", ALLOWANCE if total else CONFIRM,
                           f"{total} points" if total else "Signals not listed yet", ""))
     return lines
@@ -457,6 +666,25 @@ def read_prices(path):
     return prices
 
 
+def data_sheet(wb, lines):
+    """What a supplier must state for each instrument, with an empty reply beside each demand."""
+    ws = wb.create_sheet("Instrument data")
+    rows = []
+    for ln in lines:
+        if ln["category"] == FIELD:
+            text = f"{ln['description']} {ln['spec']}"
+            asks = ["Range", "Accuracy", "Output and protocol", "Power supply", "Enclosure rating (IP) and temperature limits", "Reference model or equal"]
+            if re.search(r"meter|pressure|level|flow|temperature|quality", text, re.I) and not re.search(r"energy|power|room", text, re.I):
+                asks[2:2] = ["Wetted parts", "Connection and size"]
+            rows += [[ln["description"] if i == 0 else "", ln["spec"] if i == 0 else "", q, "", "", ""] for i, q in enumerate(asks)]
+    end = table(ws, 1, ["Instrument", "Specification asked", "Please state", "Offered", "Comply, Deviate or Not applicable", "Remarks"], rows, [30, 38, 32, 28, 20, 30])
+    for r in range(2, end):
+        for c in (4, 5, 6):
+            ws.cell(r, c).fill = INPUT
+    ws.freeze_panes = "A2"
+    page(ws)
+
+
 def write_rfq(path, lines, profile):
     """One row per item to quote. Survey text that looks like a formula gets a leading apostrophe."""
     def safe(v):
@@ -465,7 +693,7 @@ def write_rfq(path, lines, profile):
     for ln in lines:
         merged.setdefault(norm(ln["description"], ln["spec"]) + (ln["unit"],), []).append(ln)
     heads = ["category", "description", "spec", "qty", "unit", "preferred_make", "make_model_offered", "unit_price", "lead_time", "quantity_is"]
-    rows = [[g[0]["category"], g[0]["description"], g[0]["spec"], sum(x["qty"] for x in g), g[0]["unit"], cp.make_for(profile, g[0]), "", None, "",
+    rows = [[g[0]["category"], g[0]["description"], g[0]["spec"], TBD if any(x["qty"] == TBD for x in g) else sum(x["qty"] for x in g), g[0]["unit"], cp.make_for(profile, g[0]), "", None, "",
              "Provisional" if any(x["status"] == CONFIRM for x in g) else "For quotation"] for g in merged.values()]
     if str(path).lower().endswith(".xlsx"):
         wb = Workbook()
@@ -479,6 +707,8 @@ def write_rfq(path, lines, profile):
             ws.cell(r, 8).number_format = "#,##0.00"
         ws.freeze_panes = "C4"
         page(ws)
+        if any(ln["category"] == FIELD for ln in lines):
+            data_sheet(wb, lines)
         save(wb, path)
         return
     with open(path, "w", newline="", encoding="utf-8-sig") as f:
@@ -512,6 +742,13 @@ def checks(data, warnings, notes, unused, counts, spare, channels):
     out += [["Protocol", f"{k[0]} must support {k[1]} for {sc.compress_tags(v)}"] for k, v in protocols.items()]
     out += [["Protocol", f"{k[0]} {k[1]}: {len(v)} devices is above {BUS_LIMIT} on one RS-485 segment"]
             for k, v in protocols.items() if "rtu" in k[1].lower() and len(v) > BUS_LIMIT]
+    out += [["Protocol", f"{k[0]} {k[1]}: {len(v)} devices on one bus. Give each its own address and the same baud rate and parity, and check the maker's limits for devices and cable length."]
+            for k, v in protocols.items() if 5 < len(v) <= BUS_LIMIT and re.search(r"rtu|ms/tp", k[1], re.I)]
+    zones, levels = sc.index(data["zones"], "id"), {}
+    for d in data["devices"]:
+        if d.get("protocol") and not is_wireless(d) and re.search(r"rtu|ms/tp|m-bus|485", d["protocol"], re.I):
+            levels.setdefault(d.get("panel") or "UNASSIGNED", set()).add(zones.get(d.get("zone"), {}).get("floor"))
+    out += [["Protocol", f"{k}: its wired bus devices are on {len(v)} floors. Group them by floor or riser and record the route, or plan more gateways."] for k, v in levels.items() if len(v - {None}) > 3]
     bus = [d["tag"] for d in data["devices"] if is_new(d) and d.get("protocol") and not is_wireless(d)]
     if bus:
         out.append(["Power", f"Power cable is not counted for {sc.compress_tags(bus)}. Confirm how each is supplied."])
@@ -520,7 +757,154 @@ def checks(data, warnings, notes, unused, counts, spare, channels):
     return out or [["None", "No open checks"]]
 
 
-def write_book(path, data, lines, left_out, notes, prices, currency, allowances, profile):
+def existing_rows(data):
+    """Every device that stays: what is known, and what someone must confirm before it can be read."""
+    assets, zones, old, rows = sc.index(data["assets"]), sc.index(data["zones"], "id"), sc.replaced(data), []
+    for d in data["devices"]:
+        if d.get("status") != "existing" or d["tag"] in old or sc.not_a_device(d):
+            continue
+        a, proto = assets.get(d.get("asset"), {}), str(d.get("protocol") or "")
+        ask = ("Register map, address, baud rate, parity and free terminals" if re.search(r"rtu|485|ms/tp|m-bus", proto, re.I) else
+               "Point list, address, and permission from the network owner" if re.search(r"bacnet|tcp|bms", proto, re.I) else
+               "Which contacts are free, their type, and that they switch" if re.search(r"contact", str(d.get("spec")), re.I) else
+               "Pulse value and a free output" if re.search(r"pulse", f"{proto} {d.get('spec')}", re.I) else
+               "Whether it has an output at all. Photograph the back, the terminals and the label")
+        rows.append([d["tag"], d.get("description"), ", ".join(str(x) for x in (a.get("name"), zones.get(d.get("zone"), {}).get("name")) if x),
+                     " ".join(str(x) for x in (d.get("make"), d.get("model")) if x) or "Not recorded",
+                     proto or d.get("spec") or "Not recorded", d.get("panel") or "Not chosen", d.get("existing_condition") or "", ask])
+    return rows
+
+
+def tally(names):
+    """[(name, how many)] without the number at the end of each name."""
+    out = {}
+    for n in names:
+        k = re.sub(r"[\s#-]*\d+[a-z]?$", "", str(n), flags=re.I) or str(n)
+        out[k] = out.get(k, 0) + 1
+    return list(out.items())
+
+
+def point_map(data, lines):
+    """One row per point with the BOM line that delivers it, then the devices that give no point."""
+    devices, of_line = sc.index(data["devices"]), {}
+    for ln in lines:
+        if ln["category"] == FIELD and not ln.get("origin"):
+            for t in devices:
+                if sc.names_tag(t, ln["basis"]):
+                    of_line.setdefault(t, ln)
+    rows, seen = [], set()
+    for p in data["points"]:
+        d = devices[p["device"]]
+        seen.add(d["tag"])
+        ln = of_line.get(d["tag"])
+        state = d.get("status", "unknown")
+        rows.append([p["tag"], p["signal"], d["tag"], state, ln["id"] if ln else "-", ln["description"] if ln else "Existing device, nothing to buy" if state == "existing" else "NO ITEM: device not decided",
+                     "Standard practice, not surveyed" if p.get("assumed") else "Survey"])
+    rows += [["NO POINT", "-", t, devices[t].get("status", "unknown"), ln["id"], ln["description"], "List its points" if not sc.carries_others(devices[t]) else "Passes on the points of other meters"]
+             for t, ln in of_line.items() if t not in seen]
+    return rows
+
+
+def client_copy(path, out):
+    """Values only, without prices of your suppliers, notes to yourselves, or anything hidden."""
+    from openpyxl import load_workbook
+    source, wb = load_workbook(path, data_only=True), Workbook()
+    raw = load_workbook(path)
+    wb.remove(wb.active)
+    bare = False
+    for name in ("Summary", "BOM", "Options", "Existing Equipment", "Holds", "Not Counted"):
+        if name not in source.sheetnames:
+            continue
+        ws, new = source[name], wb.create_sheet(name)
+        head = next((r for r in ws.iter_rows() if any(str(c.value or "").strip().lower() in ("description", "category", "tag", "hold") for c in r)), [])
+        hide = {c.column for c in head if re.search(r"\bcost|margin|make|supplier|\bnote|remark|quantity basis|how counted|unit price|\brate\b|amount|without a price|who releases", str(c.value or ""), re.I)} if name != "Holds" else set()
+        for r in ws.iter_rows():
+            col = 0
+            if name == "Summary" and re.search(r"no price|total is incomplete|taxes, duties|total of priced", str(r[0].value or raw[name].cell(r[0].row, 1).value or ""), re.I):
+                continue
+            for c in r:
+                if c.column in hide and c.row >= head[0].row:
+                    continue
+                col += 1
+                if c.value is None:
+                    bare = bare or isinstance(raw[name].cell(c.row, c.column).value, str) and str(raw[name].cell(c.row, c.column).value).startswith("=")
+                    continue
+                n = put(new, c.row, col, c.value, bold=bool(c.font and c.font.b))
+                if head and c.row == head[0].row and name != "Summary":
+                    n.fill, n.font = PatternFill("solid", fgColor="1F3A4D"), Font(bold=True, color="FFFFFF")
+                new.column_dimensions[get_column_letter(col)].width = ws.column_dimensions[c.column_letter].width
+        page(new)
+    if bare:
+        print("NOTE    Some totals are empty in the client copy, because LibreOffice is not installed. Open and save the workbook in Excel, then run --client again.", file=sys.stderr)
+    wb.save(out)
+
+
+def man_hours(wb, data, profile):
+    """Work groups with hours per point. The rates are the company's own: they stay empty when the profile has none."""
+    norms, assets, groups = profile.get("labour_norms") or [], sc.index(data["assets"]), {}
+    for d in data["devices"]:
+        if is_new(d) and not sc.not_a_device(d):
+            _, values, _ = device_values(d, assets)
+            size = f", {values['dn']}" if re.search(r"meter", str(d.get("description")), re.I) and values["dn"].startswith("DN") and not sc.is_electrical(d) else ""
+            groups[f"{d.get('description') or d['tag']}{size}"] = groups.get(f"{d.get('description') or d['tag']}{size}", 0) + 1
+    for p in data["panels"]:
+        if is_new(p):
+            name = "Bridge or interface box" if is_bridge_box(p) else "Panel or gateway"
+            groups[name] = groups.get(name, 0) + 1
+    if not groups:
+        return False
+    ws, parts = wb.create_sheet("Man-hours"), ("mechanical", "instrument", "commissioning", "supervision")
+    put(ws, 1, 1, "Man-hours", bold=True, wrap=False)
+    put(ws, 2, 1, "Hours for each point come from the company settings (labour_norms). " + ("" if norms else "None are set, so the yellow cells are empty. ") +
+        "Not included: scaffolding, civil work, shutdown delays and restricted hours.", wrap=False)
+    rows, found = [], 0
+    for i, (name, n) in enumerate(groups.items(), 5):
+        rate = next((r for r in norms if re.search(str(r["match"]), name, re.I)), {})
+        found += bool(rate)
+        rows.append([name, n, *(rate.get(k) for k in parts), Formula(f'=IF(COUNT(C{i}:F{i})=0,"",SUM(C{i}:F{i}))'), Formula(f'=IF(G{i}="","",B{i}*G{i})')])
+    end = table(ws, 4, ["Work group", "Points", "Mechanical, h per point", "Instrument and control, h per point", "Commissioning, h per point", "Supervision, h per point",
+                        "Hours per point", "Total hours"], rows, [44, 10, 14, 18, 16, 14, 12, 12])
+    for r in range(5, end):
+        for c in range(3, 7):
+            ws.cell(r, c).fill = INPUT
+    extra, day = profile.get("coordination_percent"), profile.get("hours_per_day") or 8
+    known = f"COUNT(H5:H{end - 1})"
+    for i, (label, value, own) in enumerate((("Direct hours", Formula(f'=IF({known}=0,"",SUM(H5:H{end - 1}))'), False), ("Coordination (%)", extra, True),
+                                            ("Hours in one working day", day, True),
+                                            ("Total hours", Formula(f'=IF({known}=0,"",H{end + 1}*(1+N(H{end + 2})/100))'), False),
+                                            ("Person-days", Formula(f'=IF({known}=0,"",ROUNDUP(H{end + 4}/H{end + 3},1))'), False),
+                                            ("Work groups without rates", Formula(f"=ROWS(H5:H{end - 1})-{known}"), False)), end + 1):
+        put(ws, i, 1, label, bold=True)
+        put(ws, i, 8, value, fill=INPUT if own else None)
+    ws.freeze_panes = "B5"
+    page(ws)
+    return len(groups) - found
+
+
+def add_ids(lines):
+    """M-01, A-01 and so on: one series for each category."""
+    seen = {}
+    for ln in lines:
+        k = PREFIX[ln["category"]]
+        seen[k] = seen.get(k, 0) + 1
+        ln["id"] = f"{k}-{seen[k]:02}"
+
+
+def holds(data, lines):
+    """What must be settled before ordering. Lines with the same reason share one hold."""
+    groups = {}
+    for ln in lines:
+        if ln["status"] == CONFIRM:
+            groups.setdefault(ln["note"] or "A decision is missing", []).append(ln)
+    rows = []
+    for i, (why, ls) in enumerate(groups.items(), 1):
+        for ln in ls:
+            ln["hold"] = f"H-{i:02}"
+        rows.append([f"H-{i:02}", ", ".join(ln["id"] for ln in ls), "; ".join(dict.fromkeys(ln["description"] for ln in ls)), why, "", "Open"])
+    return rows
+
+
+def write_book(path, data, lines, left_out, notes, prices, currency, allowances, profile, options=()):
     cur = f" ({currency})" if currency else ""
     cols = cp.columns(profile, currency)
     at = {f: get_column_letter(i) for i, (f, _, _) in enumerate(cols, 1) if f != "blank"}
@@ -532,11 +916,13 @@ def write_book(path, data, lines, left_out, notes, prices, currency, allowances,
     put(ws, 1, 1, f"Bill of materials: {data['project'].get('name', 'Untitled')}", bold=True, wrap=False)
     note = "Yellow cells can be changed. Amounts and totals follow."
     put(ws, 2, 1, ("Made-up example data. " if data["project"].get("example") else "") + note, wrap=False)
+    add_ids(lines)
+    held = holds(data, lines)
     rows = []
     for i, ln in enumerate(lines, 1):
         r = i + 4
-        values = {**ln, "item": i, "make": cp.make_for(profile, ln), "unit_price": prices.get(norm(ln["description"], ln["spec"])),
-                  "amount": Formula(f'=IF({at["unit_price"]}{r}="","",{at["qty"]}{r}*{at["unit_price"]}{r})'), "blank": ""}
+        values = {"hold": "", **ln, "item": ln["id"], "make": cp.make_for(profile, ln), "unit_price": prices.get(norm(ln["description"], ln["spec"])),
+                  "amount": Formula(f'=IF(NOT(ISNUMBER({at["qty"]}{r})),"Measure first",IF({at["unit_price"]}{r}="","Quotation required",{at["qty"]}{r}*{at["unit_price"]}{r}))'), "blank": ""}
         rows.append([values[f] for f, _, _ in cols])
     end = table(ws, 4, [h for _, h, _ in cols], rows, [w for _, _, w in cols])
     last = end - 1
@@ -561,20 +947,29 @@ def write_book(path, data, lines, left_out, notes, prices, currency, allowances,
 
     put(s, 1, 1, "Bill of materials" + (f" by {profile['company']}" if profile.get("company") else ""), bold=True, wrap=False)
     row = 2
-    for label, key in (("Project", "name"), ("Client", "client"), ("Site", "site"), ("Survey date", "survey_date")):
+    for label, key in (("Project", "name"), ("Client", "client"), ("Site", "site"), ("Survey date", "survey_date"), ("Revision", "revision")):
         if p.get(key):
             put(s, row, 1, label, bold=True)
             put(s, row, 2, str(p[key]), wrap=False)
             row += 1
-    row += 1
+    if p.get("sources"):
+        put(s, row, 1, "Based on", bold=True)
+        put(s, row, 2, "; ".join(map(str, p["sources"])), wrap=False)
+        row += 1
+    put(s, row, 1, "Use of the system", bold=True)
+    put(s, row, 2, sc.control_text(data), wrap=False)
+    row += 2
+    main = [[ln["description"], ln["spec"], ln["qty"], ln["status"]] for ln in lines if ln["category"] in (FIELD, PANEL) and not ln.get("origin")]
+    if main:
+        row = table(s, row, ["Main items", "Specification", "Quantity", "Status"], main) + 1
     used = [c for c in CATEGORIES if any(ln["category"] == c for ln in lines)]
     top = row + 1
-    body = [[c, Formula(f"=COUNTIF({rng("category")},A{top + i})"),
-             Formula(f'=COUNTIFS({rng("category")},A{top + i},{rng("unit_price")},"")'),
-             Formula(f"=SUMIF({rng("category")},A{top + i},{rng("amount")})")] for i, c in enumerate(used)]
+    body = [[c, Formula(f"=COUNTIF({rng('category')},A{top + i})"),
+             Formula("=COUNTIFS(" + rng("category") + f",A{top + i}," + rng("unit_price") + ',"")'),
+             Formula(f"=SUMIF({rng('category')},A{top + i},{rng('amount')})")] for i, c in enumerate(used)]
     bottom = top + len(used)
     body.append(["Total of priced lines"] + [Formula(f"=SUM({c}{top}:{c}{bottom - 1})") for c in "BCD"])
-    row = table(s, row, ["Category", "Lines", "Lines without a price", "Amount" + cur], body, [34, 18, 22, 18])
+    row = table(s, row, ["Category", "Lines", "Lines without a price", "Amount" + cur], body, [38, 30, 22, 18])
     for r in range(top, row):
         s.cell(r, 4).number_format = "#,##0.00"
     for c in s[bottom]:
@@ -584,9 +979,55 @@ def write_book(path, data, lines, left_out, notes, prices, currency, allowances,
     meaning = {SURVEY: "Counted from the survey or IO summary", ALLOWANCE: "Usual accessory added by rule",
                CONFIRM: "Do not order until the note is settled"}
     table(s, row + 3, ["Status", "Lines", "Meaning"],
-          [[k, Formula(f"=COUNTIF({rng("status")},A{row + 4 + i})"), meaning[k]] for i, k in enumerate(STATUSES)])
+          [[k, Formula(f"=COUNTIF({rng('status')},A{row + 4 + i})"), meaning[k]] for i, k in enumerate(STATUSES)])
     page(s, landscape=False)
 
+    if options:
+        ws = wb.create_sheet("Options")
+        put(ws, 1, 1, "Not in the BOM or its total. Add an option by setting its scope to base in the survey. Points and modules are then counted too.", wrap=False)
+        table(ws, 3, ["Scope", "Category", "Description", "Specification", "Qty", "Unit", "For", "Note"],
+              [[k.capitalize(), ln["category"], ln["description"], ln["spec"], ln["qty"], ln["unit"], ln["basis"], ln["note"]] for k, ln in options], [12, 22, 32, 34, 8, 7, 34, 44])
+        page(ws)
+    plan = data.get("controllers") or []
+    if plan:
+        ws = wb.create_sheet("Controllers")
+        n = len(plan) + 1
+        rows = [[r["panel"], r["place"], "; ".join(f"{k} x {v}" if k > 1 else v for v, k in tally(r["serves"])), *(r["points"][s] for s in sc.HARDWIRED), Formula(f"=SUM(D{i}:G{i})"),
+                 sum(r["need"].values()), r["frame"] or ("Modules, see BOM" if any(r["points"][s] for s in sc.HARDWIRED) else "Network points only"), r["expansions"] if r["frame"] else "",
+                 r["free"] if r["free"] is not None else "", r["supply"] if isinstance(r["supply"], str) else {True: "Available", False: "Not available"}.get(r["supply"], "To confirm"), "To agree"] for i, r in enumerate(plan, 2)]
+        end = table(ws, 1, ["Controller or panel", "Location", "Equipment served", *sc.HARDWIRED, "Points", "Points with spare", "Chosen controller", "Expansions", "Free points", "Power",
+                            "Behaviour when the link or controller fails"], rows, [18, 22, 36, 7, 7, 7, 7, 9, 11, 26, 11, 10, 14, 24])
+        put(ws, end, 1, "Total", bold=True)
+        put(ws, end, 8, Formula(f"=SUM(H2:H{n})"), bold=True)
+        put(ws, end + 1, 1, "Points in the survey or IO summary", bold=True)
+        put(ws, end + 1, 8, sum(r["points"][s] for r in plan for s in sc.HARDWIRED))
+        put(ws, end + 2, 1, "Difference, must be 0", bold=True)
+        put(ws, end + 2, 8, Formula(f"=H{end}-H{end + 1}"), bold=True)
+        ws.freeze_panes = "B2"
+        page(ws)
+    mapping = point_map(data, lines)
+    if mapping:
+        ws = wb.create_sheet("Point Map")
+        table(ws, 1, ["Point", "Signal", "Device", "Status", "BOM line", "Item", "Source"], mapping, [22, 9, 16, 12, 12, 40, 32])
+        ws.freeze_panes, ws.auto_filter.ref = "B2", f"A1:G{len(mapping) + 1}"
+        page(ws)
+    keep = existing_rows(data)
+    if keep:
+        ws = wb.create_sheet("Existing Equipment")
+        table(ws, 1, ["Tag", "Device", "Location", "Make and model", "Output", "Panel or bridge", "Condition", "Confirm before integration"], keep, [14, 26, 34, 22, 22, 16, 26, 46])
+        ws.freeze_panes = "B2"
+        page(ws)
+    if held:
+        ws = wb.create_sheet("Holds")
+        put(ws, 1, 1, "Do not order these lines before the hold is released.", bold=True, wrap=False)
+        end = table(ws, 3, ["Hold", "BOM lines", "Items", "What must be settled", "Who releases it", "State"], held, [8, 22, 40, 70, 20, 10])
+        for r in range(4, end):
+            ws.cell(r, 5).fill = ws.cell(r, 6).fill = INPUT
+        ws.freeze_panes = "A4"
+        page(ws)
+    bare = man_hours(wb, data, profile)
+    if bare:
+        print(f"NOTE    Man-hours: {bare} work group(s) have no hours. Put the company's own rates in labour_norms, or fill the yellow cells.", file=sys.stderr)
     ws = wb.create_sheet("Not Counted")
     outside = ["Taxes, duties, freight and contingency", "Repair of faults listed in the survey findings", "Builder's work, scaffolding and permits"]
     if not allowances:
@@ -609,6 +1050,7 @@ def main():
     ap.add_argument("--rfq")
     ap.add_argument("--prices")
     ap.add_argument("--currency", default="")
+    ap.add_argument("--client", help="also write a copy for the client: values only, without prices, makes and internal notes")
     ap.add_argument("--no-allowances", action="store_true")
     ap.add_argument("--profile")
     ap.add_argument("--no-profile", action="store_true")
@@ -625,8 +1067,10 @@ def main():
     currency = a.currency or profile.get("currency") or ""
     warnings = sc.report_checks(data)
     io_notes, declined = [], drop_declined(data)
+    full, outside = data, [[d["tag"], d.get("description", ""), f"{d['scope'].capitalize()} scope, see Options"] for d in data["devices"] if not sc.in_base(d)]
+    data = sc.without_options(data)
     if a.io:
-        counts, assumed, spare, channels, io_notes = read_io(a.io, data, {r[0] for r in declined})
+        counts, assumed, spare, channels, io_notes = read_io(a.io, data, {r[0] for r in declined + outside})
         if spare != sc.spare_percent(data):
             io_notes.append(f"The IO summary uses {spare:g}% spare, the survey or company settings {sc.spare_percent(data):g}%. {spare:g}% is used here.")
         for n in io_notes:
@@ -638,8 +1082,19 @@ def main():
             if p.get("assumed"):
                 k = (devices[p["device"]].get("panel") or "UNASSIGNED", p["signal"])
                 assumed[k] = assumed.get(k, 0) + 1
-    lines, left_out = survey_lines(data, counts, spare, channels, assumed, profile.get("cable_drum_m") or 0)
-    left_out = declined + left_out
+    options = []
+    for scope in sc.SCOPES[1:]:
+        extra_devices = [d for d in full["devices"] if d.get("scope") == scope]
+        if extra_devices:
+            tags = {d["tag"] for d in extra_devices}
+            part = {**full, "devices": extra_devices + [d for d in full["devices"] if d["tag"] in {x.get("replaces") for x in extra_devices}], "panels": [],
+                    "points": [p for p in full["points"] if p["device"] in tags]}
+            got = survey_lines(part, {}, spare, channels, {})[0]
+            if not a.no_allowances:
+                got += [ln for ln in cp.adjust(profile, allowance_lines(part, {}, spare, cp.merge_rules(profile, rules))) if ln["category"] == ACCESSORY]
+            options += [(scope, ln) for ln in got]
+    lines, left_out = survey_lines(data, counts, spare, channels, assumed, profile.get("cable_drum_m") or 0, profile.get("controller_frames"))
+    left_out = declined + outside + left_out
     if not a.no_allowances:
         extra = allowance_lines(data, counts, spare, cp.merge_rules(profile, rules))
         lines += [dict(ln, origin="allowance") for ln in cp.adjust(profile, extra)]
@@ -647,16 +1102,19 @@ def main():
         read_extras(a.extras, lines)
     if not lines:
         sys.exit("Nothing to buy: the survey has no new devices, panels, points or cable.")
-    silent = [d["tag"] for d in data["devices"] if is_new(d) and d["tag"] not in {p["device"] for p in data["points"]}]
+    silent = [d["tag"] for d in data["devices"] if is_new(d) and not sc.not_a_device(d) and not sc.carries_others(d) and d["tag"] not in {p["device"] for p in data["points"]}]
     if silent and not a.io:
         io_notes.append(f"I/O modules are not counted for devices without listed signals: {sc.compress_tags(silent)}")
         print("NOTE   ", io_notes[-1], file=sys.stderr)
     lines.sort(key=lambda ln: CATEGORIES.index(ln["category"]))
     prices = read_prices(a.prices) if a.prices else {}
     write_book(a.output, data, lines, left_out, lambda unused: checks(data, warnings, io_notes, unused, counts, spare, channels),
-               prices, currency, not a.no_allowances, profile)
+               prices, currency, not a.no_allowances, profile, options)
     if a.rfq:
         write_rfq(a.rfq, lines, profile)
+
+    if a.client:
+        client_copy(a.output, a.client)
 
     for ln in lines:
         print(f"{ln['qty']:>5} {ln['unit']:<4} {ln['description']}  [{ln['status']}; {ln['basis']}]")

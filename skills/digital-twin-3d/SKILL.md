@@ -13,7 +13,7 @@ The page is a visual index of the survey: room outlines, recognisable equipment 
 
 1. **Get `survey.json`.** Use the file made by the `site-survey-report` skill if there is one. Otherwise build it from the user's notes, drawings or spreadsheets, following [references/survey-format.md](references/survey-format.md).
 2. **Add what the 3D view needs**, as far as the source shows it:
-   - floors, with elevation and height
+   - floors, with elevation and height, `building` when there are several, and `mezzanine_of` for a mezzanine
    - rooms (`zones`), with corner position and size, or a `polygon` of corners for a room that is not a rectangle
    - assets, panels and devices, each with a `zone`, and with `x`, `y`, `z` and `size_m` where known
    - `fed_by`, which draws the supply links
@@ -61,13 +61,14 @@ Never invent a coordinate, size or reading to make the page look complete. Leave
 | Position or size of a room | A room with a dashed outline beside the measured rooms, 6 x 5 m if the size is missing too |
 | Every room on a floor | The outline of the nearest measured floor, dashed |
 | Floor height or elevation | 3.5 m high, stacked on the floor below |
+| Place of a building on the site | Beside the other buildings, each starting at ground level |
 | Any link to a room | Listed on the page but not drawn |
 
-Each case appears under "Survey gaps and assumptions" on the page. That list also flags overlapping rooms and items placed outside their room, which usually mean a typing mistake or mixed units.
+Each case appears under "Survey gaps and assumptions" on the page. That list also flags overlapping rooms, items placed outside their room, and rooms whose written size differs from the drawn shape, which usually mean a typing mistake or mixed units.
 
 ## What the reader can do on the page
 
-- Choose a floor, spread the floors apart, and switch systems on or off
+- Choose a building or a floor, spread the floors apart, and switch systems on or off
 - Tell existing devices (balls) from new ones (diamonds) and unconfirmed ones (pyramids)
 - Load readings, and see the last value and trend of each signal
 - Search by tag, name or room, and click an item for its details, signals, findings and connections

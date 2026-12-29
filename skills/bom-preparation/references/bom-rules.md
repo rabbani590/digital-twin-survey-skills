@@ -141,6 +141,10 @@ Checked in December 2026. These sources support the kind of item and, where stat
 |---|---|
 | `company`, `currency` | Shown in the workbook |
 | `spare_percent`, `cable_wastage_percent`, `module_channels` | Used when the survey's `design` section leaves them out. A project value wins, and values in an IO summary workbook win over both |
+| `controller_frames` | The company's controllers: `name`, channels (`AI`, `AO`, `DI`, `DO`, `universal`) and `expansion` with `max`. The BOM then picks one frame per panel instead of separate modules |
+| `labels_per_cable` | Default 2, one at each end |
+| `labour_norms`, `coordination_percent`, `hours_per_day` | Hours for each device that matches `match`, for the Man-hours sheet. No norms are shipped |
+| `document` | `company`, `logo`, `number` and `confidentiality` for the header and footer of the solution document |
 | `cable_drum_m` | Rounds each cable type up to whole drums or boxes |
 | `preferred_makes` | List of `match` (words found in the description or specification) and `make`. The first match is shown as "X or equal", or only "X" with `"or_equal": false` |
 | `accessories.skip` | Accessories never listed |

@@ -340,7 +340,12 @@
     "smdb",
     "sdb",
     "lighting db",
-    "power db"
+    "power db",
+    "rising main panel",
+    "rising main",
+    "lift panel",
+    "ups panel",
+    "pump panel"
    ],
    "wired": [
     {
@@ -918,7 +923,20 @@
     "flow meter",
     "water flow meter",
     "bulk water meter",
-    "btu water meter"
+    "btu water meter",
+    "electromagnetic water meter",
+    "electromagnetic flow meter",
+    "magnetic flow meter",
+    "ultrasonic water meter",
+    "ultrasonic flow meter",
+    "electromagnetic water flow meter",
+    "hot water flow meter",
+    "hot water meter",
+    "cold water meter",
+    "lorawan water meter",
+    "mechanical water meter",
+    "clamp on flow meter",
+    "full bore electromagnetic flow meter"
    ],
    "default_protocol": "none",
    "bus": [
@@ -1453,7 +1471,10 @@
     "doas",
     "fresh air handling unit",
     "treated fresh air unit",
-    "air handling units"
+    "air handling units",
+    "operating theatre ahu",
+    "ot ahu",
+    "operating room ahu"
    ],
    "wired": [
     {
@@ -1564,13 +1585,40 @@
     "ALB",
     "DBO"
    ],
-   "practice_only": []
+   "practice_only": [],
+   "optional": [
+    {
+     "point": "Temperature setpoint",
+     "code": "SP",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor",
+     "unit": "°C"
+    },
+    {
+     "point": "Cooling valve feedback",
+     "code": "CHVF",
+     "signal": "AI",
+     "wiring": "4-20 mA",
+     "kind": "monitor",
+     "unit": "%",
+     "range": "0-100"
+    },
+    {
+     "point": "Fire damper status",
+     "code": "FDS",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    }
+   ]
   },
   "fcu": {
    "system": "hvac",
    "aliases": [
     "fan coil unit",
-    "fan coil"
+    "fan coil",
+    "ceiling suspended unit"
    ],
    "default_protocol": "Modbus RTU",
    "bus": [
@@ -1747,7 +1795,6 @@
     "supply fan",
     "toilet exhaust fan",
     "kitchen exhaust fan",
-    "smoke fan",
     "jet fan",
     "exhaust blower"
    ],
@@ -1793,7 +1840,9 @@
     "variable frequency drive",
     "vsd",
     "variable speed drive",
-    "ac drive"
+    "ac drive",
+    "vfd interface",
+    "drive interface"
    ],
    "default_protocol": "Modbus RTU",
    "bus": [
@@ -2235,7 +2284,13 @@
     "isolation room pressure",
     "ot pressure monitor",
     "room differential pressure sensor",
-    "isolation room pressure monitor"
+    "isolation room pressure monitor",
+    "positive pressure dp sensor",
+    "negative pressure dp sensor",
+    "positive pressure sensor",
+    "negative pressure sensor",
+    "room dp sensor",
+    "room pressure sensor"
    ],
    "wired": [
     {
@@ -2401,7 +2456,14 @@
     "medical gas alarm panel",
     "medical gas manifold",
     "oxygen manifold",
-    "medical gas"
+    "medical gas",
+    "n2o manifold",
+    "nitrous oxide manifold",
+    "co2 manifold",
+    "carbon dioxide manifold",
+    "emergency oxygen manifold",
+    "emergency manifold",
+    "gas regulating station"
    ],
    "wired": [
     {
@@ -2456,7 +2518,8 @@
     "compressed air dryer",
     "refrigerated air dryer",
     "desiccant dryer",
-    "refrigerant air dryer"
+    "refrigerant air dryer",
+    "medical air dryer"
    ],
    "default_protocol": "Modbus RTU",
    "bus": [
@@ -3423,7 +3486,9 @@
     "water quality sensor",
     "effluent monitoring",
     "multi parameter water quality sensor",
-    "effluent quality sensor"
+    "effluent quality sensor",
+    "water quality analyzer",
+    "multi parameter water quality analyser"
    ],
    "default_protocol": "Modbus RTU",
    "bus": [
@@ -3505,7 +3570,11 @@
     "refrigerant leak detector",
     "gas leak sensor",
     "toxic gas detector",
-    "methane detector"
+    "methane detector",
+    "ammonia gas detector",
+    "ammonia leak detector",
+    "ammonia gas sensor",
+    "ammonia leak sensor"
    ],
    "wired": [
     {
@@ -4521,7 +4590,17 @@
     "freezer temperature sensor",
     "refrigerator temperature sensor",
     "water temperature sensor",
-    "temperature probe"
+    "temperature probe",
+    "refrigerant temperature sensor",
+    "ammonia temperature sensor",
+    "chilled water temperature sensor",
+    "suction temperature sensor",
+    "discharge temperature sensor",
+    "liquid temperature sensor",
+    "clamp on temperature sensor",
+    "cold room temperature sensor",
+    "milk temperature sensor",
+    "temperature sensor with thermowell"
    ],
    "wired": [
     {
@@ -4546,7 +4625,15 @@
     "pressure transmitter",
     "water pressure sensor",
     "air pressure sensor",
-    "pipe pressure sensor"
+    "pipe pressure sensor",
+    "ammonia pressure transmitter",
+    "refrigerant pressure transmitter",
+    "suction pressure transmitter",
+    "discharge pressure transmitter",
+    "ammonia pressure sensor",
+    "steam pressure transmitter",
+    "gas pressure transmitter",
+    "digital pressure sensor"
    ],
    "wired": [
     {
@@ -4635,6 +4722,729 @@
     "DBO"
    ],
    "practice_only": []
+  },
+  "mass_flow_meter": {
+   "system": "other",
+   "aliases": [
+    "mass flow meter",
+    "coriolis flow meter",
+    "coriolis mass flow meter",
+    "coriolis meter",
+    "ammonia flow meter",
+    "ammonia mass flow meter",
+    "refrigerant flow meter",
+    "liquid ammonia flow meter"
+   ],
+   "default_protocol": "Modbus RTU",
+   "bus": [
+    {
+     "point": "Mass flow rate",
+     "code": "MFL",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor",
+     "unit": "kg/h"
+    },
+    {
+     "point": "Totalised mass",
+     "code": "MTO",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor",
+     "unit": "kg"
+    },
+    {
+     "point": "Density",
+     "code": "DEN",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor",
+     "unit": "kg/m³"
+    },
+    {
+     "point": "Medium temperature",
+     "code": "TMP",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor",
+     "unit": "°C"
+    },
+    {
+     "point": "Meter fault",
+     "code": "FLT",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor"
+    }
+   ],
+   "no_bus": [
+    {
+     "point": "Mass flow rate",
+     "code": "MFL",
+     "signal": "AI",
+     "wiring": "4-20 mA",
+     "kind": "monitor",
+     "unit": "kg/h"
+    },
+    {
+     "point": "Totalised mass pulse",
+     "code": "MTO",
+     "signal": "DI",
+     "wiring": "pulse output",
+     "kind": "monitor",
+     "unit": "kg"
+    }
+   ],
+   "note": "On a refrigerant line, a refrigeration contractor must select and fit it.",
+   "is_device": true,
+   "read_only": true,
+   "sources": [],
+   "practice_only": [
+    "Mass flow rate",
+    "Totalised mass",
+    "Density",
+    "Medium temperature",
+    "Meter fault",
+    "Mass flow rate",
+    "Totalised mass pulse"
+   ]
+  },
+  "vibration_sensor": {
+   "system": "other",
+   "aliases": [
+    "vibration transmitter",
+    "vibration sensor",
+    "vibration monitor",
+    "vibration velocity transmitter"
+   ],
+   "wired": [
+    {
+     "point": "Vibration velocity RMS",
+     "code": "VIB",
+     "signal": "AI",
+     "wiring": "4-20 mA",
+     "kind": "monitor",
+     "unit": "mm/s"
+    }
+   ],
+   "note": "Add temperature if the chosen model measures it.",
+   "is_device": true,
+   "read_only": true,
+   "sources": [],
+   "practice_only": [
+    "Vibration velocity RMS"
+   ]
+  },
+  "pressure_switch": {
+   "system": "other",
+   "aliases": [
+    "pressure switch",
+    "high pressure switch",
+    "low pressure switch"
+   ],
+   "wired": [
+    {
+     "point": "Pressure switch state",
+     "code": "PSW",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    }
+   ],
+   "is_device": true,
+   "read_only": true,
+   "sources": [],
+   "practice_only": [
+    "Pressure switch state"
+   ]
+  },
+  "ph_sensor": {
+   "system": "water",
+   "aliases": [
+    "ph sensor",
+    "ph transmitter",
+    "ph analyser",
+    "ph meter"
+   ],
+   "wired": [
+    {
+     "point": "pH",
+     "code": "PH",
+     "signal": "AI",
+     "wiring": "4-20 mA",
+     "kind": "monitor",
+     "unit": "pH"
+    }
+   ],
+   "note": "Add temperature if the chosen model measures it.",
+   "is_device": true,
+   "read_only": true,
+   "sources": [],
+   "practice_only": [
+    "pH"
+   ]
+  },
+  "tds_sensor": {
+   "system": "water",
+   "aliases": [
+    "tds sensor",
+    "tds meter",
+    "tds transmitter",
+    "total dissolved solids sensor"
+   ],
+   "wired": [
+    {
+     "point": "Total dissolved solids",
+     "code": "TDS",
+     "signal": "AI",
+     "wiring": "4-20 mA",
+     "kind": "monitor",
+     "unit": "ppm"
+    }
+   ],
+   "note": "Add temperature if the chosen model measures it.",
+   "is_device": true,
+   "read_only": true,
+   "sources": [],
+   "practice_only": [
+    "Total dissolved solids"
+   ]
+  },
+  "conductivity_sensor": {
+   "system": "water",
+   "aliases": [
+    "conductivity sensor",
+    "conductivity transmitter",
+    "conductivity meter"
+   ],
+   "wired": [
+    {
+     "point": "Conductivity",
+     "code": "CND",
+     "signal": "AI",
+     "wiring": "4-20 mA",
+     "kind": "monitor",
+     "unit": "µS/cm"
+    }
+   ],
+   "note": "Add temperature if the chosen model measures it.",
+   "is_device": true,
+   "read_only": true,
+   "sources": [],
+   "practice_only": [
+    "Conductivity"
+   ]
+  },
+  "evaporative_condenser": {
+   "system": "other",
+   "aliases": [
+    "evaporative condenser",
+    "ammonia evaporative condenser",
+    "evaporative cooler condenser"
+   ],
+   "wired": [
+    {
+     "point": "Fan run status",
+     "code": "RUN",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    },
+    {
+     "point": "Spray pump run status",
+     "code": "SPR",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    },
+    {
+     "point": "Motor trip",
+     "code": "TRP",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    },
+    {
+     "point": "Sump level",
+     "code": "LVL",
+     "signal": "AI",
+     "wiring": "4-20 mA",
+     "kind": "monitor",
+     "unit": "%",
+     "range": "0-100"
+    },
+    {
+     "point": "Sump water temperature",
+     "code": "TMP",
+     "signal": "AI",
+     "wiring": "4-20 mA",
+     "kind": "monitor",
+     "unit": "°C"
+    }
+   ],
+   "read_only": true,
+   "sources": [],
+   "practice_only": [
+    "Fan run status",
+    "Spray pump run status",
+    "Motor trip",
+    "Sump level",
+    "Sump water temperature"
+   ]
+  },
+  "refrigerant_receiver": {
+   "system": "other",
+   "aliases": [
+    "high pressure receiver",
+    "low pressure receiver",
+    "hp receiver",
+    "lp receiver",
+    "ammonia receiver",
+    "liquid receiver",
+    "refrigerant receiver",
+    "intermediate receiver"
+   ],
+   "wired": [
+    {
+     "point": "Liquid level",
+     "code": "LVL",
+     "signal": "AI",
+     "wiring": "4-20 mA",
+     "kind": "monitor",
+     "unit": "%",
+     "range": "0-100"
+    },
+    {
+     "point": "Vessel pressure",
+     "code": "PRS",
+     "signal": "AI",
+     "wiring": "4-20 mA",
+     "kind": "monitor",
+     "unit": "bar"
+    },
+    {
+     "point": "High level alarm",
+     "code": "LAH",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    }
+   ],
+   "note": "Fitted only by the refrigeration contractor.",
+   "read_only": true,
+   "sources": [],
+   "practice_only": [
+    "Liquid level",
+    "Vessel pressure",
+    "High level alarm"
+   ]
+  },
+  "oxygen_generator": {
+   "system": "other",
+   "aliases": [
+    "oxygen generator",
+    "psa oxygen generator",
+    "oxygen plant",
+    "oxygen generation plant"
+   ],
+   "wired": [
+    {
+     "point": "Run status",
+     "code": "RUN",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    },
+    {
+     "point": "Common alarm",
+     "code": "ALM",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    },
+    {
+     "point": "Outlet pressure",
+     "code": "PRS",
+     "signal": "AI",
+     "wiring": "4-20 mA",
+     "kind": "monitor",
+     "unit": "bar"
+    },
+    {
+     "point": "Oxygen purity",
+     "code": "O2",
+     "signal": "AI",
+     "wiring": "4-20 mA",
+     "kind": "monitor",
+     "unit": "%",
+     "range": "0-100"
+    }
+   ],
+   "note": "Read only, and never a replacement for the certified medical gas alarm.",
+   "read_only": true,
+   "sources": [],
+   "practice_only": [
+    "Run status",
+    "Common alarm",
+    "Outlet pressure",
+    "Oxygen purity"
+   ]
+  },
+  "liquid_oxygen_tank": {
+   "system": "other",
+   "aliases": [
+    "liquid oxygen tank",
+    "lox tank",
+    "liquid oxygen vessel",
+    "vie tank"
+   ],
+   "wired": [
+    {
+     "point": "Tank level",
+     "code": "LVL",
+     "signal": "AI",
+     "wiring": "4-20 mA",
+     "kind": "monitor",
+     "unit": "%",
+     "range": "0-100"
+    },
+    {
+     "point": "Line pressure",
+     "code": "PRS",
+     "signal": "AI",
+     "wiring": "4-20 mA",
+     "kind": "monitor",
+     "unit": "bar"
+    },
+    {
+     "point": "Low level alarm",
+     "code": "LAL",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    }
+   ],
+   "note": "Owned by the gas supplier in many hospitals. Read only, with their permission.",
+   "read_only": true,
+   "sources": [],
+   "practice_only": [
+    "Tank level",
+    "Line pressure",
+    "Low level alarm"
+   ]
+  },
+  "gas_receiver": {
+   "system": "other",
+   "aliases": [
+    "air receiver",
+    "vacuum receiver",
+    "medical air receiver",
+    "compressed air receiver",
+    "air receiver tank"
+   ],
+   "wired": [
+    {
+     "point": "Vessel pressure",
+     "code": "PRS",
+     "signal": "AI",
+     "wiring": "4-20 mA",
+     "kind": "monitor",
+     "unit": "bar"
+    }
+   ],
+   "read_only": true,
+   "sources": [],
+   "practice_only": [
+    "Vessel pressure"
+   ]
+  },
+  "pressurisation_fan": {
+   "system": "hvac",
+   "aliases": [
+    "pressurisation fan",
+    "pressurization fan",
+    "staircase pressurisation fan",
+    "staircase pressurization fan",
+    "lift lobby pressurisation fan",
+    "smoke fan",
+    "smoke extract fan"
+   ],
+   "wired": [
+    {
+     "point": "Run status",
+     "code": "RUN",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    },
+    {
+     "point": "Trip status",
+     "code": "TRP",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    },
+    {
+     "point": "Auto/manual selector status",
+     "code": "AM",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    }
+   ],
+   "note": "Life safety. Status only, agreed with the fire contractor.",
+   "read_only": true,
+   "sources": [],
+   "practice_only": [
+    "Run status",
+    "Trip status",
+    "Auto/manual selector status"
+   ]
+  },
+  "switchgear": {
+   "system": "electrical",
+   "aliases": [
+    "vcb",
+    "vacuum circuit breaker",
+    "rmu",
+    "ring main unit",
+    "bus coupler",
+    "acb",
+    "air circuit breaker",
+    "vcb panel",
+    "ht vcb panel"
+   ],
+   "wired": [
+    {
+     "point": "Breaker ON status",
+     "code": "BRK",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    },
+    {
+     "point": "Breaker trip status",
+     "code": "TRP",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    }
+   ],
+   "note": "Status only.",
+   "read_only": true,
+   "sources": [],
+   "practice_only": [
+    "Breaker ON status",
+    "Breaker trip status"
+   ]
+  },
+  "uv_steriliser": {
+   "system": "water",
+   "aliases": [
+    "uv water steriliser",
+    "uv water sterilizer",
+    "uv steriliser",
+    "uv sterilizer",
+    "uv disinfection unit"
+   ],
+   "wired": [
+    {
+     "point": "Run status",
+     "code": "RUN",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    },
+    {
+     "point": "Lamp failure alarm",
+     "code": "ALM",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    }
+   ],
+   "read_only": true,
+   "sources": [],
+   "practice_only": [
+    "Run status",
+    "Lamp failure alarm"
+   ]
+  },
+  "uv_lamp_ahu": {
+   "system": "hvac",
+   "aliases": [
+    "uv lamp in ahu",
+    "uv lamp"
+   ],
+   "wired": [
+    {
+     "point": "Run status",
+     "code": "RUN",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    },
+    {
+     "point": "Lamp failure alarm",
+     "code": "ALM",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    }
+   ],
+   "read_only": true,
+   "sources": [],
+   "practice_only": [
+    "Run status",
+    "Lamp failure alarm"
+   ]
+  },
+  "pasteuriser": {
+   "system": "other",
+   "aliases": [
+    "pasteuriser",
+    "pasteurizer",
+    "milk pasteuriser",
+    "milk pasteurizer",
+    "htst pasteuriser"
+   ],
+   "default_protocol": "Modbus TCP",
+   "bus": [
+    {
+     "point": "Run status",
+     "code": "RUN",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor"
+    },
+    {
+     "point": "Common alarm",
+     "code": "ALM",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor"
+    },
+    {
+     "point": "Holding tube outlet temperature",
+     "code": "THO",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor",
+     "unit": "°C"
+    },
+    {
+     "point": "Product flow",
+     "code": "FLW",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor",
+     "unit": "L/h"
+    },
+    {
+     "point": "Divert valve state",
+     "code": "DIV",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor"
+    }
+   ],
+   "no_bus": [
+    {
+     "point": "Run status",
+     "code": "RUN",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    },
+    {
+     "point": "Common alarm",
+     "code": "ALM",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    }
+   ],
+   "note": "A food safety control. Read only, never a replacement for its own recorder.",
+   "read_only": true,
+   "sources": [],
+   "practice_only": [
+    "Run status",
+    "Common alarm",
+    "Holding tube outlet temperature",
+    "Product flow",
+    "Divert valve state",
+    "Run status",
+    "Common alarm"
+   ]
+  },
+  "cip_plant": {
+   "system": "other",
+   "aliases": [
+    "cip",
+    "cip plant",
+    "cip system",
+    "cleaning in place",
+    "clean in place system"
+   ],
+   "default_protocol": "Modbus TCP",
+   "bus": [
+    {
+     "point": "Run status",
+     "code": "RUN",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor"
+    },
+    {
+     "point": "Step in progress",
+     "code": "STS",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor"
+    },
+    {
+     "point": "Return temperature",
+     "code": "TR",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor",
+     "unit": "°C"
+    },
+    {
+     "point": "Return conductivity",
+     "code": "CND",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor",
+     "unit": "mS/cm"
+    }
+   ],
+   "no_bus": [
+    {
+     "point": "Run status",
+     "code": "RUN",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    },
+    {
+     "point": "Common alarm",
+     "code": "ALM",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    }
+   ],
+   "read_only": true,
+   "sources": [],
+   "practice_only": [
+    "Run status",
+    "Step in progress",
+    "Return temperature",
+    "Return conductivity",
+    "Run status",
+    "Common alarm"
+   ]
   }
  }
 }

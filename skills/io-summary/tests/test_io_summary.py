@@ -63,6 +63,57 @@ class IoSummary(Base):
         self.assertIn("QUESTION: which pollutants should AQ-1 measure?", text)
         self.assertIn("Which pollutants to measure with AQ-1", [g["item"] for g in data["gaps"]])
 
+    def test_hospital_gas_meters_by_their_plain_names(self):
+        names = ["Oxygen flow meter", "CO2 flow meter", "N2O flow meter", "Vacuum flow meter", "Air flow meter"]
+        devices = [{"tag": f"G-{i}", "description": n, "spec": "1 inch, 7 bar" if n.startswith("Air") else "1 inch", "system": "other", "status": "new"} for i, n in enumerate(names)]
+        devices += [{"tag": "R-1", "description": "CO2 sensor", "spec": "Room, 4-20 mA", "system": "air_quality", "status": "new"},
+                    {"tag": "E-1", "description": "Energy meter", "spec": "Oxygen plant panel", "system": "electrical", "status": "new"}]
+        path = self.survey(devices=devices)
+        raw = json.loads(path.read_text(encoding="utf-8"))
+        raw["project"] = {"name": "T", "site_type": "hospital"}
+        path.write_text(json.dumps(raw), encoding="utf-8")
+        data, _ = self.suggest(path)
+        gas = [g["item"] for g in data["gaps"] if "medical gas flow meter" in g["item"]]
+        self.assertEqual(gas, ["10 assumed points on G-0 to G-4 (medical gas flow meter)"])
+        self.assertEqual({p["tag"] for p in data["points"] if p["device"] == "R-1"}, {"R-1.CO2"})
+        self.assertIn("E-1.KWH", {p["tag"] for p in data["points"]})
+
+    def test_drive_on_a_compressor_reads_the_drive(self):
+        data, text = self.suggest(self.survey(
+            assets=[{"tag": "C-1", "name": "Refrigeration compressor", "system": "other"}],
+            devices=[{"tag": "D-1", "description": "VFD interface", "asset": "C-1", "status": "new"}, {"tag": "D-2", "description": "Controller gateway", "asset": "C-1", "status": "new"},
+                     {"tag": "D-3", "description": "Ammonia flow meter", "asset": "C-1", "status": "new"}, {"tag": "D-4", "description": "New vibration transmitter", "asset": "C-1", "status": "new"}]))
+        by = {}
+        for p in data["points"]:
+            by.setdefault(p["device"], set()).add(p["tag"].split(".")[1])
+        self.assertIn("HZ", by["D-1"])
+        self.assertIn("PS", by["D-2"])
+        self.assertIn("DEN", by["D-3"])
+        self.assertEqual(by["D-4"], {"VIB"})
+
+    def test_client_wishes_replace_the_standard_list(self):
+        wishes = ["Return air temperature", "Supply air temperature", "Temperature setpoint", "Actuator command", "Actuator feedback", "Filter status", "Fire damper status", "On/off", "Colour of the door"]
+        path = self.survey(assets=[{"tag": "AHU-1", "name": "AHU", "system": "hvac", "wanted_points": wishes}])
+        data, text = self.suggest(path)
+        self.assertEqual({p["tag"].split(".")[-1] for p in data["points"]}, {"RAT", "SAT", "SP", "CHVF", "FLT", "FDS", "RUN"})
+        self.assertIn("'Actuator command' on AHU-1 is a command", text)
+        self.assertIn("'Colour of the door' on AHU-1 has no standard signal", text)
+        self.assertIn("CHV", {p["tag"].split(".")[-1] for p in self.suggest(path, "--include-control")[0]["points"]})
+
+    def test_replaced_covered_and_converter_devices_get_no_points(self):
+        base = {"description": "Electromagnetic water meter", "system": "water"}
+        data, text = self.suggest(self.survey(devices=[{**base, "tag": "W-OLD", "status": "existing"}, {**base, "tag": "W-1", "status": "new", "replaces": "W-OLD"},
+            {**base, "tag": "W-2", "status": "new", "covered_by": "W-1"}, {**base, "tag": "W-3", "status": "new", "source": "calculated"},
+            {"tag": "B-1", "description": "LoRaWAN pulse counter", "status": "new", "reads": ["W-1"]}]))
+        self.assertEqual({p["device"] for p in data["points"]}, {"W-1"})
+        self.assertIn("pass on the signals", text)
+
+    def test_water_quality_needs_named_parameters(self):
+        base = {"description": "Water quality sensor", "system": "water", "status": "new"}
+        data, text = self.suggest(self.survey(devices=[{**base, "tag": "Q-1"}, {**base, "tag": "Q-2", "spec": "pH, free chlorine"}]))
+        self.assertEqual({p["tag"] for p in data["points"]}, {"Q-2.PH", "Q-2.CL"})
+        self.assertIn("what should Q-1 measure in the water", text)
+
     def test_meter_names(self):
         names = ["Multifunction energy meter", "Multi-function energy meter", "Multi-function meter", "Medical gas flow meter"]
         data, _ = self.suggest(self.survey(devices=[{"tag": f"M-{i}", "description": n, "status": "new"} for i, n in enumerate(names)]))

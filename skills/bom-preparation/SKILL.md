@@ -18,11 +18,13 @@ If nothing describes the site, ask for the survey. Do not invent a site.
 
 ## Steps
 
-1. **Prepare the survey.** Record only what the source says. Mark each device and panel `new`, `existing` or `unknown`: only `new` ones are bought, so a wrong status is the most expensive mistake here. Do not turn "maybe" or "to be decided" into `new`. Mark an asset `"monitor": false` when the client does not want it or it must not be touched. Give each device a short `description` ("Energy meter") and put range, output and rating in `spec`: suppliers read them as separate columns, and an empty `spec` holds the line back. Put missing sizes, lengths and decisions in `gaps`, naming the tag, because the script then marks that line Confirm first.
+1. **Prepare the survey.** Record only what the source says. Mark each device and panel `new`, `existing` or `unknown`: only `new` ones are bought, so a wrong status is the most expensive mistake here. Do not turn "maybe" or "to be decided" into `new`. Mark an asset `"monitor": false` when the client does not want it or it must not be touched. Give each device a short `description` ("Energy meter") and put range, output and rating in `spec`: suppliers read them as separate columns, and an empty `spec` holds the line back. For a new meter in place of an old one, record both and set `replaces` on the new one. Mark an option with `"scope": "optional"`, so it is priced apart from the base offer. List the meters behind a converter or wireless bridge in its `reads`. Put missing sizes, lengths and decisions in `gaps`, naming the tag, because the script then marks that line Confirm first.
 2. **Run the script.**
    ```bash
-   python3 scripts/bom.py survey.json bom.xlsx --rfq rfq.xlsx [--io io-summary.xlsx]
+   python3 scripts/bom.py survey.json bom.xlsx --rfq rfq.xlsx [--io io-summary.xlsx] [--client bom-client.xlsx]
    ```
+   Send a client only the `--client` copy: it has no prices, makes, counting basis or internal notes.
+
    A `company-profile.json` beside the survey is used without asking; `--profile FILE` names another one. The script needs Python 3 and `openpyxl`. If it prints `ERROR`, fix the survey and run it again. A `WARNING` or `NOTE` does not stop it and is listed in the workbook. If it says devices have no listed signals, add their `points` (the IO summary skill can suggest them) and run again, or the controller modules will be missing.
 3. **Review the lines like an engineer.** Read `references/bom-rules.md` for how lines are counted and what each system usually needs. Look for what the rules could not know: a meter that already includes its CTs, valves already fitted, existing tray with free space, wet or hazardous areas, or hygiene rules for critical rooms. Check too that existing equipment you rely on (a gateway card, a port, a contact) was seen, not only reported.
 4. **Correct through the inputs, not the workbook.** Fix survey facts in `survey.json`. Add or replace accessory lines with `--extras extras.json`. This way the next revision keeps the corrections.
@@ -36,8 +38,16 @@ If nothing describes the site, ask for the survey. Do not invent a site.
 |---|---|
 | Summary | Lines and amounts by category, count of lines without a price, line status |
 | BOM | Item, category, description, specification, make / model, quantity, unit, price, amount, status, quantity basis, note |
+| Options | Items the client has not decided on, apart from the base total |
+| Controllers | Signals against the channels of each controller, with spare |
+| Point Map | Which panel or gateway carries each device |
+| Existing Equipment | What stays, is connected, is checked or is replaced |
+| Holds | Every line that cannot be ordered, why, and what settles it |
+| Man-hours | Hours by activity. Hours stay empty without the company's own norms, and rates always start empty |
 | Not Counted | Existing items, unconfirmed items, unmeasured cable, and what is outside the BOM |
 | Checks | Survey gaps, site access limits, protocols the controller must support, power still to confirm, assumptions |
+
+A sheet appears only when it has content.
 
 Every line has one status:
 

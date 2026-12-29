@@ -1,27 +1,28 @@
 # Survey format
 
-All four skills read one file, `survey.json`. Convert notes, photos, spreadsheets or a PDF into this shape once, then reuse it.
+All five skills read one file, `survey.json`. Convert notes, photos, spreadsheets or a PDF into this shape once, then reuse it.
 
 Rules:
 
 - Leave out anything that was not observed. Never fill a gap with a guess; add it to `gaps`.
 - Lengths are metres. `x` runs along the building length and `y` along its width, from one corner of the site. `z` is the height above that floor. Assets and devices use these site coordinates too, not positions relative to their zone. A zone's `x`, `y` is its lowest corner. An asset's `x`, `y` is its centre and its `z` is its base.
 - Only ids, tags and the links between items are required. Sizes and coordinates are optional: when one is missing, a drawing may place the item inside its zone and must mark the position as approximate.
-- Give each physical item its own entry. For several buildings, use one site origin and separate floor ids.
+- Give each physical item its own entry. For several buildings, use separate floor ids and set `building` on each floor. Use one site origin when a site plan shows where the buildings stand.
 - Tags are unique within their list. Everything refers to other items by tag or id.
 
 | Section | Fields |
 |---|---|
-| `project` | `name`, `client`, `site`, `site_type` (hospital, manufacturing, real_estate, other), `site_subtype` (free text, such as Dairy or Hotel), `survey_date`, `surveyor`, `scope`, `summary`, `network` (list: lan, wifi, cellular), `access_limits` (list of text), `example` (true for made-up data) |
-| `design` | `spare_percent` (default 20), `cable_wastage_percent` (default 10), `module_channels` (default AI 8, AO 4, DI 16, DO 8), `assumptions` (list of text) |
-| `floors[]` | `id`, `name`, `elevation_m`, `height_m` |
+| `project` | `name`, `client`, `site`, `site_type` (hospital, manufacturing, real_estate, other), `site_subtype` (free text, such as Dairy or Hotel), `survey_date`, `surveyor`, `scope`, `summary`, `network` (list: lan, wifi, cellular), `access_limits` (list of text), `example` (true for made-up data), `control_scope`, `objectives`, `exclusions` (list of text), `sources` (list of the files and visits used), `revision`, `document_title`, `savings_method` |
+| `design` | `spare_percent` (default 20), `cable_wastage_percent` (default 10), `module_channels` (default AI 8, AO 4, DI 16, DO 8), `gateway_count`, `assumptions` (list of text) |
+| `floors[]` | `id`, `name`, `elevation_m`, `height_m`, `building`, `mezzanine_of` (id of the floor that it stands in) |
 | `zones[]` | `id`, `floor`, `name`, `x`, `y`, `length_m`, `width_m`, `polygon` (only for rooms that are not rectangles) |
-| `assets[]` | `tag`, `name`, `system`, `type`, `zone`, `x`, `y`, `z`, `size_m` [length, width, height], `fed_by` (tag of the asset that supplies it), `make`, `model`, `rating`, `pipe_dn_mm`, `medium`, `breaker_a`, `phases`, `airflow_m3h`, `condition` (good, fair, poor, unknown), `monitor` (true or false), `photos`, `notes` |
-| `panels[]` | Control or gateway panels: `tag`, `name`, `zone`, `x`, `y`, `z`, `status`, `spare_space`, `power_available`, `notes` |
-| `devices[]` | Sensors, meters, actuators, interfaces: `tag`, `description`, `spec`, `system`, `asset`, `zone`, `x`, `y`, `z`, `status`, `panel`, `protocol`, `cable`, `purpose`, `priority` (high, medium, low), `notes` |
+| `assets[]` | `tag`, `name`, `system`, `type`, `zone`, `x`, `y`, `z`, `size_m` [length, width, height], `fed_by` (tag of the asset that supplies it), `make`, `model`, `rating`, `pipe_dn_mm`, `medium`, `breaker_a`, `phases`, `airflow_m3h`, `condition` (good, fair, poor, unknown), `monitor` (true or false), `group`, `pipe_material`, `rating_conditions`, `integration`, `wanted_points`, `photos`, `notes`. Use `type: "pipe"` for a pipe that is itself measured |
+| `panels[]` | Control or gateway panels: `tag`, `name`, `zone`, `x`, `y`, `z`, `status`, `spec`, `protocol`, `network_zone`, `spare_space`, `power_available`, `notes` |
+| `devices[]` | Sensors, meters, actuators, interfaces: `tag`, `description`, `spec`, `system`, `asset`, `zone`, `x`, `y`, `z`, `status`, `panel`, `protocol`, `cable`, `purpose`, `priority` (high, medium, low), `make`, `model`, `group`, `action`, `replaces`, `scope`, `reads`, `source`, `formula`, `covered_by`, `existing_condition`, `notes` |
 | `points[]` | Signals: `tag`, `device`, `description`, `signal`, `unit`, `range`, `reading` (value seen during the survey), `assumed` (true when the point was added from standard practice, not from the survey) |
 | `findings[]` | `system`, `location`, `observation`, `evidence`, `priority` (high, medium, low), `urgent` (true or false), `recommendation`, `photos` |
 | `gaps[]` | `item`, `why_it_matters`, `action`, `owner` |
+| `boundaries[]` | What one energy or water balance covers: `id`, `name`, `includes` (asset tags), `meters` (device tags), `excludes` (list of text), `status` |
 
 Values with a fixed list:
 
@@ -30,6 +31,29 @@ Values with a fixed list:
 - `signal`: `AI`, `AO`, `DI`, `DO` for hardwired signals, seen from the controller. `COMM` for values read over a network such as Modbus or BACnet. `COMM` points use no I/O channel.
 
 `purpose` says in a few words why the device is wanted, such as "Find night water leaks". `priority` is the client's order of importance. Both appear in the metering schedule of the report. For a meter on an outgoing feeder, write the rating of that feeder in the device `spec`, such as "200 A circuit". The `breaker_a` of a panel is its main breaker.
+
+## Fields for larger or less simple sites
+
+Use these only when the source says so. Every one is optional.
+
+| Field | Use |
+|---|---|
+| `control_scope` | What the system may do: `monitor` (only reads, the default), `advise` (suggests), `operator_approved` (a person confirms each command), `automatic` |
+| `objectives` | What the client wants, as text or as a list of `{"objective", "measure", "action"}` |
+| `savings_method` | How savings will be proven: `baseline`, `adjustment`, `meters`, `review`, `owner` |
+| `group` | A name for assets or devices that belong together, such as "Chiller plant". The report gives each group its own chapter |
+| `rating_conditions` | The conditions of a nameplate rating. Keep a live reading out of `rating` |
+| `integration` | A port, drive or building system through which existing equipment can be read |
+| `wanted_points` | A list of values that the client asked for by name, such as `["pH", "TDS"]` |
+| `action` | What happens to a device: `install`, `replace`, `integrate`, `verify`, or `integrate_or_replace` when nobody has decided |
+| `replaces` | On a new device: the tag of the existing device that it takes the place of. Record both |
+| `existing_condition` | What was seen at the place of the new meter, such as "Dial meter, display dead" |
+| `scope` | `base` (default), `optional` (priced apart) or `conditional` (only if something is confirmed) |
+| `reads` | On a converter, wireless bridge or pulse counter: the tags of the meters it reads. Give each of these meters its own entry |
+| `source`, `formula` | `calculated` when a value comes from other readings, with the rule in `formula`. It is never bought or wired |
+| `covered_by` | The tag of another meter that already gives this value, so it is counted once |
+| `network_zone` | Panels with the same zone share one network connection |
+| `gateway_count` | The number of gateways, when the client or a radio survey has settled it |
 
 `cable` is `{"type": "2-core shielded 1.0 mm²", "length_m": 35, "existing": false}`. Use the measured route length, not the straight line. For a daisy-chained bus, give each device only the length from the previous device.
 

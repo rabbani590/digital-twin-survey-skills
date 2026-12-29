@@ -1,5 +1,5 @@
 {
-  "about": "Published guidance behind these rules is listed in references/bom-rules.md, section 6. Company changes belong in company-profile.json, not here. Accessories added to the BOM as allowances. 'match' and 'unless' are regular expressions tested, ignoring case, on a new device's description and spec. The first qty is per device; 'phases' means one per phase. {dn} and {ct} are filled from the survey. 'confirm': true marks the line Confirm first. An item's own 'unless' is also tested on the asset's name, type and medium.",
+  "about": "Published guidance behind these rules is listed in references/bom-rules.md, section 6. Company changes belong in company-profile.json, not here. Accessories added to the BOM as allowances. 'match' and 'unless' are regular expressions tested, ignoring case, on a new device's description and spec. The first qty is per device; 'phases' means one per phase. {dn} and {ct} are filled from the survey. 'confirm': true marks the line Confirm first. An item's own 'unless' is also tested on the asset's name, type and medium. 'only' is the opposite of 'unless': the item is added only when it matches the device or its asset. 'ends' limits an item to flanged or threaded meters.",
   "per_device": [
     {
       "systems": [
@@ -41,7 +41,7 @@
         "water"
       ],
       "match": "water meter|flow ?meter",
-      "unless": "clamp[- ]?on|existing",
+      "unless": "clamp[- ]?on|insertion|existing",
       "items": [
         {
           "category": "Meters and field accessories",
@@ -49,16 +49,61 @@
           "spec": "{dn}",
           "qty": 2,
           "unit": "No.",
-          "note": "Omit if valves already exist on both sides of the meter position."
+          "note": "Omit if valves already exist on both sides of the meter position.",
+          "valve": true,
+          "inline": true
         },
         {
           "category": "Meters and field accessories",
-          "description": "Strainer and pipe fittings for inline meter",
+          "description": "Strainer for inline meter",
+          "spec": "{dn}",
+          "qty": 1,
+          "unit": "No.",
+          "note": "Omit if the meter maker does not ask for one or a strainer is already fitted.",
+          "unless": "sewage|sewer|waste ?water|effluent|sludge|drain|\\bstp\\b|\\betp\\b|circulation|recirculat|return line|treated water|chilled|condenser|sump"
+        },
+        {
+          "category": "Meters and field accessories",
+          "description": "Flange kit for inline meter",
+          "spec": "{dn}",
+          "qty": 2,
+          "unit": "No.",
+          "note": "Flanged ends are assumed from DN50 upward. Check the drilling standard.",
+          "ends": "flanged"
+        },
+        {
+          "category": "Meters and field accessories",
+          "description": "Gasket and bolt set for flange",
+          "spec": "{dn}",
+          "qty": 2,
+          "unit": "Set",
+          "note": "Gasket to suit the water, with drinking water approval where needed.",
+          "ends": "flanged"
+        },
+        {
+          "category": "Meters and field accessories",
+          "description": "Union or threaded connection kit for inline meter",
+          "spec": "{dn}",
+          "qty": 2,
+          "unit": "No.",
+          "note": "Threaded ends are assumed below DN50.",
+          "ends": "threaded"
+        },
+        {
+          "category": "Meters and field accessories",
+          "description": "Pipe spool for inline meter",
           "spec": "{dn}",
           "qty": 1,
           "unit": "Set",
-          "note": "Allow the straight pipe the meter maker asks for, often 10 pipe diameters before and 5 after the meter.",
-          "unless": "sewage|sewer|waste ?water|effluent|sludge|drain|\\bstp\\b|\\betp\\b"
+          "note": "Allow the straight pipe the meter maker asks for, often 10 pipe diameters before and 5 after the meter."
+        },
+        {
+          "category": "Meters and field accessories",
+          "description": "Pipe support with anchors",
+          "spec": "To suit the pipe and wall",
+          "qty": 2,
+          "unit": "No.",
+          "note": "One on each side of the meter."
         }
       ]
     },
@@ -90,12 +135,13 @@
         {
           "category": "Meters and field accessories",
           "description": "Thermowell",
-          "spec": "Length to suit pipe {dn}",
+          "spec": "Length to suit the pipe, {dn}",
           "qty": 1,
           "unit": "No.",
           "note": "Not needed for a strap-on sensor."
         }
-      ]
+      ],
+      "unless": "thermowell|clamp|strap|surface"
     },
     {
       "systems": [
@@ -110,7 +156,17 @@
           "spec": "Two probes with flexible tube",
           "qty": 1,
           "unit": "Set",
-          "note": "Often supplied with the instrument."
+          "note": "Often supplied with the instrument.",
+          "unless": "pump|chiller|exchanger|header|strainer|condenser|cooling tower|liquid"
+        },
+        {
+          "category": "Meters and field accessories",
+          "description": "Valve manifold and two tappings for wet differential pressure",
+          "spec": "Pressure rating to suit the system",
+          "qty": 1,
+          "unit": "Set",
+          "note": "Needs a drained or isolated line.",
+          "only": "pump|chiller|exchanger|header|strainer|condenser|cooling tower|liquid"
         }
       ]
     },
@@ -148,6 +204,14 @@
           "unit": "Set",
           "confirm": true,
           "note": "Tank depth, material and access must be recorded before the sensor is ordered."
+        },
+        {
+          "category": "Meters and field accessories",
+          "description": "Safety tether for sensor in tank",
+          "spec": "Corrosion resistant",
+          "qty": 1,
+          "unit": "No.",
+          "note": "Keeps a loose sensor out of the pump and the water."
         }
       ]
     },
@@ -200,7 +264,7 @@
         {
           "category": "Meters and field accessories",
           "description": "Paired temperature sensors with thermowells for BTU meter",
-          "spec": "Matched pair, length to suit pipe {dn}",
+          "spec": "Matched pair, length to suit the pipe, {dn}",
           "qty": 1,
           "unit": "Set",
           "note": "Check whether the meter price already includes them."

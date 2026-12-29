@@ -30,7 +30,7 @@ Turns a site survey into an Excel workbook that says which signals are needed, w
    python3 scripts/suggest_points.py survey.json survey-with-points.json
    ```
 
-   It adds standard monitoring points for 72 equipment types, marks each `assumed: true`, and writes a new file. What it fills depends on the scope:
+   It adds standard monitoring points for 89 equipment types, marks each `assumed: true`, and writes a new file. What it fills depends on the scope:
 
    - The survey lists devices, or marks an asset `monitor: true`: only those devices and assets are filled. Other equipment is printed as a suggestion. Pass the suggestions on; do not add them yourself, because each one adds cost.
    - The survey is only a list of equipment: everything is filled, except `monitor: false`.

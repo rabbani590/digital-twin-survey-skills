@@ -47,6 +47,14 @@ def main():
     warnings = sc.report_checks(data)
     if not data["points"]:
         raise SystemExit("The survey has no points, so there is nothing to summarise. Run suggest_points.py first.")
+    extra = {}
+    for d in data["devices"]:
+        if not sc.in_base(d):
+            n = sum(p["device"] == d["tag"] for p in data["points"])
+            extra.setdefault(d["scope"], [[], 0])
+            extra[d["scope"]][0].append(d["tag"])
+            extra[d["scope"]][1] += n
+    data = sc.without_options(data)
     devices, panels = sc.index(data["devices"]), sc.index(data["panels"])
     counts = sc.panel_counts(data)
     spare, channels = sc.spare_percent(data), sc.module_channels(data)
@@ -83,8 +91,9 @@ def main():
     put(ws, 3, 1, f"{len(listed)} points: {len(listed) - assumed} surveyed, {assumed} assumed from standard practice. "
                   f"Open checks: {len(warnings)}.", wrap=False)
     put(ws, 4, 1, "COMM points are read over a network and use no IO channel.", wrap=False)
-    row = count_block(ws, 6, "Points by panel", "H", list(counts), end)
-    panel_row = {p: 8 + i for i, p in enumerate(counts)}
+    put(ws, 5, 1, sc.control_text(data), wrap=False)
+    row = count_block(ws, 7, "Points by panel", "H", list(counts), end)
+    panel_row = {p: 9 + i for i, p in enumerate(counts)}
     row = count_block(ws, row + 2, "Points by system", "E", list(dict.fromkeys(r[4] for r in listed)), end)
     count_block(ws, row + 2, "Points by asset", "F", sorted({r[5] for r in listed}), end)
     page(ws)
@@ -137,6 +146,11 @@ def main():
 
     ws = wb.create_sheet("Checks")
     notes = [["Open", w] for w in warnings]
+    for scope, (tags, n) in extra.items():
+        notes.append([f"{scope.capitalize()} scope", f"{n} points not counted here: {sc.compress_tags(tags)}"])
+    virtual = [d["tag"] for d in data["devices"] if sc.not_a_device(d)]
+    if virtual:
+        notes.append(["Not wired", f"Calculated, or covered by another meter: {sc.compress_tags(virtual)}"])
     if left_out:
         notes.append(["Out of scope", f"Marked as not monitored, so not counted: {sc.compress_tags(left_out)}"])
     assumed_by_action = {}

@@ -52,6 +52,15 @@ Record the broad type in `site_type` and the exact type in `site_subtype`.
    This needs `python-docx`, and `pillow` when there are photos. Open the result and check it before you hand it over.
 7. **Hand over** the report and `survey.json`. Tell the user the high priority findings and the open gaps.
 
+## Working from rough notes, photos and older reports
+
+- List every statement of the source first, then give each one a place in `survey.json` or in `gaps`. Nothing should disappear without a reason.
+- Read each display in a photo: working, dead, or showing a fault. Record it in `existing_condition`. A dead display is not a working meter.
+- When an older report and a photo disagree, trust neither. Add a finding with both.
+- Keep nameplate values apart from live readings. A chiller rating goes in `rating`, and the values on its screen go in a finding or a point's `reading`.
+- Take the counts for a drawing or summary from `survey.json`, never from memory.
+- List the files and visits you used in `project.sources`, by general name if the client's file names are confidential.
+
 ## Rules for the content
 
 - Keep what was seen apart from what is assumed. Observations need evidence, such as a photo name, a reading or "seen from the closed panel door".
@@ -63,6 +72,8 @@ Record the broad type in `site_type` and the exact type in `site_subtype`.
 - Attach photos through `photos`. The report shrinks them and removes camera and location data. Look at each one first, and leave out any that show people, names, ward boards, screens with personal data or passwords. Check glass and metal doors for the reflection of a person.
 - Record an open hatch, a missing panel cover or exposed wiring in a photo as a `high` finding, even if the notes do not mention it.
 - Give each proposed meter a `purpose` and a `priority`. They fill the metering schedule. Write the rating of the circuit it measures in its `spec`, because the main breaker of the panel would lead to the wrong CTs. Take the priority from the client, or propose one and say so in `design.assumptions`.
+- Set `group` when a site has several plants or areas, so each gets its own chapter. Set `fed_by` on water equipment too: the report draws the flow from it.
+- Ammonia, medical gas and steam lines need the site's specialist. Record them, and leave the choice of fittings to that person.
 - When two sources disagree, record both in a finding. Do not choose one silently.
 - Use priority `high` for a safety risk, a likely service failure or something that blocks the project. Use `medium` for work needed for the twin, and `low` for improvements. Add `"urgent": false` to a high finding that only blocks the design.
 - Write `project.summary` for a manager in two to four sentences: what is on site, its condition, and what the twin needs.

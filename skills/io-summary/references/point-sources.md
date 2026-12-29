@@ -2,9 +2,9 @@
 
 The points in `point-templates.json` were compared with the published sources below on 29 December 2026. Matching a point to a source was a judgement made while reading, not a certification. A source shows that a point is commonly specified or available for that equipment. It does not make the point mandatory for a given site, and local codes come first.
 
-- 46 of 72 equipment types: a source was found for every monitoring point.
+- 46 of 89 equipment types: a source was found for every monitoring point.
 - 22 types: a source was found for some points. The rest follow common practice.
-- 4 types: no source was read. All points follow common practice.
+- 21 types: no source was read. All points follow common practice.
 
 Measuring ranges, assumed protocols and command points (DO, AO) were not checked against sources. Confirm them from the nameplate, manual or project specification. NFPA 20 and NFPA 110 were read through the summaries linked here, not in the original standards.
 
@@ -118,3 +118,20 @@ Measuring ranges, assumed protocols and command points (DO, AO) were not checked
 | CDCST | [US CDC, Steam sterilization guideline](https://cdc.gov/infection-control/hcp/disinfection-sterilization/steam-sterilization.html) |
 | GMP | [ECA Academy, EU GMP Annex 1 (2022) and the 5 µm particles](https://gmp-compliance.org/gmp-news/the-eu-gmp-annex-1-2022-and-the-5-um-particles-in-grade-a-b) |
 | NSW | [NSW Department of Primary Industries, computer control and sensors in greenhouses](https://www.dpi.nsw.gov.au/agriculture/horticulture/greenhouse/structures-and-technology/computer-control) |
+| mass flow meter | none | Mass flow rate, Totalised mass, Density, Medium temperature, Meter fault, Mass flow rate, Totalised mass pulse |
+| vibration sensor | none | Vibration velocity RMS |
+| pressure switch | none | Pressure switch state |
+| ph sensor | none | pH |
+| tds sensor | none | Total dissolved solids |
+| conductivity sensor | none | Conductivity |
+| evaporative condenser | none | Fan run status, Spray pump run status, Motor trip, Sump level, Sump water temperature |
+| refrigerant receiver | none | Liquid level, Vessel pressure, High level alarm |
+| oxygen generator | none | Run status, Common alarm, Outlet pressure, Oxygen purity |
+| liquid oxygen tank | none | Tank level, Line pressure, Low level alarm |
+| gas receiver | none | Vessel pressure |
+| pressurisation fan | none | Run status, Trip status, Auto/manual selector status |
+| switchgear | none | Breaker ON status, Breaker trip status |
+| uv steriliser | none | Run status, Lamp failure alarm |
+| uv lamp ahu | none | Run status, Lamp failure alarm |
+| pasteuriser | none | Run status, Common alarm, Holding tube outlet temperature, Product flow, Divert valve state, Run status, Common alarm |
+| cip plant | none | Run status, Step in progress, Return temperature, Return conductivity, Run status, Common alarm |

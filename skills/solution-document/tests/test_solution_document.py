@@ -53,11 +53,13 @@ class Solution(unittest.TestCase):
     def test_missing_inputs_give_a_document_without_a_return(self):
         r, text = self.build()
         self.assertEqual(r.returncode, 0, r.stderr)
-        self.assertIn("figures are needed", text)
+        self.assertIn("How savings will be measured", text)
+        self.assertIn("project cost", (self.dir / "o-internal.md").read_text(encoding="utf-8"))
+        self.assertNotIn("yearly running cost", text)
         broken = copy.deepcopy(INPUTS)
         broken["capital"][0]["amount"] = None
         r, text = self.build(broken)
-        self.assertIn("Project: cost", text)
+        self.assertIn("Project: cost", r.stdout)
         self.assertNotIn("Payback", text)
 
     def test_budget_limit_when_only_the_project_cost_is_missing(self):
@@ -100,6 +102,27 @@ class Solution(unittest.TestCase):
         tags = [t for i in range(1, 41) for t in (f"AQ-{i:02}", f"DP-{i:02}")]
         self.assertEqual(sd.plain_checks([f"device {t}: no points" for t in tags]), ["Signals still to be listed: AQ-01 to AQ-40, DP-01 to DP-40"])
         self.assertEqual(sd.sc.short_tags([f"X-{i}" for i in range(0, 40, 2)]).split(" and more")[1], " (20 in total)")
+
+    def test_large_site_stays_readable_and_internal_notes_stay_inside(self):
+        """Invented hotel without a laundry: 90 boards, open survey data, optional meters."""
+        from docx import Document
+        survey = {"floors": [{"id": "G"}], "zones": [{"id": "Z", "floor": "G"}], "assets": [{"tag": f"DB-{i}", "name": f"Distribution board {i}", "system": "electrical"} for i in range(90)]
+                  + [{"tag": "C", "name": "Ammonia reciprocating compressor", "system": "other", "monitor": True}],
+                  "devices": [{"tag": f"EM-{i}", "description": "Energy meter", "system": "electrical", "asset": f"DB-{i}", "status": "new", **({"scope": "optional"} if i > 79 else {})} for i in range(90)],
+                  "gaps": [{"item": "Free space in DB-1", "action": "Agree a shutdown", "owner": "Client"}, {"item": "Cable type", "action": "Measure", "owner": "Surveyor"}]}
+        r, text = self.build(project={"site": "Invented Hotel", "site_subtype": "Hotel", "objectives": ["Cut waste at night"]}, survey=survey)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        for t in Document(str(self.dir / "o.docx")).tables:
+            for row in t.rows:
+                for c in row.cells:
+                    self.assertLess(len(c.text.split()), 41, c.text)
+        for word in ("aundry", "no cable", "zone recorded", "standard practice", "Cable type"):
+            self.assertNotIn(word, text)
+        for want in ("80 x Distribution board", "80 x Energy meter", "Options.", "Agree a shutdown", "Cut waste at night", "The system only reads"):
+            self.assertIn(want, text)
+        inside = (self.dir / "o-internal.md").read_text(encoding="utf-8")
+        self.assertIn("Cable type: Measure", inside)
+        self.assertIn("Laundry" if "Laundry" in inside else "laundry", inside)
 
     def test_nothing_is_proposed_for_refused_or_undecided_assets(self):
         r, text = self.build(survey={
@@ -171,8 +194,8 @@ class Solution(unittest.TestCase):
         self.assertEqual(roi.bom_total(self.dir / "b.xlsx"), (350, 0))
         ws.append([3, 1, "No.", None])
         wb.save(self.dir / "b.xlsx")
-        _, text = self.build(INPUTS, bom=self.dir / "b.xlsx")
-        self.assertIn("Prices for 1 BOM line", text)
+        r, text = self.build(INPUTS, bom=self.dir / "b.xlsx")
+        self.assertIn("prices for 1 BOM line", r.stdout)
         self.assertNotIn("Payback", text)
 
     def test_wording_follows_the_site(self):
