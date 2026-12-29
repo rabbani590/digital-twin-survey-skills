@@ -198,7 +198,7 @@ def detailed_design(x, look, path):
         size = "Not known" if unknown and not known else ("At least " if unknown else "") + f"{known * (1 + en.SUPPLY_MARGIN / 100):g} W"
         loads.append([name, f"{known:g} W" if known or not unknown else "Not known", size, sc.short_tags(unknown) if unknown else "None", p.get("power_available") or "", p.get("spare_space") or ""])
     w.table(["Panel", "Status", "Wired points", f"Modules with {x.spare:g}% spare", "Network points", "RS-485 ports", "Protocols, and the panel's own list"], rows, [2.4, 2, 2.8, 2.8, 1.8, 1.6, 3.6])
-    w.para(f"Field device load at {en.VOLTS} V, with {en.SUPPLY_MARGIN}% margin. The controller and its modules are not in it.").paragraph_format.keep_with_next = True
+    w.para(f"Field device load at {en.VOLTS} V, with {en.SUPPLY_MARGIN}% reserve. The controller and its modules are not in it.").paragraph_format.keep_with_next = True
     w.table(["Panel", "Known load", "Supply size", "Devices with no known load", "Power at the panel", "Space"], loads, [2.4, 2, 2.6, 4, 3.4, 2.6])
 
     if x.nets:
@@ -260,7 +260,7 @@ SYSTEM_FUNCTIONS = (
     ("Restart", "Come back after a power cut without help, and send no command by itself", "A device that does not come back raises an alarm", "Switch the panel off and on"),
     ("Alarm handling", "Detect, notify, acknowledge, assign, correct, and check that the value is back to normal. Log each step with name and time", "Nobody acknowledges: tell the next person", "Follow one alarm to closure"),
     ("History", "Keep readings for the agreed time. Show gaps as gaps", "A changed or corrected value keeps the first value and the name of the person", "Read back a day, with a gap in it"),
-    ("Access", "Named accounts, each with the least rights that the work needs", "Wrong password: lock and log", "Try each action with each role"),
+    ("Access", "Named accounts, each with the least rights that the work needs", "Repeated wrong logins lock the account and are logged", "Try each action with each role"),
     ("3D page", "Shows survey data, and readings loaded from a file. It has no live connection to any protocol", "Old or missing readings are shown as such", "Open the page without a network"))
 
 

@@ -27,7 +27,7 @@ REQUIREMENTS = (
     ("Network", "The control network is kept apart from office and guest networks, with only the needed ports open", "A fault or attack on one side stays there", "Port list signed by site IT, and a test from the other network"),
     ("Network", "Gateways start every connection outwards. No port is opened from the internet to the site", "The site cannot be reached from outside", "Scan or firewall rules shown by site IT"),
     ("Security", "Every link that leaves the control network is encrypted, and the certificate is checked", "Readings and passwords cannot be read or changed on the way", "Connection with a wrong certificate is refused"),
-    ("Security", "Each gateway, service and person has its own account. Factory passwords are changed. No password is written in any project document", "One lost account can be closed alone", "Account list without passwords, checked by the client"),
+    ("Security", "Each gateway, service and person has its own account. Factory passwords are changed. Project documents hold no passwords", "One lost account can be closed alone", "Account list without passwords, checked by the client"),
     ("Security", "Read only is the default. The right to write is given for each point with an approved command", "No one switches equipment by accident", "A write to a read-only point is refused"),
     ("Data", "Each value carries its point tag, unit, time in UTC and a quality mark", "Values from different systems can be compared", "Sample of the data, compared with the point list"),
     ("Data", "A value sent twice is stored once, by point tag and time", "A delivery that is repeated does not raise the consumption", "Send one message twice"),
@@ -71,7 +71,7 @@ def integration(x, look, path):
     comm = [p for p in x.points if p["signal"] == "COMM"]
     waiting = len(dm.need_registers(x))
     put(ws, 1, 1, f"Integration specification: {x.project.get('name') or 'Untitled'}", bold=True, wrap=False)
-    lines = ["Draft. A qualified engineer must check it before anything is connected."] + (["Made-up example data."] if x.project.get("example") else []) + [
+    lines = ([f"Site: {x.project['site']}"] if x.project.get("site") else []) + ["Draft. A qualified engineer must check it before anything is connected."] + (["Made-up example data."] if x.project.get("example") else []) + [
         f"{len(comm)} network points on {len({p['device'] for p in comm})} devices. {waiting} still need a register, object or topic from the maker's list.",
         f"{len(x.points) - len(comm)} wired points need no mapping. The IO summary lists them.",
         "Yellow cells are open. Fill them from the maker's documents or a test on the device, never from a similar model.",

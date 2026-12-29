@@ -104,6 +104,14 @@ class Files(unittest.TestCase):
         self.assertIn("Stored volume", text)
         self.assertEqual([p.name for p in (self.out / "c").iterdir()], ["detailed-engineering-design.docx"])
 
+    def test_final_check_finds_nothing_to_stop(self):
+        check = SKILL.parent / "final-check/scripts/final_check.py"
+        if not check.exists():
+            self.skipTest("the final-check skill is not beside this one")
+        names = ("detailed-engineering-design.docx", "functional-design-specification.docx", "integration-specification.xlsx")
+        r = subprocess.run([sys.executable, str(check), *(str(self.out / "d" / n) for n in names), "--client", "--survey", str(CLINIC)], capture_output=True, text=True)
+        self.assertNotIn("STOP", r.stdout)
+
     def test_empty_survey(self):
         f = self.out / "empty.json"
         f.write_text(json.dumps({"project": {"name": "Empty"}}))

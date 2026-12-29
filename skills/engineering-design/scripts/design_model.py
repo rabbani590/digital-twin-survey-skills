@@ -26,7 +26,7 @@ class Design:
             raw["design"]["spare_percent"] = settings["spare_percent"]
         if isinstance(settings.get("module_channels"), dict):
             raw["design"]["module_channels"] = {**settings["module_channels"], **(raw["design"].get("module_channels") or {})}
-        self.models = [m for m in settings.get("models") or [] if isinstance(m, dict) and m.get("match") and m.get("make")]
+        self.models = [m for m in settings.get("models") or [] if isinstance(m, dict) and all(m.get(k) for k in ("match", "make", "model", "source"))]
         self.calculations = []
         self.raw, self.project, self.settings = raw, raw["project"], raw["design"]
         self.system = architecture.build(raw)
