@@ -60,7 +60,7 @@ def plain_checks(warnings):
     for w in warnings:
         who, _, what = w.partition(": ")
         groups.setdefault(PLAIN.get(what, what or w), []).append(who.split()[-1] if what else "")
-    return [text[0].upper() + text[1:] + (f": {', '.join(tags[:8])}" + (f" and {len(tags) - 8} more" if len(tags) > 8 else "") if any(tags) else "")
+    return [text[0].upper() + text[1:] + (f": {sc.short_tags(tags)}" if any(tags) else "")
             for text, tags in groups.items()]
 
 
@@ -331,7 +331,7 @@ def main():
             rows.append([f"Net present value at {inputs['discount_percent']:g}%"] + [money(cases[c]["npv"]) for c in roi.CASES])
         table(head, rows, [5, 4, 4, 4], range(key, len(rows)))
         if outside:
-            names_ = ", ".join(outside[:8]) + (f" and {len(outside) - 8} more" if len(outside) > 8 else "")
+            names_ = sc.short_tags(outside)
             para(f"The savings assume that the twin covers the main energy users. These are not in the design yet: {names_}. "
                  "Decide on them before relying on this return.", lead="Coverage.")
             print(f"WARNING the return assumes coverage that the design does not have yet: {names_}", file=sys.stderr)

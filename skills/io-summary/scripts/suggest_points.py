@@ -43,6 +43,13 @@ AIR = ((r"\bco\s?(?:2|₂)\b|carbon dioxide", "CO2", None), (r"\bpm\s?2\.?5\b", 
        (r"\bt?vocs?\b", "VOC", None), (r"\btemp(?:erature)?\b|\bt/?rh\b", "TMP", None), (r"\bhumidity\b|\bt?/?rh\b", "RH", None),
        (r"\bco\b(?!\s?2)|carbon monoxide", "CO", ("Carbon monoxide", "ppm")), (r"formaldehyde|\bhcho\b", "HCHO", ("Formaldehyde", "ppb")),
        (r"\bozone\b|\bo3\b", "O3", ("Ozone", "ppb")), (r"\bno\s?2\b|nitrogen dioxide", "NO2", ("Nitrogen dioxide", "ppb")))
+AIR_WORDS = r"air[ -]quality|\biaq\b|\baqi\b"
+
+
+def air_open(item):
+    """True if the item asks for air quality but names no pollutant. Temperature and humidity are comfort, not air quality."""
+    text = " ".join(str(item.get(k) or "") for k in ("description", "name", "spec", "purpose", "notes")).lower()
+    return bool(re.search(AIR_WORDS, text)) and not any(re.search(rx, text) for rx, code, _ in AIR if code not in ("TMP", "RH"))
 
 
 def air_points(item, wired, bus):
@@ -174,7 +181,7 @@ def main():
     point_tags = {p["tag"] for p in data["points"]}
     with_points = {p["device"] for p in data["points"]}
     with_devices = {d.get("asset") for d in data["devices"]}
-    added, unmatched, suggested, unclear = [], [], [], []
+    added, unmatched, suggested, unclear, partly = [], [], [], [], []
     assets = sc.index(data["assets"])
     declined = {a_["tag"] for a_ in data["assets"] if a_.get("monitor") is False}
     decided = bool(data["devices"]) or any(x.get("monitor") is True for x in data["assets"])
@@ -229,6 +236,8 @@ def main():
             continue
         found = interface(d)
         key = find_type(names, d.get("system"), text)
+        if not key and re.search(AIR_WORDS, str(text), re.I) and re.search(r"sensor|monitor|transmitter|detector", str(text), re.I):
+            key = "iaq_sensor"
         if key and types[key].get("is_device"):
             wired, bus, protocol, assumed = pick(types[key], found, a.include_control)
             spec = str(d.get("spec") or "")
@@ -240,6 +249,8 @@ def main():
                 if chosen is None:
                     unclear.append(d["tag"])
                     continue
+                if air_open(d):
+                    partly.append(d["tag"])
                 wired, bus = ([], chosen) if bus else (chosen, [])
         else:
             # An interface to a machine carries that machine's own signals, not those of separate field sensors
@@ -279,6 +290,8 @@ def main():
             if chosen is None:
                 unclear.append(tag)
                 continue
+            if air_open(asset):
+                partly.append(tag)
             wired, bus = ([], chosen) if bus else (chosen, [])
         n = 0
         own = [p for p in wired if p.get("own_device")]
@@ -303,6 +316,10 @@ def main():
         data["gaps"].append({"item": f"What to measure with {sc.compress_tags(unclear)}", "owner": "Client",
                              "why_it_matters": "The survey asks only for air quality. The parameters set the sensor type, the signals and the cost",
                              "action": "Choose from temperature, humidity, CO2, PM2.5, PM10, TVOC or other gases, and write them in the device spec"})
+    if partly:
+        data["gaps"].append({"item": f"Which pollutants to measure with {sc.compress_tags(partly)}", "owner": "Client",
+                             "why_it_matters": "The survey asks for air quality but names only temperature or humidity. The pollutants set the sensor type, the signals and the cost",
+                             "action": "Choose from CO2, PM2.5, PM10, TVOC or other gases and write them in the device spec, or describe the device as a temperature and humidity sensor"})
     question = ""
     if new_devices and not panel:
         options = ", ".join(f"{p['tag']} ({p.get('name') or 'no name'})" for p in data["panels"])
@@ -333,6 +350,9 @@ def main():
     if unclear:
         print(f"QUESTION: what should {sc.compress_tags(unclear)} measure? The survey says only air quality, so no points were added. "
               "Write the parameters in each device's spec, such as 'CO2, temperature, humidity', and run again.")
+    if partly:
+        print(f"QUESTION: which pollutants should {sc.compress_tags(partly)} measure? Only temperature or humidity is named, so only those points were added. "
+              "Write the pollutants in each device's spec in the original survey, such as 'CO2, PM2.5', and run again.")
     if declined:
         print(f"Left out because monitor is false: {sc.compress_tags(sorted(declined))}")
     if suggested:
@@ -341,7 +361,7 @@ def main():
     if new_devices and not panel:
         print(question)
     print(f"Wrote {out}: {sum(x[2] for x in added)} points added to {len(added)} item(s), {len(unmatched)} not matched"
-          + (f", {len(unclear)} waiting for an answer" if unclear else ""))
+          + (f", {len(unclear) + len(partly)} waiting for an answer" if unclear or partly else ""))
 
 
 if __name__ == "__main__":

@@ -55,6 +55,14 @@ class IoSummary(Base):
         self.assertIn("QUESTION: what should AQ-1 measure?", text)
         self.assertTrue(any(g["item"] == "What to measure with AQ-1" for g in data["gaps"]))
 
+    def test_temperature_and_humidity_do_not_answer_air_quality(self):
+        devices = [{"tag": "AQ-1", "description": "Air quality, temperature and humidity sensor", "status": "new"},
+                   {"tag": "AQ-2", "description": "Air quality sensor", "spec": "PM2.5, temperature", "status": "new"}]
+        data, text = self.suggest(self.survey(devices=devices))
+        self.assertEqual({p["tag"] for p in data["points"]}, {"AQ-1.TMP", "AQ-1.RH", "AQ-2.PM25", "AQ-2.TMP"})
+        self.assertIn("QUESTION: which pollutants should AQ-1 measure?", text)
+        self.assertIn("Which pollutants to measure with AQ-1", [g["item"] for g in data["gaps"]])
+
     def test_meter_names(self):
         names = ["Multifunction energy meter", "Multi-function energy meter", "Multi-function meter", "Medical gas flow meter"]
         data, _ = self.suggest(self.survey(devices=[{"tag": f"M-{i}", "description": n, "status": "new"} for i, n in enumerate(names)]))

@@ -29,7 +29,7 @@ Values with a fixed list:
 - `status`: `new` (to be supplied), `existing` (already on site), `unknown`
 - `signal`: `AI`, `AO`, `DI`, `DO` for hardwired signals, seen from the controller. `COMM` for values read over a network such as Modbus or BACnet. `COMM` points use no I/O channel.
 
-`purpose` says in a few words why the device is wanted, such as "Find night water leaks". `priority` is the client's order of importance. Both appear in the metering schedule of the report.
+`purpose` says in a few words why the device is wanted, such as "Find night water leaks". `priority` is the client's order of importance. Both appear in the metering schedule of the report. For a meter on an outgoing feeder, write the rating of that feeder in the device `spec`, such as "200 A circuit". The `breaker_a` of a panel is its main breaker.
 
 `cable` is `{"type": "2-core shielded 1.0 mm²", "length_m": 35, "existing": false}`. Use the measured route length, not the straight line. For a daisy-chained bus, give each device only the length from the previous device.
 

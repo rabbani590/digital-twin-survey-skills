@@ -91,15 +91,15 @@ def open_question(d, data):
     return ""
 
 
-AIR = r"\bco\s?(2|₂)?\b|carbon|\bpm\s?\d|\bt?vocs?\b|temp|humidity|\brh\b|formaldehyde|hcho|ozone|\bo3\b|\bno\s?2\b|nitrogen|pressure"
+AIR = r"\bco\s?(2|₂)?\b|carbon|\bpm\s?\d|\bt?vocs?\b|formaldehyde|hcho|ozone|\bo3\b|\bno\s?2\b|nitrogen"
 MEDICAL = r"medical (gas|air|vacuum|oxygen)|nitrous|\bmgps\b"
 
 
 def unclear_air(d, data):
-    """An air quality sensor with no parameter named, in its text or its points, cannot be ordered."""
+    """An air quality sensor with no pollutant named, in its text or its points, cannot be ordered. Temperature and humidity do not count."""
     text = f"{d.get('description')} {d.get('spec')} {d.get('purpose')}"
     points = " ".join(str(p.get("description")) for p in data["points"] if p["device"] == d["tag"])
-    return bool(re.search(r"air quality|\biaq\b|\baqi\b", text, re.I)) and not re.search(AIR, f"{text} {points}", re.I)
+    return bool(re.search(r"air[ -]quality|\biaq\b|\baqi\b", text, re.I)) and not re.search(AIR, f"{text} {points}", re.I)
 
 
 def medical_gas(d, assets, hospital=False):
@@ -155,7 +155,7 @@ def survey_lines(data, counts, spare, channels, assumed, drum=0):
             notes.append(f"Pipe size not recorded: {sc.compress_tags(unsized)}.")
         vague = [x["tag"] for x in ds if unclear_air(x, data)]
         if vague:
-            notes.append(f"What to measure is not named: {sc.compress_tags(vague)}. Do not order before the parameters are chosen.")
+            notes.append(f"The pollutants to measure are not named: {sc.compress_tags(vague)}. Do not order before they are chosen.")
         if any(medical_gas(x, assets, data["project"].get("site_type") == "hospital") for x in ds):
             notes.append("Medical gas: an approved medical gas specialist must select, fit and test it.")
         unsure = [x["tag"] for x in ds if x.get("system") == "electrical" and re.search(r"(energy|power|multifunction) meter", str(x.get("description")), re.I)

@@ -62,7 +62,7 @@ Record the broad type in `site_type` and the exact type in `site_subtype`.
 - Convert feet, inches, cfm and similar units to the units of the format, and say so in `design.assumptions`.
 - Attach photos through `photos`. The report shrinks them and removes camera and location data. Look at each one first, and leave out any that show people, names, ward boards, screens with personal data or passwords. Check glass and metal doors for the reflection of a person.
 - Record an open hatch, a missing panel cover or exposed wiring in a photo as a `high` finding, even if the notes do not mention it.
-- Give each proposed meter a `purpose` and a `priority`. They fill the metering schedule. Take the priority from the client, or propose one and say so in `design.assumptions`.
+- Give each proposed meter a `purpose` and a `priority`. They fill the metering schedule. Write the rating of the circuit it measures in its `spec`, because the main breaker of the panel would lead to the wrong CTs. Take the priority from the client, or propose one and say so in `design.assumptions`.
 - When two sources disagree, record both in a finding. Do not choose one silently.
 - Use priority `high` for a safety risk, a likely service failure or something that blocks the project. Use `medium` for work needed for the twin, and `low` for improvements. Add `"urgent": false` to a high finding that only blocks the design.
 - Write `project.summary` for a manager in two to four sentences: what is on site, its condition, and what the twin needs.

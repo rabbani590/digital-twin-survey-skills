@@ -18,7 +18,7 @@ These are common industry starting points, not a design standard. The project sp
 | Panels | One per `new` panel | Confirm first until the panel has a `spec` |
 | I/O modules | For each panel and signal: points × (1 + spare), divided by channels per module, rounded up. Default spare is 20%. Checks warns when fewer than two channels of a type stay free | Survey; Confirm first if the panel is existing or missing, or points are assumed |
 | Cable | Sum of measured routes for each cable type, plus wastage (default 10%) | Survey; Confirm first if a run of that type is unmeasured |
-| Air quality sensors with no parameter named | Same quantity | Confirm first, until the parameters are chosen |
+| Air quality sensors with no pollutant named, also when only temperature or humidity is | Same quantity | Confirm first, until the pollutants are chosen |
 | Medical gas meters and sensors | Same quantity | Always Confirm first. An approved medical gas specialist selects and fits them |
 | Any device named in a survey gap or finding, by its tag or inside a range such as FM-01 to FM-28, that questions its size, type or rating | Same quantity | Confirm first, with the question in the note |
 | Devices on an asset marked `"monitor": false` | Never bought or counted. Listed in Not Counted | None |

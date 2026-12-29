@@ -96,6 +96,11 @@ class Solution(unittest.TestCase):
     def test_survey_checks_are_grouped_in_plain_words(self):
         self.assertEqual(sd.plain_checks(["device A: no points", "device B: no points"]), ["Signals still to be listed: A, B"])
 
+    def test_long_tag_lists_become_ranges(self):
+        tags = [t for i in range(1, 41) for t in (f"AQ-{i:02}", f"DP-{i:02}")]
+        self.assertEqual(sd.plain_checks([f"device {t}: no points" for t in tags]), ["Signals still to be listed: AQ-01 to AQ-40, DP-01 to DP-40"])
+        self.assertEqual(sd.sc.short_tags([f"X-{i}" for i in range(0, 40, 2)]).split(" and more")[1], " (20 in total)")
+
     def test_nothing_is_proposed_for_refused_or_undecided_assets(self):
         r, text = self.build(survey={
             "assets": [{"tag": "A", "name": "Vendor machine", "monitor": False}, {"tag": "B", "name": "Pump"}, {"tag": "C", "name": "Fan"}],

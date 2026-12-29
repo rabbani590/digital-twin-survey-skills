@@ -60,6 +60,14 @@ class Counting(unittest.TestCase):
         self.assertEqual([got[t]["status"] for t in "ABCD"], [bom.CONFIRM, bom.SURVEY, bom.CONFIRM, bom.SURVEY])
         self.assertIn("specialist", got["C"]["note"])
 
+    def test_temperature_and_humidity_do_not_answer_air_quality(self):
+        d = survey(devices=[dev("A", system="air_quality", description="Air quality, temperature and humidity sensor", spec="Modbus RTU"),
+                            dev("B", system="air_quality", description="Temperature humidity sensor", spec="Modbus RTU")],
+                   points=[{"tag": "A.TMP", "device": "A", "signal": "COMM", "description": "Temperature"}])
+        got = {x["basis"]: x for x in lines(d)[0] if x["category"] == bom.FIELD}
+        self.assertEqual([got[t]["status"] for t in "AB"], [bom.CONFIRM, bom.SURVEY])
+        self.assertIn("pollutants", got["A"]["note"])
+
     def test_no_strainer_on_sewage(self):
         clean = allowances(survey(devices=[dev("A", description="Water meter", spec="DN50")]))
         self.assertTrue(any(k.startswith("Strainer") for k in clean))

@@ -44,10 +44,12 @@ def index(rows, key="tag"):
 
 
 def compress_tags(tags):
-    """'FM-01, FM-02, FM-03, X-9' becomes 'FM-01 to FM-03, X-9'. Runs shorter than three stay as they are."""
-    runs = []
+    """'FM-01, X-9, FM-02, FM-03' becomes 'FM-01 to FM-03, X-9'. Runs shorter than three stay as they are."""
+    runs, stems = [], {}
     for tag in tags:
         m = re.fullmatch(r"(.*?)(\d+)", str(tag))
+        stems.setdefault(m[1] if m else str(tag), []).append((int(m[2]) if m else 0, tag, m))
+    for _, tag, m in (row for rows in stems.values() for row in sorted(rows, key=lambda r: r[0])):
         last = runs[-1] if runs else None
         if m and last and last["stem"] == m[1] and int(m[2]) == last["n"] + 1 and len(m[2]) == len(last["digits"]):
             last["tags"].append(tag)
@@ -58,6 +60,13 @@ def compress_tags(tags):
     for r in runs:
         out += [f"{r['tags'][0]} to {r['tags'][-1]}"] if len(r["tags"]) > 2 else [str(t) for t in r["tags"]]
     return ", ".join(out)
+
+
+def short_tags(tags, limit=8):
+    """compress_tags for running text: the first few ranges, then the total."""
+    tags = list(tags)
+    parts = compress_tags(tags).split(", ")
+    return ", ".join(parts) if len(parts) <= limit else f"{', '.join(parts[:limit])} and more ({len(tags)} in total)"
 
 
 def tag_ranges(text):

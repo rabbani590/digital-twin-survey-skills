@@ -48,6 +48,83 @@ def texts(data):
     return [(w, str(t)) for w, t in out]
 
 
+INCH = {0.5: 15, 0.75: 20, 1: 25, 1.25: 32, 1.5: 40, 2: 50, 2.5: 65, 3: 80, 4: 100, 5: 125, 6: 150, 8: 200, 10: 250, 12: 300, 14: 350, 16: 400}
+NOTE = (r"\b(TODO|TBC|TBD|FIXME|XXX|lorem ipsum|check this|ask (?:him|her|them) again|not sure"
+        r"|to be (?:clarified|confirmed|decided|checked|determined|advised|finali[sz]ed|verified))\b|\?\?")
+STATES = {"new": "new", "proposed": "new", "additional": "new", "existing": "existing"}
+
+
+def pipe_sizes(text):
+    """{DN number: as written}. Inches become the nearest nominal size, so 2 inch and DN50 agree."""
+    out = {}
+    for m in re.finditer(r"\bDN\s?(\d+)", str(text), re.I):
+        out.setdefault(m[1], f"DN{m[1]}")
+    for m in re.finditer(r"(?<![\d./-])(?:(\d+)[ -])?(\d+)(?:/(\d+)|(\.\d+))?\s?-?(?:inch(?:es)?\b|[\"\u201d\u2033])", str(text), re.I):
+        value = float(m[2] + (m[4] or "")) / float(m[3] or 1) + (float(m[1]) if m[1] and m[3] else 0) if m[3] != "0" else 0
+        if value in INCH:
+            out.setdefault(str(INCH[value]), f"{value:g} inch, which is DN{INCH[value]}")
+    return out
+
+
+def singular(text):
+    return [w[:-1] if len(w) > 3 and w.endswith("s") and not w.endswith("ss") else w for w in re.findall(r"[a-z0-9]+", str(text).lower())]
+
+
+def wrong_totals(text, kinds):
+    """Counts in a sentence that differ from the device list. '12 water meters' also covers 'Hot water flow meter'."""
+    out = []
+    heads = {singular(k)[-1] for k in kinds if singular(k)}
+    if not heads:
+        return out
+    rx = rf"(?<![\w./-])(\d+)\s+(?:x\s+|nos?\.?\s+(?:of\s+)?)?((?:[a-z-]+\s+){{0,5}}?(?:{'|'.join(map(re.escape, sorted(heads)))})s?)\b(?!\s+(?:meters?|sensors?|panels?)\b)"
+    for m in re.finditer(rx, text, re.I):
+        words = singular(m[2])
+        want = next((STATES[w] for w in words if w in STATES), None)
+        words = [w for w in words if w not in STATES]
+        if words in (["meter"], ["metre"]):
+            continue  # more likely a distance
+        fits = {k: sum(1 for d in rows if want in (None, d.get("status"))) for k, rows in kinds.items() if set(words) <= set(singular(k))}
+        exact = [n for k, n in fits.items() if singular(k) == words]
+        if fits and int(m[1]) not in (sum(fits.values()), *exact):
+            parts = f" ({', '.join(f'{k} {n}' for k, n in fits.items())})" if len(fits) > 1 else ""
+            out.append((" ".join(m[0].split()), f"{sum(fits.values())}{parts}"))
+    return out
+
+
+def same_room(short, long):
+    """'Room 12' and 'ECG room 12' or 'Room 12 (ECG)' may be one room. 'Ward 2 store' is not Ward 2."""
+    a, b = singular(short), singular(long)
+    if len(a) >= len(b) or not any(w.isdigit() for w in a):
+        return False
+    return b[-len(a):] == a or (a[0] == "room" and b[:len(a)] == a and not set(b) & {"toilet", "store", "bath", "bathroom", "lobby", "balcony", "corridor"})
+
+
+def circuit_rating(d, host, shared):
+    """Breaker of the circuit a meter measures. The device's own text wins: a panel's breaker is its incomer, not its feeders."""
+    text = f"{d.get('spec') or ''}; {d.get('description') or ''}"
+    found = [m for m in re.finditer(r"(?<![\w./-])(\d+(?:\.\d+)?)\s?(?:A|amps?|amperes?)\b(?!\s*(?:CTs?\b|/|to\b|-\s?\d))", text, re.I)]
+    word = r"circuit|breaker|feeder|incomer|\bmccb\b|\bacb\b|\bmcb\b|\brated\b"
+    named = [m for m in found if re.match(rf"\s*(?:\w+\s+)?(?:{word})", text[m.end():], re.I) or re.search(rf"(?:{word})\W*(?:rating\W*)?$", text[:m.start()], re.I)]
+    values = list(dict.fromkeys(f"{float(m[1]):g} A" for m in named or found if named or float(m[1]) > 5))
+    if values:
+        return " or ".join(values)
+    if not host.get("breaker_a") or shared or re.search(r"outgoing|feeder", f"{text} {d.get('notes')}", re.I):
+        return None
+    return f"{host['breaker_a']:g} A"
+
+
+def is_electrical(d):
+    return d.get("system") == "electrical" or bool(re.search(r"(energy|power|electricity|multi-?function) (meter|analy)", str(d.get("description")), re.I))
+
+
+def ratings(data):
+    """{tag: breaker rating or None} for the electrical meters."""
+    assets = sc.index(data["assets"])
+    meters = [d for d in data["devices"] if is_electrical(d) and re.search(METER, str(d.get("description")), re.I)]
+    hosts = [d.get("asset") for d in meters]
+    return {d["tag"]: circuit_rating(d, assets.get(d.get("asset"), {}), hosts.count(d.get("asset")) > 1) for d in meters}
+
+
 def consistency(data, folder):
     """Questions about places where the survey seems to disagree with itself. A person decides which side is right."""
     out, written = [], texts(data)
@@ -56,32 +133,25 @@ def consistency(data, folder):
     for d in data["devices"]:
         kinds.setdefault(" ".join(str(d.get("description") or "").lower().split()), []).append(d)
     for where, text in written:
-        for kind, rows in kinds.items():
-            if not kind:
-                continue
-            for m in re.finditer(rf"(?<![\w.-])(\d+)\s+(new |existing |proposed )?{re.escape(kind)}s?\b", text, re.I):
-                want = {"new": "new", "proposed": "new", "existing": "existing"}.get((m[2] or "").strip().lower())
-                have = sum(1 for d in rows if want in (None, d.get("status")))
-                if int(m[1]) != have:
-                    out.append(f"{where} says '{m[0]}', but the device list has {have}")
+        out += [f"{where} says '{said}', but the device list has {have}" for said, have in wrong_totals(text, {k: v for k, v in kinds.items() if k})]
     # One pipe, one size
     sizes = {}
     assets = sc.index(data["assets"])
     for a in data["assets"]:
         if a.get("pipe_dn_mm"):
-            sizes.setdefault(a["tag"], {}).setdefault(f"{a['pipe_dn_mm']:g}", a["tag"])
+            sizes.setdefault(a["tag"], {})[f"{a['pipe_dn_mm']:g}"] = f"DN{a['pipe_dn_mm']:g} ({a['tag']})"
     for d in data["devices"]:
-        m = re.search(r"\bDN\s?(\d+)", f"{d.get('description')} {d.get('spec')}", re.I)
-        if m:
+        for n, said in list(pipe_sizes(f"{d.get('description')} {d.get('spec')}").items())[:1]:
             own = d.get("asset") if (assets.get(d.get("asset")) or {}).get("pipe_dn_mm") else d["tag"]
-            sizes.setdefault(own, {}).setdefault(m[1], d["tag"])
+            sizes.setdefault(own, {}).setdefault(n, f"{said} ({d['tag']})")
     known = [r["tag"] for n in ("assets", "devices", "panels") for r in data[n]]
     for where, text in written:
-        dn = set(re.findall(r"\bDN\s?(\d+)", text, re.I))
+        dn = pipe_sizes(text)
         named = [t for t in known if sc.names_tag(t, text)] if dn else []
         if len(named) == 1 and len(dn) == 1:
-            sizes.setdefault(named[0], {}).setdefault(dn.pop(), where)
-    out += [f"{tag}: more than one pipe size, " + " and ".join(f"DN{n} ({w})" for n, w in s.items()) for tag, s in sizes.items() if len(s) > 1]
+            n, said = dn.popitem()
+            sizes.setdefault(named[0], {}).setdefault(n, f"{said} ({where})")
+    out += [f"{tag}: more than one pipe size, " + " and ".join(s.values()) for tag, s in sizes.items() if len(s) > 1]
     # One room, one place, one bed count
     floors, rooms = sc.index(data["floors"], "id"), {}
     for z in data["zones"]:
@@ -90,6 +160,11 @@ def consistency(data, folder):
         if len(rows) > 1:
             places = ", ".join(str(floors[z["floor"]].get("name", z["floor"])) for z in rows)
             out.append(f"Room '{rows[0].get('name') or rows[0]['id']}' is listed {len(rows)} times ({places}). Check that it is not counted twice")
+    for i, a in enumerate(data["zones"]):
+        for b in data["zones"][i + 1:]:
+            x, y = sorted((str(z.get("name") or z["id"]) for z in (a, b)), key=lambda n: len(singular(n)))
+            if a["floor"] == b["floor"] and same_room(x, y):
+                out.append(f"'{x}' and '{y}' on {floors[a['floor']].get('name', a['floor'])} may be the same room. Check that it is not counted twice")
     names = sorted(rooms, key=len, reverse=True)
     beds = {}
     for z in data["zones"]:
@@ -115,10 +190,14 @@ def consistency(data, folder):
         if lost:
             out.append(f"{where} names {sc.compress_tags(lost)}, which no list defines")
     # Notes to self
-    for where, text in written:
-        m = re.search(r"\b(TODO|TBC|TBD|FIXME|XXX|lorem ipsum|check this|ask (?:him|her|them) again)\b|\?\?", text, re.I)
+    notes = {}
+    for where, text in written + [(d["tag"], str(d["spec"])) for d in data["devices"] if d.get("spec")]:
+        m = re.search(NOTE, text, re.I)
         if m:
-            out.append(f"{where} still holds a working note: '{m[0]}'")
+            notes.setdefault(m[0].lower() if len(m[0]) > 4 else m[0], []).append(where)
+    for note, places in notes.items():
+        places = list(dict.fromkeys(places))
+        out.append(f"{sc.compress_tags(places)} still {'holds' if len(places) == 1 else 'hold'} a working note: '{note}'")
     # Photos taken but never used
     used = {p["file"].replace("\\", "/").rsplit("/", 1)[-1].lower() for n in ("assets", "findings") for r in data[n] for p in r.get("photos") or []}
     shots = sorted(f.name for f in (folder / "photos").glob("*") if f.suffix.lower() in IMAGES) if (folder / "photos").is_dir() else []
@@ -130,6 +209,10 @@ def consistency(data, folder):
     bare = [d["tag"] for d in meters if not d.get("purpose") or not d.get("priority")]
     if bare:
         out.append(f"Purpose or priority missing in the metering schedule: {sc.compress_tags(bare)}")
+    rated = ratings(data)
+    unknown = [d["tag"] for d in meters if d["tag"] in rated and not rated[d["tag"]]]
+    if unknown:
+        out.append(f"Breaker rating of the measured circuit is not recorded: {sc.compress_tags(unknown)}. Write it in the device spec, because it sets the CT ratio")
     return list(dict.fromkeys(out))
 
 
@@ -271,23 +354,36 @@ def main():
     else:
         doc.add_paragraph("No findings were recorded.")
 
-    schedule = [d for d in data["devices"] if re.search(METER, str(d.get("description")), re.I) or d.get("purpose") or d.get("priority")]
+    schedule = [d for d in data["devices"] if re.search(METER, str(d.get("description")), re.I)]
+    sensors = [d for d in data["devices"] if d not in schedule and (d.get("purpose") or d.get("priority"))]
     if schedule:
-        assets = sc.index(data["assets"])
+        assets, rated = sc.index(data["assets"]), ratings(data)
 
         def size(d):
-            host = assets.get(d.get("asset"), {})
-            m = re.search(r"\bDN\s?\d+", f"{d.get('description')} {d.get('spec')}", re.I)
-            if m or host.get("pipe_dn_mm"):
-                return m[0] if m else f"DN{host['pipe_dn_mm']:g}"
-            return f"{host['breaker_a']:g} A" if host.get("breaker_a") else None
+            if d["tag"] in rated:
+                return rated[d["tag"]]
+            own = pipe_sizes(f"{d.get('description')} {d.get('spec')}")
+            dn = assets.get(d.get("asset"), {}).get("pipe_dn_mm")
+            return f"DN{next(iter(own))}" if own else f"DN{dn:g}" if dn else None
 
         doc.add_heading("Metering schedule", 1)
         same = {}
         for d in sorted(schedule, key=lambda d: ORDER.get(d.get("priority"), 3)):
             same.setdefault((d.get("description"), place(d), size(d), d.get("purpose"), (d.get("priority") or "").capitalize(), d.get("status")), []).append(d["tag"])
-        table(["Tag", "Meter or device", "Location", "Pipe or breaker", "Purpose", "Priority", "Status"],
+        table(["Tag", "Meter", "Location", "Pipe or breaker", "Purpose", "Priority", "Status"],
               [[sc.compress_tags(tags), *key] for key, tags in same.items()], [2.5, 3, 3, 2, 3.2, 1.7, 1.6])
+    if sensors:
+        doc.add_heading("Sensors by type and floor", 1)
+        same = {}
+        for d in sorted(sensors, key=lambda d: ORDER.get(d.get("priority"), 3)):
+            floor = floors.get(zones.get(d.get("zone"), {}).get("floor"), {})
+            same.setdefault((d.get("description"), floor.get("name", floor.get("id")), (d.get("priority") or "").capitalize()), []).append(d)
+        rows = []
+        for (kind, floor, priority), ds in same.items():
+            why = list(dict.fromkeys(str(d["purpose"]) for d in ds if d.get("purpose")))
+            rows.append([kind, floor, len(ds), sc.compress_tags(d["tag"] for d in ds),
+                         "; ".join(why[:3]) + (f"; and {len(why) - 3} more" if len(why) > 3 else ""), priority])
+        table(["Sensor or device", "Floor", "Quantity", "Tags", "Purpose", "Priority"], rows, [3.4, 2.4, 1.8, 3.6, 4, 1.8])
 
     c = sc.panel_counts(data)
     if data["points"]:

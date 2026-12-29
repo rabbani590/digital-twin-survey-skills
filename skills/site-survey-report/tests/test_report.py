@@ -92,6 +92,51 @@ class Report(unittest.TestCase):
         self.assertIn("Metering schedule", t)
         self.assertIn("Find leaks", t)
 
+    def test_feeder_meter_never_shows_the_main_breaker(self):
+        def em(tag, spec, asset="MP-1", **k):
+            return {"tag": tag, "description": "Energy meter", "system": "electrical", "spec": spec, "asset": asset, "zone": "Z",
+                    "status": "new", "purpose": "Track use", "priority": "high", **k}
+        self.survey["assets"] = [{"tag": "MP-1", "zone": "Z", "breaker_a": 1250}, {"tag": "CH-1", "zone": "Z", "breaker_a": 320, "pipe_dn_mm": 80},
+                                 {"tag": "MP-2", "zone": "Z", "breaker_a": 900}]
+        self.survey["devices"] = [em("EM-1", "200 A circuit, Modbus RTU"), em("EM-2", "CT 150/5 A, 100A MCCB"), em("EM-3", "Class 0.5, 5 A CT input"),
+                                  em("EM-4", "Modbus RTU", "CH-1"), em("EM-5", "For an outgoing feeder", "MP-2")]
+        r = self.build()
+        rows = next(t for t in Document(self.dir / "r.docx").tables if "Pipe or breaker" in [c.text for c in t.rows[0].cells]).rows[1:]
+        self.assertEqual({row.cells[0].text: row.cells[3].text for row in rows},
+                         {"EM-1": "200 A", "EM-2": "100 A", "EM-3, EM-5": "Not recorded", "EM-4": "320 A"})
+        self.assertIn("not recorded: EM-3, EM-5", r.stderr)
+
+    def test_schedule_holds_meters_and_groups_sensors(self):
+        self.survey["zones"] = [{"id": f"Z{i}", "floor": "G", "name": f"Hall {i}"} for i in range(30)]
+        self.survey["assets"] = []
+        self.survey["devices"] = [{"tag": f"TH-{i:02}", "description": "Temperature sensor", "zone": f"Z{i}", "status": "new",
+                                   "purpose": f"Watch hall {i}", "priority": "low"} for i in range(30)]
+        self.build()
+        tables = Document(self.dir / "r.docx").tables
+        self.assertNotIn("Metering schedule", text(self.dir / "r.docx"))
+        rows = next(t for t in tables if t.rows[0].cells[0].text == "Sensor or device").rows
+        self.assertEqual(len(rows), 2)
+        self.assertEqual([c.text for c in rows[1].cells][:4], ["Temperature sensor", "G", "30", "TH-00 to TH-29"])
+        self.assertIn("and 27 more", rows[1].cells[4].text)
+
+    def test_disagreements_in_other_words_are_found(self):
+        def wm(tag, kind, **k):
+            return {"tag": tag, "description": kind, "zone": "Z1", "status": "new", "purpose": "Find leaks", "priority": "high", **k}
+        self.survey = {
+            "project": {"name": "T", "summary": "The plan has 4 water meters and 12 meters of cable. There are 2 hot water meters and 3 water flow meters."},
+            "floors": [{"id": "G"}, {"id": "F"}],
+            "zones": [{"id": "Z1", "floor": "G", "name": "Room 7"}, {"id": "Z2", "floor": "G", "name": "Blue room 7"}, {"id": "Z3", "floor": "F", "name": "Red room 7"},
+                      {"id": "Z4", "floor": "G", "name": "Ward 2"}, {"id": "Z5", "floor": "G", "name": "Ward 2 store"}],
+            "assets": [{"tag": "P-1", "zone": "Z1", "pipe_dn_mm": 50}, {"tag": "P-2", "zone": "Z1", "pipe_dn_mm": 40}],
+            "devices": [wm("WM-1", "Water flow meter", spec="3 inch", asset="P-1"), wm("WM-2", "Water flow meter", spec='1 1/2" pipe', asset="P-2"),
+                        wm("WM-3", "Water flow meter", spec="Size to be clarified"), wm("HM-1", "Hot water flow meter"), wm("HM-2", "Hot water flow meter")]}
+        err = self.build().stderr
+        self.assertIn("'4 water meters', but the device list has 5 (water flow meter 3, hot water flow meter 2)", err)
+        self.assertIn("P-1: more than one pipe size, DN50 (P-1) and 3 inch, which is DN80 (WM-1)", err)
+        self.assertIn("WM-3 still holds a working note: 'to be clarified'", err)
+        self.assertIn("'Room 7' and 'Blue room 7' on G may be the same room", err)
+        self.assertEqual(err.count("CHECK"), 4, err)
+
     def test_broken_link_stops_the_report(self):
         self.survey["assets"][0]["zone"] = "nowhere"
         self.assertNotEqual(self.build(ok=False).returncode, 0)
