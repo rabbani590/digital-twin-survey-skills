@@ -16,6 +16,7 @@ Claude skills that turn a building or plant survey into the documents a digital 
 | [bom-preparation](skills/bom-preparation) | An Excel bill of materials that shows where each quantity came from, a price request list and a copy for the client. Options, replaced meters and items on hold are kept apart. Your company's makes, controllers and settings can be saved |
 | [digital-twin-3d](skills/digital-twin-3d) | One offline HTML page with a 3D view of rooms, equipment and sensors, for one or several buildings, with optional readings |
 | [solution-document](skills/solution-document) | A Word proposal for the client with an ROI story: cost, savings and payback in a low, base and high case |
+| [revision-update](skills/revision-update) | All documents made again after a change, with a list of what changed from one revision to the next |
 | [final-check](skills/final-check) | A list of what to fix before sending: numbers that differ between files, wrong names, error cells, hidden sheets, leftover text |
 
 The survey skills read the same `survey.json`, so the outputs agree with each other. You don't need to write that file: give Claude your notes, photos or spreadsheets and it creates the file. The format is described in [shared/survey-format.md](shared/survey-format.md).
@@ -41,7 +42,7 @@ claude plugin install digital-twin-survey-skills@rabbani590-survey-skills
 
 **Only some of the skills**
 
-Copy the folders you want from `skills` to `~/.claude/skills/`, or to `.claude/skills/` in one project. Each one works alone, except `full-package`, which runs the others. Install the Python packages with `pip install -r requirements.txt`.
+Copy the folders you want from `skills` to `~/.claude/skills/`, or to `.claude/skills/` in one project. Each one works alone, except `full-package`, which runs the others, and `revision-update`, which uses `full-package`. Install the Python packages with `pip install -r requirements.txt`.
 
 The scripts need Python 3.9 or later. The Excel skills use `openpyxl` and the two Word skills use `python-docx`, with `pillow` for photos. LibreOffice is optional: it lets file previews show the results of Excel formulas.
 
@@ -156,11 +157,16 @@ You can also start at any step. If there is no survey file yet, Claude makes one
 - "Make sure no other client's name is in these files."
 - "Is this package ready to send?"
 
+### Changes and revisions
+
+- "The riser meters are DN80, not DN50. Make revision R02."
+- "The client removed the air quality sensors. Update every document and list the changes."
+- "What is different between R01 and R02, and which quantities changed?"
+
 ### Everything together
 
 - "Do the full package for this site."
 - "Here are my notes and photos from an office tower. Make the survey report, IO summary, BOM, 3D page and solution document."
-- "The client changed the scope: no air quality sensors. Update all the documents."
 
 ### Sites
 
