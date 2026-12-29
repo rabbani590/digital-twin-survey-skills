@@ -221,7 +221,7 @@ def survey_lines(data, counts, spare, channels, assumed, drum=0, frames=(), mode
         else:
             left_out.append([d["tag"], d.get("description", ""),
                              f"Replaced by {old[d['tag']]}" if d["tag"] in old else "Already on site" if status == "existing" else "New or existing not confirmed"])
-        cable = d.get("cable")
+        cable = d.get("cable") if d["tag"] not in old else None  # the cable of a meter that is taken out is not bought again
         if not cable and status == "new" and not is_wireless(d):
             left_out.append([d["tag"], "Cable", "No cable recorded for this device"])
             no_cable.append(d["tag"])
@@ -568,7 +568,7 @@ def allowance_lines(data, counts, spare, rules):
         lines.append(line(SOFTWARE if n.get("kind") in ("cloud", "application") else NET, n.get("name") or n.get("tag"), n.get("spec"), 1, "No.", SURVEY if n.get("spec") else CONFIRM,
                           str(n.get("tag") or n.get("name")), "" if n.get("spec") else "Specification missing."))
 
-    runs = [d for d in data["devices"] if d.get("cable") and not d["cable"].get("existing") and d.get("status") in ("new", "existing")]
+    runs = [d for d in data["devices"] if d.get("cable") and not d["cable"].get("existing") and d.get("status") in ("new", "existing") and d["tag"] not in replaced]
     if runs:
         metres = sum(d["cable"].get("length_m") or 0 for d in runs)
         if metres:

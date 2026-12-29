@@ -2,7 +2,11 @@
 
 ## 1.5.0 (2026-12-29)
 
+### Corrected
+- **BOM:** cable, tray, glands and labels are no longer counted for an old meter that a new one replaces. A BOM with replaced meters can come out smaller, so make it again.
+
 ### New
+- **Calculation check:** works out the figures of the calculations, IO summary, BOM and ROI a second way, in separate code, and lists every difference. The full package runs it and puts the result in `internal`.
 - **Engineering hours:** a log of planned and recorded hours for each document, task and project, a timesheet import, and a report with rework, waiting and hours per unit. No default hours, no names of people, and time saved only against a recorded baseline.
 
 ## 1.4.0 (2026-12-29)
