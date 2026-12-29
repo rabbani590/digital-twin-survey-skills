@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.5.0 (2026-12-29)
+
+### New
+- **Engineering hours:** a log of planned and recorded hours for each document, task and project, a timesheet import, and a report with rework, waiting and hours per unit. No default hours, no names of people, and time saved only against a recorded baseline.
+
 ## 1.4.0 (2026-12-29)
 
 ### Corrected

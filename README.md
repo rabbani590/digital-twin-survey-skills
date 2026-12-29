@@ -25,6 +25,7 @@ Claude skills that turn a building or plant survey into the documents a digital 
 | [engineering-design](skills/engineering-design) | Drafts for your engineer: detailed engineering design (DED), functional design specification (FDS), integration specification with a mapping sheet for each protocol, a risk, gap and traceability register, and a comparison of options |
 | [testing-handover](skills/testing-handover) | Installation schedule with sensor layouts, FAT and SAT procedures and one Excel test record. From the filled record: commissioning report, as-built documents, handover report and O&M manual |
 | [solution-document](skills/solution-document) | A Word proposal for the client with an ROI story: cost, savings and payback in a low, base and high case |
+| [engineering-hours](skills/engineering-hours) | An Excel log of planned and recorded hours for each document and task, a timesheet import, and a report on plan against actual, rework, waiting and hours per signal or device. Time saved is shown only against hours that you recorded before. It does not track people |
 | [revision-update](skills/revision-update) | All documents made again after a change, with a list of what changed from one revision to the next |
 | [final-check](skills/final-check) | A list of what to fix before sending: numbers that differ between files, wrong names, error cells, hidden sheets, leftover text |
 
@@ -76,6 +77,7 @@ You don't need special commands. Ask in your own words and attach what you have:
 | Engineering design | DED, FDS, integration specification, point mapping, risk register, gap analysis, compare options |
 | Testing and handover | FAT, SAT, commissioning, sensor layout, installation schedule, punch list, O&M manual, as-built, handover |
 | Solution document | solution document, proposal, business case, ROI, payback, savings |
+| Engineering hours | hours spent, planned against actual hours, timesheet, rework hours, productivity, time saved |
 | Revision update | new revision, update every document, what changed |
 | Final check | check before sending, do these documents agree, ready to send |
 
@@ -245,6 +247,13 @@ The form works without a signal and keeps the survey on the phone until you save
 - "The system may start the booster pumps when the tank is below 40%. The shift engineer can override it, and the float switch takes over if the link fails. Add that to the control section."
 - "Which assumption changes the ROI most?"
 
+### Engineering hours
+
+- "Make an hours log for this project."
+- "Here is our timesheet. How many hours did each document take against the plan?"
+- "How much of our time was rework, and why?"
+- "Do we need fewer hours per signal than in our earlier jobs? Here are the recorded hours."
+
 ### Final check before sending
 
 - "Check these documents before I send them to the client."
@@ -311,6 +320,7 @@ python3 skills/solution-document/scripts/solution_document.py examples/survey.js
 - A DWG drawing must be exported as DXF first. How well handwriting is read has not been measured, so check those values.
 - No engineer has reviewed the calculations.
 - PDF files are made with LibreOffice and compared with the Word file. The comparison needs `pdftotext`. Without it you get a warning: compare the two yourself.
+- Engineering hours come only from what your team records. Without a recorded baseline, no time saved is shown.
 - Architecture drawings show how data flows. They are not wiring diagrams. Anything that the survey does not confirm is marked "To confirm".
 - Gateway, power supply and cable results depend on datasheet values. Until someone enters them, they stay open.
 - A confidence level for a photo is a judgement, not a measured probability.
