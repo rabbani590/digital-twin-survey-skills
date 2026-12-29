@@ -61,15 +61,23 @@ You don't need special commands. Ask in your own words and attach what you have:
 
 | Skill | Words that call it |
 |---|---|
-| Site survey report | site survey, survey checklist, survey report |
+| Full package | full package, all documents, everything from this survey |
+| Company setup | company details, logo, document numbers, preferred makes |
+| Site survey report | site survey, survey checklist, phone form, what did we miss, survey report |
+| Photo reader | read these photos, nameplate, equipment list from photos |
+| Document reader | read this PDF, drawing, scan or handwritten notes |
 | IO summary | IO summary, IO list, IO count, point list, BMS points, controller sizing |
 | BOM preparation | BOM, BOQ, material list, parts list, what to buy |
 | 3D page | 3D digital twin page, 3D view, 3D site model |
-| Document reader | read this PDF, drawing, scan or handwritten notes |
+| System architecture | system architecture, network diagram, communication drawing |
+| Technical specification | technical specification, requirements for suppliers |
+| Implementation plan | implementation plan, project schedule, tasks and responsibilities |
 | Engineering calculations | tank size, pump power, pipe velocity, power factor, water or energy balance |
 | Engineering design | DED, FDS, integration specification, point mapping, risk register, gap analysis, compare options |
 | Testing and handover | FAT, SAT, commissioning, sensor layout, installation schedule, punch list, O&M manual, as-built, handover |
 | Solution document | solution document, proposal, business case, ROI, payback, savings |
+| Revision update | new revision, update every document, what changed |
+| Final check | check before sending, do these documents agree, ready to send |
 
 If Claude doesn't use a skill, name it: "Use the io-summary skill." In Claude Code you can also type `/` and the skill's name, and pick it from the list.
 
