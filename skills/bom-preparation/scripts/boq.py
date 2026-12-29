@@ -56,7 +56,7 @@ def write(path, data, lines, options, categories, confirm, price, currency, prof
     groups = [(c, [ln for ln in kept if ln["category"] == c]) for c in categories]
     row, sums = bill(ws, 4, [g for g in groups if g[1]], price, currency, need)
     add = lambda c: "+".join(f"{c}{r}" for r in sums) or "0"
-    open_rates = f"SUMPRODUCT((D5:D{row}<>\"\")*(E5:E{row}=\"\")*(G5:G{row}=\"\")*(C5:C{row}<>\"\"))"
+    open_rates = f"SUMPRODUCT((D5:D{row}<>\"\")*(C5:C{row}<>\"\")*((E5:E{row}=\"\")+(G5:G{row}=\"\")))"
     put(ws, row, 2, "Total before tax", bold=True)
     for c, k in (("F", 6), ("H", 8), ("I", 9)):
         put(ws, row, k, Formula(f"={add(c)}"), bold=True, fmt="#,##0.00")
@@ -65,7 +65,7 @@ def write(path, data, lines, options, categories, confirm, price, currency, prof
     put(ws, row + 1, 9, Formula(f'=IF(E{row + 1}="","",I{row}*E{row + 1}/100)'), fmt="#,##0.00")
     put(ws, row + 2, 2, "Total with tax", bold=True)
     put(ws, row + 2, 9, Formula(f'=IF(E{row + 1}="","Tax rate missing",I{row}+I{row + 1})'), bold=True, fmt="#,##0.00")
-    put(ws, row + 3, 2, Formula(f'=IF({open_rates}>0,"Not complete: "&{open_rates}&" item(s) have no rate.","Every item has a rate.")'))
+    put(ws, row + 3, 2, Formula(f'=IF({open_rates}>0,"Not complete: "&{open_rates}&" rate cell(s) are empty. Write 0 where a rate does not apply.","Every item has both rates.")'))
     ws.freeze_panes, ws.print_title_rows = "C5", "4:4"
     page(ws)
 

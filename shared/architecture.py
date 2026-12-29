@@ -9,6 +9,7 @@ import io
 import re
 import unicodedata
 
+import engineering as en
 import survey_common as sc
 
 SYSTEMS = {"electrical": "Electricity", "water": "Water", "hvac": "HVAC", "air_quality": "Air quality", "other": "Other"}
@@ -38,12 +39,6 @@ def status_of(row):
     return "existing" if row.get("status") == "existing" else "confirm"
 
 
-def is_bridge(panel):
-    """A wireless bridge or interface box passes data on to a gateway."""
-    text = f"{panel.get('name')} {panel.get('spec')}"
-    return bool(re.search(sc.BRIDGE + r"|i/?o box|\bnode\b", text, re.I)) and not re.search("gateway", text, re.I)
-
-
 def spelled(text):
     """Protocol names in the pack's spelling. 'Modbus' alone stays 'Modbus', because the survey did not say which kind."""
     names = ["Modbus" if n == "Modbus RTU" and not re.search(r"\brtu\b", str(text), re.I) else n for n in sc.protocols(text)]
@@ -61,6 +56,14 @@ def link_of(device, points):
     if not parts:
         parts = [spelled(device.get("spec")) or OPEN]
     return " + ".join(parts)
+
+
+def uplink(panel, to_panel):
+    """The protocol towards the network: the ones that run over a network cable. A bus counts only between two panels."""
+    names = en.protocols_in(panel.get("protocol"))
+    if not names:
+        return str(panel.get("protocol") or OPEN)
+    return ", ".join([n for n in names if en.kind_of(n) == "ip"] or (names if to_panel else [])) or OPEN
 
 
 def build(data):
@@ -87,28 +90,34 @@ def build(data):
     for p in data["points"]:
         points.setdefault(p.get("device"), []).append(p)
 
+    panels = {p["tag"] for p in data["panels"]}
     for p in data["panels"]:
-        add(p["tag"], "Protocol converters" if is_bridge(p) else "Controllers and gateways", p.get("name") or "", status_of(p), f"Protocol: {p['protocol']}" if p.get("protocol") else "")
+        add(p["tag"], "Protocol converters" if en.is_bridge_box(p) else "Controllers and gateways", p.get("name") or "", status_of(p), f"Protocol: {p['protocol']}" if p.get("protocol") else "")
     given = data.get("network_nodes") or []
     for n in given:
         add(n["tag"], BAND_OF[n["kind"]], n.get("name") or n["kind"].capitalize(), status_of(n), n.get("spec") or "")
 
-    def building(row):
-        return floors.get(zones.get(row.get("zone"), {}).get("floor"), {}).get("building")
-
-    # Gateways that the devices need and the survey does not list. The BOM counts the same ones, as "Confirm first".
-    listed = [f"{p.get('name')} {p.get('spec')} {p.get('protocol')}" for p in data["panels"] + given]
-    implied = {}
-    for key, name in (("lora", "LoRaWAN gateway"), ("m-bus", "M-Bus level converter")):
-        users = [d for d in devices if key in f"{d.get('protocol')} {d.get('spec') if sc.carries_others(d) else ''}".lower()]
-        boxes = [p for p in data["panels"] if key == "lora" and is_bridge(p) and "lora" in f"{p.get('name')} {p.get('spec')} {p.get('protocol')}".lower()]
-        there = r"lora.*gateway|gateway.*lora" if key == "lora" else r"m-bus.*(converter|gateway|master)|(converter|gateway|master).*m-bus"
-        if not users + boxes or any(re.search(there, t, re.I) for t in listed) or any(sc.carries_others(d) and re.search(there, sc.own_text(d), re.I) for d in devices):
-            continue
-        n = (data["design"].get("gateway_count") if key == "lora" else None) or max(1, len({building(x) for x in users + boxes}))
-        implied[key] = add(name, "Protocol converters" if key == "m-bus" else "Controllers and gateways", f"{n} x {name}" if n > 1 else name, "confirm",
-                           "Not in the survey. Needed by the devices behind it", implied=True)
-        confirm.append(f"{name}: {len(users + boxes)} device{'s need' if len(users + boxes) > 1 else ' needs'} one, and the survey lists none. Confirm the number and place.")
+    # Gateways and converters that the devices need and the survey does not list: the same rule and number as in the BOM
+    kept = {**data, "devices": devices, "points": [p for p in data["points"] if p.get("device") not in gone]}
+    base = sc.without_options(kept)
+    key = lambda n: (n["item"], n["panel"], n["protocol"])
+    rows = {key(n): (n, "confirm") for n in en.needed(base)}
+    whole = {key(n): n for n in en.needed({**kept, "devices": [{**d, "scope": "base"} for d in devices]})}
+    for k, n in whole.items():
+        rows.setdefault(k, (n, "optional"))  # only an option needs it
+    serves, lora = {}, None
+    for k, (n, status) in rows.items():
+        name = n["item"] + (f", {n['protocol']} to {n['to']}" if n["panel"] else "")
+        tag = f"{name}, {n['panel']}" if n["panel"] else name
+        add(tag, "Controllers and gateways" if n["item"].endswith("gateway") else "Protocol converters", f"{n['quantity']} x {name}" if n["quantity"] > 1 else name, status,
+            f"Not in the survey. {n['panel']} does not list {n['protocol']}" if n["panel"] else "Not in the survey. Needed by the devices behind it", implied=True, converts=n["panel"], speaks=n["to"])
+        users = whole.get(k, n)["devices"]
+        serves.update({t: tag for t in users})
+        lora = tag if n["item"] == "LoRaWAN gateway" else lora
+        if status == "confirm":
+            many = len(n["devices"])
+            confirm.append(f"{tag}: does {n['panel']} also read {n['protocol']}? If not, {many} device{'s need' if many > 1 else ' needs'} this converter." if n["panel"] else
+                           f"{name}: {many} device{'s need' if many > 1 else ' needs'} one, and the survey lists none. Confirm the number and place.")
 
     readers = {t: r for t, r in sc.read_by({"devices": devices}).items() if r["tag"] not in gone}
     unsafe, passes = [], {}
@@ -127,12 +136,11 @@ def build(data):
             target = "Panel to be chosen"
             if target not in nodes:
                 add(target, "Controllers and gateways", "", "confirm", implied=True)
-        key = next((k for k in implied if not reader and k in f"{d.get('protocol')} {d.get('spec') if sc.carries_others(d) else ''}".lower()), None)
         cable = d.get("cable") if isinstance(d.get("cable"), dict) else {}
-        if key:
+        if not reader and d["tag"] in serves:
             if target != "Panel to be chosen":
-                passes.setdefault(implied[key], []).append(target)
-            target = implied[key]
+                passes.setdefault(serves[d["tag"]], []).append(target)
+            target = serves[d["tag"]]
         link(d["tag"], target, link_of(d, mine), nodes[d["tag"]]["status"], bool(commands), cable.get("type") or "")
     if "Panel to be chosen" in nodes:
         if any(x["to"] == "Panel to be chosen" for x in links):
@@ -172,12 +180,12 @@ def build(data):
 
     for tag, targets in passes.items():
         for t in dict.fromkeys(targets):
-            link(tag, t, OPEN, "confirm")
+            link(tag, t, nodes[tag].get("speaks") or OPEN, "confirm")
     for p in data["panels"]:
         if p.get("connects_to"):
-            link(p["tag"], p["connects_to"], str(p.get("protocol") or OPEN), nodes[p["tag"]]["status"])
-        elif "lora" in implied and is_bridge(p) and "lora" in f"{p.get('name')} {p.get('spec')} {p.get('protocol')}".lower():
-            link(p["tag"], implied["lora"], "LoRaWAN", nodes[p["tag"]]["status"])
+            link(p["tag"], p["connects_to"], uplink(p, p["connects_to"] in panels), nodes[p["tag"]]["status"])
+        elif lora and en.is_bridge_box(p) and "lora" in f"{p.get('name')} {p.get('spec')} {p.get('protocol')}".lower():
+            link(p["tag"], lora, "LoRaWAN", nodes[p["tag"]]["status"])
         else:
             link(p["tag"], network(p.get("network_zone")), OPEN, "confirm")
     for tag in [t for t, n in nodes.items() if n.get("implied") and n["band"] in BANDS[4:6]]:
@@ -212,7 +220,8 @@ def build(data):
     drawn = {t for t in nodes if "system" in nodes[t]}
     signals = sc.panel_counts({**data, "devices": [d for d in devices if sc.in_base(d)],
                                "points": [p for p in data["points"] if p.get("device") in drawn and nodes[p["device"]]["status"] not in ("optional", "conditional") and p not in unsafe]})
-    return {"nodes": nodes, "links": links, "confirm": confirm, "left_out": left_out, "signals": signals, "assets": assets,
+    loads = {g["panel"] if g["panel"] != "UNASSIGNED" else "Panel to be chosen": g for g in en.gateways(base)}
+    return {"nodes": nodes, "loads": loads, "spare": sc.spare_percent(data), "links": links, "confirm": confirm, "left_out": left_out, "signals": signals, "assets": assets,
             "example": bool(data["project"].get("example")), "site": data["project"].get("site") or data["project"].get("name") or ""}
 
 
@@ -378,6 +387,10 @@ def title_of(node):
     return node["name"] if node.get("implied") and node["name"] else label(node)
 
 
+def plural(n, word):
+    return f"{n} {word}" + ("" if n == 1 else "s")
+
+
 def groups(model, tags, most=MANY, via=None):
     """Devices of one kind, status and link become one box: [(title, tags, link, status, control)]."""
     link = {x["from"]: x for x in model["links"] if x["from"] in tags}
@@ -523,11 +536,19 @@ def draw_field(model, colour):
         rows = [(conv, group_lines(model, *g[:3]), g[3], g[4]) for conv, gs in parts for g in gs]
         blocks.append((r, [(*row, probe.content([("X", "badge"), *row[1]], a_w)[1]) for row in rows]))
 
+    def load(r):
+        g = model["loads"].get(r)
+        if not g or not g["devices"]:
+            return []
+        ports = [(g["serial_ports"], "RS-485 port"), (g["ip_devices"], "IP device"), (g["radio_devices"], "radio device")]
+        return [(f"Network load: {plural(g['devices'], 'device')}, " + (f"{plural(g['points_with_spare'], 'point')} with {model['spare']:g}% spare" if g["points"] else "points not listed yet"), "body"),
+                ("Carries: " + ", ".join(plural(v, word) for v, word in ports if v) if any(v for v, _ in ports) else "", "body")]
+
     def root_lines(r, more):
         n, sig = nodes[r], model["signals"].get(r) or {}
         out = next((x for x in links if x["from"] == r), None)
         return [(title_of(n) + (" (continued)" if more else ""), "title"), (n["text"], "body"),
-                ("Signals: " + ", ".join(f"{k} {v}" for k, v in sig.items() if v) if any(sig.values()) else "", "body"),
+                ("Signals: " + ", ".join(f"{k} {v}" for k, v in sig.items() if v) if any(sig.values()) else "", "body"), *load(r),
                 (f"Reports to {title_of(nodes[out['to']])}" + (" (to confirm)" if out["status"] == "confirm" else "") if out else "", "body")]
 
     def conv_lines(t):
@@ -677,6 +698,12 @@ def drawings(model, colour="1F3A4D"):
     for i, c in enumerate(fields):
         out.append((FILES[2] + (f"-{i + 1}" if len(fields) > 1 else ""), c, "Each kind of device, its link and the panel that reads it."))
     return out
+
+
+def gateway_loads(model):
+    """Rows for a table of what each panel has to carry, from the same calculation as the IO summary and the BOM."""
+    return [[title_of(model["nodes"][t]) if t in model["nodes"] else t, g["devices"], g["points"] or "Not listed", g["points_with_spare"] or "Not listed", g["serial_ports"], g["ip_devices"], g["radio_devices"],
+             "; ".join(f"{p}: {state.lower()}" for p, state in g["protocols"].items()) or "None"] for t, g in model["loads"].items() if g["devices"]]
 
 
 def connections(model):

@@ -342,11 +342,6 @@ def check(data):
             errors.extend(f"device {d.get('tag')}: reads '{t}' is not defined" for t in reads or [] if t not in devices)
         if carries_others(d) and not reads and d.get("status") == "new":
             warnings.append(f"device {d.get('tag')}: no meters linked, list them in 'reads'")
-    readers = {}
-    for d in data["devices"]:
-        for t in d["reads"] if isinstance(d.get("reads"), list) else []:
-            readers.setdefault(str(t), []).append(d.get("tag"))
-    warnings.extend(f"device {t}: read by more than one converter" for t, r in readers.items() if len(r) > 1)
     for a in data["assets"]:
         wanted = a.get("wanted_points")
         if wanted is not None and not (isinstance(wanted, list) and all(isinstance(w, str) and w.strip() for w in wanted)):
@@ -444,6 +439,11 @@ def check(data):
         errors.append("design.control_rules must be a list of objects with 'assets', a list of tags")
     else:
         errors.extend(f"design.control_rules: '{t}' is not defined" for r in rules for t in r["assets"] if t not in assets and t not in devices)
+    readers = {}
+    for d in data["devices"]:
+        for t in (d.get("reads") or []) if in_base(d) and isinstance(d.get("reads"), list) else []:
+            readers.setdefault(str(t), []).append(str(d.get("tag")))
+    warnings.extend(f"device {t}: read by {' and '.join(by)}. Only {by[-1]} is used, so correct the 'reads' lists" for t, by in readers.items() if len(by) > 1)
     for k in ("spare_percent", "cable_wastage_percent"):
         if design.get(k) is not None and (not is_num(design[k]) or design[k] < 0):
             errors.append(f"design.{k} must be zero or more")

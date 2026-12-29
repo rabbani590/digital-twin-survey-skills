@@ -48,6 +48,17 @@ READING_COLUMNS = (("tag", "point", "point_tag", "point tag"), ("value", "readin
 MAX_READINGS = 50000
 DEFAULT_SIZE, PANEL_SIZE = (1, 1, 1), (0.6, 0.25, 0.8)
 ROOM, FLOOR_H, DEVICE_Z, BUILDING_GAP = (6, 5), 3.5, 1.5, 6
+WALL_SHAPES, WALL_GAP, AISLE = ("cabinet", "ups", "manifold"), 0.1, 0.6  # drawn against a wall; space kept between items without a position
+# Survey fields shown when an item is selected, with the words the reader sees.
+# The page often goes to a client, so serial numbers, addresses and photo_values stay out on purpose.
+ASSET_FIELDS = (("rating", "Rating"), ("rating_conditions", "Rating conditions"), ("make", "Make"), ("model", "Model"), ("condition", "Condition"),
+                ("pipe_dn_mm", "Pipe size", "DN {}"), ("pipe_material", "Pipe material"), ("medium", "Medium"), ("breaker_a", "Main breaker", "{} A"), ("phases", "Phases"),
+                ("airflow_m3h", "Airflow", "{} m³/h"), ("integration", "Can be read through"), ("wanted_points", "Values wanted"), ("notes", "Notes"))
+PANEL_FIELDS = (("spec", "Spec"), ("protocol", "Protocol"), ("network_zone", "Network zone"), ("spare_space", "Spare space"), ("power_available", "Power available"), ("notes", "Notes"))
+DEVICE_FIELDS = (("make", "Make"), ("model", "Model"), ("spec", "Spec"), ("protocol", "Protocol"), ("purpose", "Purpose"), ("priority", "Priority"), ("power_w", "Power use", "{} W"),
+                 ("existing_condition", "Seen on site"), ("covered_by", "Already covered by"), ("notes", "Notes"))
+ACTIONS = {"install": "Install", "replace": "Replace", "integrate": "Connect the existing device", "verify": "Check on site first",
+           "integrate_or_replace": "Connect or replace, not decided"}
 
 
 def has(row, *keys):
@@ -137,14 +148,14 @@ def build(data, readings=None):
         if has(r, "x", "y") and r.get("zone"):
             placed.setdefault(r["zone"], []).append((r["x"], r["y"]))
 
-    equipment, points = [], []
-    findings = [{k: str(f.get(k) or "") for k in ("system", "location", "observation", "evidence", "priority", "recommendation")}
-                for f in data["findings"]]
+    equipment, points, taken = [], [], {}  # taken: zone id -> [(x, y, w, d, shape, tag)] of equipment
+    findings = [{**{k: str(f.get(k) or "") for k in ("system", "location", "observation", "evidence", "priority", "recommendation")},
+                 "urgent": f.get("urgent") is not False and str(f.get("priority")).lower() == "high" or f.get("urgent") is True} for f in data["findings"]]
     tags = [r["tag"] for r in data["assets"] + data["panels"] + data["devices"]]
     for f in findings:
         f["tags"] = [t for t in tags if sc.names_tag(t, f["location"])]
 
-    def locate(r, zone, margin):
+    def locate(r, zone, margin, on_wall=False):
         """Return (floor, x, y, reasons), or a floor of None when nothing says where the item is."""
         z = zone_by.get(zone)
         floor = z["floor"] if z else only_floor
@@ -154,6 +165,11 @@ def build(data, readings=None):
             return floor, r["x"], r["y"], []
         if not z:
             return None, 0, 0, []
+        if on_wall:  # a room sensor without a position goes on a wall, not in the middle of the floor
+            free = [c for c, _ in wall_spots(z["poly"], .15)] or [(z["cx"], z["cy"])]
+            x, y = spread(free, placed.setdefault(zone, []))
+            placed[zone].append((x, y))
+            return floor, x, y, ["position"]
         # Spots where the item clears the walls, or the roomiest spots if it is too big for that.
         spots = [(wall_distance(z["poly"], *c), c) for c in [(z["cx"], z["cy"])] + grid(z["x"], z["y"], z["x"] + z["w"], z["y"] + z["d"], 14)]
         clear = min(margin, max(s for s, _ in spots))
@@ -163,6 +179,34 @@ def build(data, readings=None):
         placed[zone].append((x, y))
         return floor, x, y, ["position"]
 
+    def arrange(z, w, d, shape):
+        """(x, y, turned) for equipment without a position, clear of the walls and of other equipment. None if it does not fit."""
+        others = taken.setdefault(z["id"], [])
+
+        def fits(c, w, d, gap):
+            return (all(wall_distance(z["poly"], c[0] + i * w / 2, c[1] + j * d / 2) > .02 for i in (-1, 0, 1) for j in (-1, 0, 1))
+                    and all(abs(c[0] - o[0]) >= (w + o[2]) / 2 + gap - 1e-6 or abs(c[1] - o[1]) >= (d + o[3]) / 2 + gap - 1e-6 for o in others))
+        same = [o for o in others if o[4] == shape][-8:]
+        if shape in WALL_SHAPES:
+            spots = [(*c, angle) for c, angle in wall_spots(z["poly"], min(w, d) / 2 + WALL_GAP)]
+            spots = [(x, y, along_y != (d > w)) for x, y, along_y in spots]
+            spots = [t for t in spots if fits(t, *((d, w) if t[2] else (w, d)), .05)]
+            if spots:  # beside a similar cabinet, else away from the other equipment
+                near = (lambda t: min(math.dist(t[:2], o[:2]) for o in same)) if same else (lambda t: -min((math.dist(t[:2], o[:2]) for o in others), default=0))
+                return min(spots, key=lambda t: round(near(t), 3))
+        # Like items stand in a row, with an aisle between them.
+        for o in reversed(same):
+            side, ahead = (o[2] + w) / 2 + AISLE, (o[3] + d) / 2 + AISLE
+            for c in ((o[0] + side, o[1]), (o[0] - side, o[1]), (o[0], o[1] + ahead), (o[0], o[1] - ahead)):
+                if fits(c, w, d, AISLE):
+                    return (*c, False)
+        free = [c for c in grid(z["x"], z["y"], z["x"] + z["w"], z["y"] + z["d"], 14) if fits(c, w, d, AISLE)]
+        if not free:
+            return None
+        if others:
+            return (*spread(free, [o[:2] for o in others]), False)
+        return (*min(free, key=lambda c: round(math.dist(c, (z["cx"], z["cy"])), 3)), False)
+
     def finish(item, r, reasons):
         if item["floor"] is None:
             notes.append(f"{item['id']}: no zone recorded, so it is listed but not drawn.")
@@ -170,11 +214,30 @@ def build(data, readings=None):
             notes.append(f"{item['id']}: {' and '.join(reasons)} not in the survey, so the drawing shows an approximate one.")
         item["approx"] = reasons if item["floor"] else []
 
-    for r, is_panel in [(a, False) for a in data["assets"]] + [(p, True) for p in data["panels"]]:
+    rows = [(a, False) for a in data["assets"]] + [(p, True) for p in data["panels"]]
+    # Counted like the totals of the I/O summary, which leave out options.
+    io_count = {t: [["Signals wired, base scope", ", ".join(f"{k} {n}" for k, n in c.items() if n)]] for t, c in sc.panel_counts(sc.without_options(data)).items() if any(c.values())}
+    for r, is_panel in rows:  # equipment with a surveyed position keeps its space
+        if has(r, "x", "y") and r.get("zone"):
+            shape, guess = ("cabinet", PANEL_SIZE) if is_panel else equipment_shape(r)
+            w, d, _ = r.get("size_m") or guess
+            taken.setdefault(r["zone"], []).append((r["x"], r["y"], w, d, shape, r["tag"]))
+    crowded = {}
+    for r, is_panel in rows:
         size = r.get("size_m")
         shape, guess = ("cabinet", PANEL_SIZE) if is_panel else equipment_shape(r)
         w, d, h = size or guess
-        floor, x, y, reasons = locate(r, r.get("zone"), max(w, d) / 2 + .2)
+        spot = arrange(zone_by[r["zone"]], w, d, shape) if r.get("zone") in zone_by and not has(r, "x", "y") else None
+        if spot:
+            floor, x, y, reasons = zone_by[r["zone"]]["floor"], spot[0], spot[1], ["position"]
+            if spot[2]:  # turned to stand along its wall
+                w, d = d, w
+            taken[r["zone"]].append((x, y, w, d, shape, r["tag"]))
+            placed.setdefault(r["zone"], []).append((x, y))
+        else:
+            floor, x, y, reasons = locate(r, r.get("zone"), max(w, d) / 2 + .2)
+            if reasons:
+                crowded.setdefault(r["zone"], []).append(r["tag"])
         if not size and not is_panel:
             reasons.append("size")
         z = r.get("z")
@@ -185,12 +248,16 @@ def build(data, readings=None):
         item = {"id": r["tag"], "name": r.get("name") or "", "type": r.get("type") or ("control panel" if is_panel else ""),
                 "system": "controls" if is_panel else r.get("system") or "other", "floor": floor, "zone": r.get("zone"),
                 "x": x, "y": y, "z": z, "w": w, "d": d, "h": h, "shape": "tank_box" if shape == "tank" and abs(w - d) > .3 * max(w, d) else shape,
-                "fed_by": r.get("fed_by"), "status": r.get("status") if is_panel else None,
-                "details": pairs(r, "rating", "make", "model", "condition", "notes")
+                "fed_by": r.get("fed_by"), "to": r.get("connects_to"), "status": (r.get("status") or "unknown") if is_panel else None,
+                "condition": str(r.get("condition") or "unknown").lower(), "monitor": r.get("monitor"), "panel_item": is_panel,
+                "details": pairs(r, PANEL_FIELDS if is_panel else ASSET_FIELDS) + io_count.get(r["tag"], []) + photo_note(r)
                 + ([["Monitoring", "Recorded only, not to be connected"]] if r.get("monitor") is False else [])
                 + ([["Same group", r["group"]]] if r.get("group") else [])}
         finish(item, r, reasons)
         equipment.append(item)
+    for zone, tags_ in crowded.items():
+        notes.append(f"{sc.compress_tags(tags_)}: no clear space left in {zone_by[zone]['name']} at the drawn sizes, so items overlap there. Check the room and equipment sizes.")
+    notes += clashes(data, equipment, floors)
 
     eq = {e["id"]: e for e in equipment}
     signals = {}
@@ -218,7 +285,7 @@ def build(data, readings=None):
             around[parent["id"]].append((x, y))
             floor, reasons = parent["floor"], ["position"]
         else:
-            floor, x, y, reasons = locate(r, zone, .3)
+            floor, x, y, reasons = locate(r, zone, .3, True)
         z = r.get("z")
         if z is None:
             z = parent["z"] + parent["h"] * .7 if drawn_parent else DEVICE_Z
@@ -227,11 +294,12 @@ def build(data, readings=None):
         cable_text = ", ".join(str(v) for v in (cable.get("type"), f"{cable['length_m']} m" if sc.is_num(cable.get("length_m")) else None) if v)
         item = {"id": r["tag"], "name": r.get("description") or "", "type": "", "system": r.get("system") or "other",
                 "floor": floor, "zone": zone, "x": x, "y": y, "z": z, "status": r.get("status") or "unknown",
-                "asset": r.get("asset"), "panel": r.get("panel"), "signals": signals.get(r["tag"], []),
-                "details": pairs(r, "make", "model", "spec", "protocol") + ([["Cable", cable_text]] if cable_text else [])
+                "scope": r.get("scope") or "base", "action": r.get("action"), "replaces": r.get("replaces"), "replaced_by": swapped.get(r["tag"]),
+                "reads": r["reads"] if isinstance(r.get("reads"), list) else [], "asset": r.get("asset"), "panel": r.get("panel"), "signals": signals.get(r["tag"], []),
+                "details": pairs(r, DEVICE_FIELDS) + ([["Action", ACTIONS.get(r["action"], str(r["action"]))]] if r.get("action") else []) + ([["Cable", cable_text]] if cable_text else [])
                 + ([["Scope", "Option, not in the base price" if r["scope"] == "optional" else "Only if a condition is met"]] if r.get("scope") in ("optional", "conditional") else [])
                 + ([["Change", f"To be replaced by {swapped[r['tag']]}"]] if r["tag"] in swapped else [])
-                + ([["Change", f"Replaces {r['replaces']}"]] if r.get("replaces") else [])}
+                + ([["Change", f"Replaces {r['replaces']}"]] if r.get("replaces") else []) + photo_note(r)}
         finish(item, r, reasons)
         points.append(item)
 
@@ -249,8 +317,62 @@ def build(data, readings=None):
         "floors": floors, "zones": zones, "equipment": equipment, "points": points, "findings": findings, "notes": notes, "readings": readings}
 
 
-def pairs(row, *keys):
-    return [[k.capitalize(), str(row[k])] for k in keys if row.get(k) not in (None, "")]
+def pairs(row, fields):
+    out = []
+    for key, label, *form in fields:
+        v = row.get(key)
+        if v not in (None, "", []):
+            text = ", ".join(map(str, v)) if isinstance(v, list) else "Yes" if v is True else "No" if v is False else str(v)
+            out.append([label, form[0].format(text) if form and sc.is_num(v) else text])
+    return out
+
+
+def photo_note(row):
+    """Photo names and captions. The pictures stay out of the page: they are large and can show private details."""
+    photos = [p for p in row.get("photos") or [] if isinstance(p, dict) and p.get("file")] if isinstance(row.get("photos"), list) else []
+    return [["Photos in survey", ", ".join(f"{p['caption']} ({Path(str(p['file'])).name})" if p.get("caption") else Path(str(p["file"])).name for p in photos)]] if photos else []
+
+
+def wall_spots(poly, off):
+    """[((x, y), wall runs along y)] at a distance from each straight wall, inside the room."""
+    out = []
+    for i, (bx, by) in enumerate(poly):
+        ax, ay = poly[i - 1]
+        long = math.hypot(bx - ax, by - ay)
+        nx, ny = (ay - by) / long, (bx - ax) / long
+        steps = max(2, min(40, round(long / .5)))
+        for sign in (1, -1):
+            for k in range(1, steps):
+                t = k / steps
+                c = (ax + (bx - ax) * t + sign * nx * off, ay + (by - ay) * t + sign * ny * off)
+                if wall_distance(poly, *c) >= off - .01:
+                    out.append((c, abs(by - ay) > abs(bx - ax)))
+    return out
+
+
+def clashes(data, equipment, floors):
+    """Measured equipment that shares the same space, or is taller than its floor. Both usually mean a typing mistake."""
+    rows = {r["tag"]: r for r in data["assets"]}
+    sure = [e for e in equipment if e["floor"] and e["id"] in rows and rows[e["id"]].get("size_m") and has(rows[e["id"]], "x", "y")]
+    out, by_floor = [], {}
+    for e in sure:
+        by_floor.setdefault(e["floor"], []).append(e)
+    for same in by_floor.values():
+        same.sort(key=lambda e: e["x"] - e["w"] / 2)
+        for i, a in enumerate(same):
+            for b in same[i + 1:]:
+                if b["x"] - b["w"] / 2 > a["x"] + a["w"] / 2:
+                    break
+                if all(min(a[c] + a[s] / 2, b[c] + b[s] / 2) - max(a[c] - a[s] / 2, b[c] - b[s] / 2) > .1 for c, s in (("x", "w"), ("y", "d"))) \
+                        and min(a["z"] + a["h"], b["z"] + b["h"]) - max(a["z"], b["z"]) > .1:
+                    out.append(f"{a['id']} and {b['id']}: surveyed positions and sizes overlap. Check them.")
+    given = {f["id"] for f in data["floors"] if f.get("height_m")}
+    for f in floors:
+        covered = any(g["building"] == f["building"] and g["elev"] > f["elev"] and not g["inside"] for g in floors)
+        for e in by_floor.get(f["id"], []):
+            if covered and f["id"] in given and e["z"] + e["h"] > f["h"] + .05:
+                out.append(f"{e['id']}: its top is {e['z'] + e['h']:.3g} m above a floor that is {f['h']:g} m high. Check the size, or note that it passes through.")
+    return out
 
 
 def room(z, floor, poly, approx):

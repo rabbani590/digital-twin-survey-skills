@@ -61,7 +61,7 @@ Use these only when the source says so. Every one is optional.
 | `network_zone` | Panels with the same zone share one network connection |
 | `gateway_count` | The number of gateways, when the client or a radio survey has settled it |
 | `address` | On a device: its bus address or IP address, as seen on site. Leave it out when nobody read it. Never record a password |
-| `power_w` | On a device: its power use in watts, from the nameplate or the datasheet |
+| `power_w` | On a device: its power use in watts, from the nameplate or the datasheet. Watts of a mains device or an electrical meter stay out of the 24 V panel supply, unless its `spec` says 24 V |
 | `register` | On a `COMM` point: its register, object or topic, from the maker's list |
 | `data_type`, `scale`, `byte_order` | On a `COMM` point: from the maker's list, such as `FLOAT32`, `0.1` and `high word first` |
 | `alarm` | On a point: `{"low": 1.5, "high": 6, "delay_s": 60, "priority": "high"}`. Only limits that the client or a datasheet gave |

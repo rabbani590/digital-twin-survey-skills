@@ -16,7 +16,7 @@ for skill in sorted((root / "skills").iterdir()):
     if skill.name in XLSX:
         files += [("xlsx_common.py", "scripts"), ("engineering.py", "scripts")]
     if skill.name in DRAWS:
-        files.append(("architecture.py", "scripts"))
+        files += [("architecture.py", "scripts"), ("engineering.py", "scripts")]
     for src, dst in files:
         a, b = root / "shared" / src, skill / dst / src
         if not b.exists() or a.read_bytes() != b.read_bytes():

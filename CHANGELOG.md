@@ -1,5 +1,30 @@
 # Changelog
 
+## 1.2.1 (2026-12-29)
+
+Corrections to the calculations of 1.1.0 and 1.2.0. If you made a BOM or IO summary with one of those versions, make it again.
+
+- **24 V supply:** the watts of a mains device or an electrical meter no longer count, unless its text says 24 V. The supply could come out too large.
+- **Controllers:** when the company settings lack a network figure that matters, the controller is marked "Confirm first" and the missing figure is named. A controller with complete figures is chosen first. Meters behind a converter count as one device.
+- **RS-485 trunks:** read time and cable length use the fullest trunk.
+- **Network equipment:** listed equipment that is neither new nor existing no longer removes the allowance.
+- **Models:** a model gives its load only when its pipe size and protocol fit the device. An unclear or misspelt protocol is reported.
+- **BOQ:** every empty rate cell is counted. Write 0 where a rate does not apply.
+- **Addresses:** the same IP address on two protocols is reported.
+- **Files:** a failed calculation leaves the old set of files untouched.
+
+## 1.2.0 (2026-12-29)
+
+### New
+- **3D page:** colour the model by project status, condition, findings, monitoring or loaded readings. A slider and charts show the history in a loaded file, and old values are marked as old. There is still no live data.
+- **3D page checks:** measured equipment that overlaps or is taller than its floor, and rooms that are too full.
+- **Architecture drawings:** the network load of each panel, and the gateways and converters that are still needed.
+
+### Changed results
+- Items without a surveyed position stand in other places on the 3D page: cabinets and room sensors at a wall, like equipment in a row. Surveyed positions do not change.
+- The BOM no longer adds an M-Bus converter for meters that a listed converter already reads.
+- The BOM no longer counts a replaced meter as a reason for a LoRaWAN gateway or an M-Bus converter.
+
 ## 1.1.0 (2026-12-29)
 
 ### New

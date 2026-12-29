@@ -78,6 +78,37 @@ class Pack(unittest.TestCase):
         run("bom-preparation/scripts/bom.py", filled, self.out / "b.xlsx")
         run("digital-twin-3d/scripts/build_3d_page.py", filled, "-o", self.out / "t.html")
 
+    def test_drawings_and_bom_agree(self):
+        """Gateways and converters that the survey does not list have the same number in the BOM and in the drawings."""
+        import json
+        for folder in ("bom-preparation", "system-architecture"):
+            sys.path.insert(0, str(ROOT / "skills" / folder / "scripts"))
+        import architecture
+        import survey_common as sc
+        items = ("LoRaWAN gateway", "EnOcean gateway", "M-Bus level converter", "Protocol converter")
+        mixed = {"project": {"name": "Example Mix"}, "floors": [{"id": "A", "building": "1"}, {"id": "B", "building": "2"}],
+                 "zones": [{"id": "ZA", "floor": "A"}, {"id": "ZB", "floor": "B"}], "panels": [{"tag": "DDC-1", "zone": "ZA", "status": "new", "protocol": "BACnet/IP"}],
+                 "devices": [{"tag": f"{p[0]}{z}", "description": "Sensor", "system": "hvac", "status": "new", "zone": f"Z{z}", "panel": "DDC-1", "protocol": p}
+                             for p in ("LoRaWAN", "EnOcean", "M-Bus") for z in "AB"]
+                 + [{"tag": "EM-1", "description": "Energy meter", "system": "electrical", "status": "new", "zone": "ZA", "panel": "DDC-1", "protocol": "Modbus RTU"}],
+                 "points": [{"tag": "EM-1.E", "device": "EM-1", "signal": "COMM"}]}
+        source = self.out / "mixed.json"
+        source.write_text(json.dumps(mixed), encoding="utf-8")
+        for path in (source, SURVEY, ROOT / "skills/system-architecture/tests/files/works.json", *(ROOT / "tests/trials" / s / "survey.json" for s in ("airport", "hotel", "mixed-use"))):
+            with self.subTest(survey=path.parent.name + "/" + path.name):
+                run("bom-preparation/scripts/bom.py", path, self.out / "b.xlsx")
+                rows = [r for r in openpyxl.load_workbook(self.out / "b.xlsx")["BOM"].iter_rows(values_only=True) if r[2] in items]
+                bought = sorted((r[2], r[5]) for r in rows)
+                model = architecture.build(sc.load(str(path)))
+                drawn = []
+                for n in model["nodes"].values():
+                    name = next((i for i in items if i in n["name"] and n.get("implied") and n["status"] == "confirm"), None)
+                    if name:
+                        drawn.append((name, int(n["name"].split(" x ")[0]) if " x " in n["name"] else 1))
+                self.assertEqual(bought, sorted(drawn))
+                if path == source:
+                    self.assertEqual(bought, [("EnOcean gateway", 2), ("LoRaWAN gateway", 2), ("M-Bus level converter", 2), ("Protocol converter", 1)])
+
     def test_solution_document(self):
         text = run("solution-document/scripts/solution_document.py", SURVEY, self.out / "s.docx",
                    "--roi", ROOT / "examples" / "roi-inputs.json")
