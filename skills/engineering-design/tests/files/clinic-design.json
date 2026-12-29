@@ -1,0 +1,861 @@
+{
+ "project": {
+  "name": "Example Clinic digital twin survey",
+  "client": "Example Client",
+  "site": "Example Clinic (made-up site)",
+  "site_type": "hospital",
+  "site_subtype": "Clinic",
+  "survey_date": "2026-01-15",
+  "surveyor": "Example Surveyor",
+  "example": true,
+  "scope": "Visual survey of electrical, water, HVAC and air quality systems on two floors, to prepare a digital twin. No panel was opened and no equipment was switched.",
+  "summary": "The clinic has a main electrical panel, a booster pump, a domestic water tank and one air handling unit. None of them reports to a central system today. New sensors and one new controller panel would bring all four systems into the twin.",
+  "network": [
+   "lan"
+  ],
+  "access_limits": [
+   "No power shutdown during clinic hours",
+   "Escort needed in the procedure room"
+  ],
+  "objectives": [
+   {
+    "objective": "Lower the energy bill",
+    "measure": "kWh per month",
+    "action": "Review each month"
+   }
+  ]
+ },
+ "design": {
+  "spare_percent": 20,
+  "cable_wastage_percent": 10,
+  "module_channels": {
+   "AI": 8,
+   "AO": 4,
+   "DI": 16,
+   "DO": 8
+  },
+  "assumptions": [
+   "The new controller accepts 4-20 mA, 0-10 V, dry contact and Modbus RTU signals.",
+   "Cable lengths are route estimates by the surveyor and need a check before ordering."
+  ],
+  "poll_seconds": 60,
+  "buffer_hours": 72,
+  "history_days": 1095,
+  "control_rules": [
+   {
+    "assets": [
+     "P-01"
+    ],
+    "action": "Start and stop",
+    "rule": "On at 2.5 bar, off at 4 bar",
+    "override": "Maintenance lead",
+    "on_link_loss": "Pump stays under its local pressure switch"
+   }
+  ]
+ },
+ "floors": [
+  {
+   "id": "GF",
+   "name": "Ground floor",
+   "elevation_m": 0,
+   "height_m": 3.6
+  },
+  {
+   "id": "F1",
+   "name": "First floor",
+   "elevation_m": 3.6,
+   "height_m": 3.4
+  }
+ ],
+ "zones": [
+  {
+   "id": "GF-PLANT",
+   "floor": "GF",
+   "name": "Plant room",
+   "x": 0,
+   "y": 0,
+   "length_m": 7,
+   "width_m": 6
+  },
+  {
+   "id": "GF-ELEC",
+   "floor": "GF",
+   "name": "Electrical room",
+   "x": 0,
+   "y": 6,
+   "length_m": 7,
+   "width_m": 4
+  },
+  {
+   "id": "GF-RECEPTION",
+   "floor": "GF",
+   "name": "Reception",
+   "x": 7,
+   "y": 0,
+   "length_m": 8,
+   "width_m": 10
+  },
+  {
+   "id": "GF-LAB",
+   "floor": "GF",
+   "name": "Laboratory",
+   "x": 15,
+   "y": 0,
+   "length_m": 7,
+   "width_m": 10
+  },
+  {
+   "id": "F1-AHU",
+   "floor": "F1",
+   "name": "AHU room",
+   "x": 0,
+   "y": 0,
+   "length_m": 7,
+   "width_m": 10
+  },
+  {
+   "id": "F1-WARD",
+   "floor": "F1",
+   "name": "Patient ward",
+   "x": 7,
+   "y": 0,
+   "length_m": 9,
+   "width_m": 10
+  },
+  {
+   "id": "F1-OT",
+   "floor": "F1",
+   "name": "Procedure room",
+   "x": 16,
+   "y": 0,
+   "length_m": 6,
+   "width_m": 10
+  }
+ ],
+ "assets": [
+  {
+   "tag": "MDB-01",
+   "name": "Main distribution board",
+   "system": "electrical",
+   "type": "panel",
+   "zone": "GF-ELEC",
+   "x": 3.5,
+   "y": 9.5,
+   "z": 0,
+   "size_m": [
+    2.4,
+    0.7,
+    2.1
+   ],
+   "rating": "630 A",
+   "condition": "good",
+   "breaker_a": 630,
+   "phases": 3
+  },
+  {
+   "tag": "P-01",
+   "name": "Booster pump 1",
+   "system": "water",
+   "type": "pump",
+   "zone": "GF-PLANT",
+   "x": 2,
+   "y": 2,
+   "z": 0,
+   "size_m": [
+    1.2,
+    0.6,
+    1
+   ],
+   "rating": "5.5 kW",
+   "condition": "fair",
+   "notes": "Slight seal leak seen",
+   "fed_by": "WT-01",
+   "pipe_dn_mm": 50,
+   "medium": "water",
+   "breaker_a": 16,
+   "phases": 3
+  },
+  {
+   "tag": "WT-01",
+   "name": "Domestic water tank",
+   "system": "water",
+   "type": "tank",
+   "zone": "GF-PLANT",
+   "x": 5,
+   "y": 3.5,
+   "z": 0,
+   "size_m": [
+    2.4,
+    2.4,
+    2.4
+   ],
+   "rating": "10 m³",
+   "condition": "good",
+   "medium": "water"
+  },
+  {
+   "tag": "AHU-01",
+   "name": "Air handling unit 1",
+   "system": "hvac",
+   "type": "ahu",
+   "zone": "F1-AHU",
+   "x": 3.5,
+   "y": 4,
+   "z": 0,
+   "size_m": [
+    4,
+    1.8,
+    1.8
+   ],
+   "rating": "12,000 m³/h",
+   "condition": "fair",
+   "notes": "Filter date label missing",
+   "fed_by": "MDB-01",
+   "airflow_m3h": 12000,
+   "breaker_a": 32,
+   "phases": 3
+  }
+ ],
+ "panels": [
+  {
+   "tag": "DDC-01",
+   "name": "New controller panel",
+   "zone": "GF-ELEC",
+   "x": 6.6,
+   "y": 8,
+   "z": 1.2,
+   "status": "new",
+   "spare_space": "Wall space beside MDB-01",
+   "power_available": "230 V socket seen, circuit to be confirmed"
+  }
+ ],
+ "devices": [
+  {
+   "tag": "EM-01",
+   "description": "Three-phase energy meter",
+   "spec": "Modbus RTU, CT operated 600/5 A",
+   "system": "electrical",
+   "asset": "MDB-01",
+   "zone": "GF-ELEC",
+   "x": 4.2,
+   "y": 9.1,
+   "z": 1.6,
+   "status": "new",
+   "panel": "DDC-01",
+   "protocol": "Modbus RTU",
+   "cable": {
+    "type": "RS-485 shielded twisted pair",
+    "length_m": 8
+   },
+   "purpose": "Track energy cost and peak demand",
+   "priority": "high"
+  },
+  {
+   "tag": "IF-P01",
+   "description": "Pump starter interface",
+   "spec": "Volt-free run and trip contacts, start relay",
+   "system": "water",
+   "asset": "P-01",
+   "zone": "GF-PLANT",
+   "x": 2,
+   "y": 1.4,
+   "z": 1.2,
+   "status": "existing",
+   "panel": "DDC-01",
+   "cable": {
+    "type": "4-core control 1.0 mm²",
+    "length_m": 22
+   }
+  },
+  {
+   "tag": "PT-01",
+   "description": "Pressure transmitter",
+   "spec": "0-10 bar, 4-20 mA",
+   "system": "water",
+   "asset": "P-01",
+   "zone": "GF-PLANT",
+   "x": 2.9,
+   "y": 2,
+   "z": 1.1,
+   "status": "new",
+   "panel": "DDC-01",
+   "cable": {
+    "type": "2-core shielded 1.0 mm²",
+    "length_m": 20
+   }
+  },
+  {
+   "tag": "LT-01",
+   "description": "Tank level transmitter",
+   "spec": "0-4 m, 4-20 mA",
+   "system": "water",
+   "asset": "WT-01",
+   "zone": "GF-PLANT",
+   "x": 5,
+   "y": 3.5,
+   "z": 2.5,
+   "status": "new",
+   "panel": "DDC-01",
+   "cable": {
+    "type": "2-core shielded 1.0 mm²",
+    "length_m": 18
+   }
+  },
+  {
+   "tag": "WM-01",
+   "description": "Water meter",
+   "spec": "DN50, pulse output 10 L/pulse",
+   "system": "water",
+   "asset": "WT-01",
+   "zone": "GF-PLANT",
+   "x": 6.4,
+   "y": 1,
+   "z": 0.8,
+   "status": "new",
+   "panel": "DDC-01",
+   "cable": {
+    "type": "2-core shielded 1.0 mm²",
+    "length_m": 17
+   },
+   "purpose": "Find leaks and track water use",
+   "priority": "medium"
+  },
+  {
+   "tag": "IF-AHU01",
+   "description": "AHU starter interface",
+   "spec": "Volt-free run and trip contacts, start relay",
+   "system": "hvac",
+   "asset": "AHU-01",
+   "zone": "F1-AHU",
+   "x": 1.2,
+   "y": 4,
+   "z": 1.4,
+   "status": "existing",
+   "panel": "DDC-01",
+   "cable": {
+    "type": "4-core control 1.0 mm²",
+    "length_m": 26
+   }
+  },
+  {
+   "tag": "TE-SA01",
+   "description": "Duct temperature sensor",
+   "spec": "0-50 °C, 4-20 mA",
+   "system": "hvac",
+   "asset": "AHU-01",
+   "zone": "F1-AHU",
+   "x": 5.8,
+   "y": 4,
+   "z": 1.5,
+   "status": "new",
+   "panel": "DDC-01",
+   "cable": {
+    "type": "2-core shielded 1.0 mm²",
+    "length_m": 28
+   }
+  },
+  {
+   "tag": "TE-RA01",
+   "description": "Duct temperature sensor",
+   "spec": "0-50 °C, 4-20 mA",
+   "system": "hvac",
+   "asset": "AHU-01",
+   "zone": "F1-AHU",
+   "x": 1.4,
+   "y": 4.6,
+   "z": 1.7,
+   "status": "new",
+   "panel": "DDC-01",
+   "cable": {
+    "type": "2-core shielded 1.0 mm²",
+    "length_m": 25
+   }
+  },
+  {
+   "tag": "DP-01",
+   "description": "Differential pressure switch",
+   "spec": "20-300 Pa, volt-free contact",
+   "system": "hvac",
+   "asset": "AHU-01",
+   "zone": "F1-AHU",
+   "status": "new",
+   "panel": "DDC-01",
+   "cable": {
+    "type": "2-core shielded 1.0 mm²",
+    "length_m": 26
+   }
+  },
+  {
+   "tag": "CV-01",
+   "description": "Chilled water valve actuator",
+   "spec": "0-10 V control, 0-10 V feedback",
+   "system": "hvac",
+   "asset": "AHU-01",
+   "zone": "F1-AHU",
+   "x": 4.4,
+   "y": 5.2,
+   "z": 0.8,
+   "status": "new",
+   "panel": "DDC-01",
+   "cable": {
+    "type": "4-core control 1.0 mm²"
+   }
+  },
+  {
+   "tag": "IAQ-01",
+   "description": "Indoor air quality sensor",
+   "spec": "CO2, PM2.5, temperature, humidity, Modbus RTU",
+   "system": "air_quality",
+   "zone": "GF-RECEPTION",
+   "x": 11,
+   "y": 9.8,
+   "z": 1.5,
+   "status": "new",
+   "panel": "DDC-01",
+   "protocol": "Modbus RTU",
+   "cable": {
+    "type": "RS-485 shielded twisted pair",
+    "length_m": 24
+   }
+  },
+  {
+   "tag": "IAQ-02",
+   "description": "Indoor air quality sensor",
+   "spec": "CO2, PM2.5, temperature, humidity, Modbus RTU",
+   "system": "air_quality",
+   "zone": "F1-WARD",
+   "status": "new",
+   "panel": "DDC-01",
+   "protocol": "Modbus RTU",
+   "cable": {
+    "type": "RS-485 shielded twisted pair",
+    "length_m": 30
+   }
+  },
+  {
+   "tag": "IAQ-03",
+   "description": "Indoor air quality sensor",
+   "spec": "CO2, PM2.5, temperature, humidity, Modbus RTU",
+   "system": "air_quality",
+   "zone": "F1-OT",
+   "x": 19,
+   "y": 9.8,
+   "z": 1.5,
+   "status": "new",
+   "panel": "DDC-01",
+   "protocol": "Modbus RTU",
+   "cable": {
+    "type": "RS-485 shielded twisted pair",
+    "length_m": 12
+   }
+  }
+ ],
+ "points": [
+  {
+   "tag": "EM-01.KWH",
+   "device": "EM-01",
+   "description": "Active energy",
+   "signal": "COMM",
+   "unit": "kWh",
+   "range": "",
+   "register": "40071",
+   "data_type": "FLOAT32",
+   "scale": 1,
+   "byte_order": "high word first"
+  },
+  {
+   "tag": "EM-01.KW",
+   "device": "EM-01",
+   "description": "Active power",
+   "signal": "COMM",
+   "unit": "kW",
+   "range": ""
+  },
+  {
+   "tag": "EM-01.PF",
+   "device": "EM-01",
+   "description": "Power factor",
+   "signal": "COMM",
+   "unit": "",
+   "range": ""
+  },
+  {
+   "tag": "EM-01.V",
+   "device": "EM-01",
+   "description": "Average line voltage",
+   "signal": "COMM",
+   "unit": "V",
+   "range": ""
+  },
+  {
+   "tag": "IF-P01.RUN",
+   "device": "IF-P01",
+   "description": "Pump running",
+   "signal": "DI",
+   "unit": "",
+   "range": ""
+  },
+  {
+   "tag": "IF-P01.TRIP",
+   "device": "IF-P01",
+   "description": "Pump trip",
+   "signal": "DI",
+   "unit": "",
+   "range": ""
+  },
+  {
+   "tag": "IF-P01.CMD",
+   "device": "IF-P01",
+   "description": "Pump start command",
+   "signal": "DO",
+   "unit": "",
+   "range": ""
+  },
+  {
+   "tag": "PT-01.P",
+   "device": "PT-01",
+   "description": "Discharge pressure",
+   "signal": "AI",
+   "unit": "bar",
+   "range": "0-10",
+   "alarm": {
+    "low": 1.5,
+    "high": 6,
+    "delay_s": 30,
+    "priority": "high"
+   }
+  },
+  {
+   "tag": "LT-01.L",
+   "device": "LT-01",
+   "description": "Tank level",
+   "signal": "AI",
+   "unit": "m",
+   "range": "0-4"
+  },
+  {
+   "tag": "WM-01.PULSE",
+   "device": "WM-01",
+   "description": "Water consumption",
+   "signal": "DI",
+   "unit": "m³",
+   "range": ""
+  },
+  {
+   "tag": "IF-AHU01.RUN",
+   "device": "IF-AHU01",
+   "description": "Fan running",
+   "signal": "DI",
+   "unit": "",
+   "range": ""
+  },
+  {
+   "tag": "IF-AHU01.TRIP",
+   "device": "IF-AHU01",
+   "description": "Fan trip",
+   "signal": "DI",
+   "unit": "",
+   "range": ""
+  },
+  {
+   "tag": "IF-AHU01.CMD",
+   "device": "IF-AHU01",
+   "description": "Fan start command",
+   "signal": "DO",
+   "unit": "",
+   "range": ""
+  },
+  {
+   "tag": "TE-SA01.T",
+   "device": "TE-SA01",
+   "description": "Supply air temperature",
+   "signal": "AI",
+   "unit": "°C",
+   "range": "0-50"
+  },
+  {
+   "tag": "TE-RA01.T",
+   "device": "TE-RA01",
+   "description": "Return air temperature",
+   "signal": "AI",
+   "unit": "°C",
+   "range": "0-50"
+  },
+  {
+   "tag": "DP-01.ALM",
+   "device": "DP-01",
+   "description": "Filter dirty",
+   "signal": "DI",
+   "unit": "",
+   "range": ""
+  },
+  {
+   "tag": "CV-01.CMD",
+   "device": "CV-01",
+   "description": "Valve position command",
+   "signal": "AO",
+   "unit": "%",
+   "range": "0-100"
+  },
+  {
+   "tag": "CV-01.FB",
+   "device": "CV-01",
+   "description": "Valve position feedback",
+   "signal": "AI",
+   "unit": "%",
+   "range": "0-100"
+  },
+  {
+   "tag": "IAQ-01.CO2",
+   "device": "IAQ-01",
+   "description": "CO2",
+   "signal": "COMM",
+   "unit": "ppm",
+   "range": "0-5000"
+  },
+  {
+   "tag": "IAQ-01.PM25",
+   "device": "IAQ-01",
+   "description": "PM2.5",
+   "signal": "COMM",
+   "unit": "µg/m³",
+   "range": "0-500"
+  },
+  {
+   "tag": "IAQ-01.T",
+   "device": "IAQ-01",
+   "description": "Room temperature",
+   "signal": "COMM",
+   "unit": "°C",
+   "range": "0-50"
+  },
+  {
+   "tag": "IAQ-01.RH",
+   "device": "IAQ-01",
+   "description": "Relative humidity",
+   "signal": "COMM",
+   "unit": "%",
+   "range": "0-100"
+  },
+  {
+   "tag": "IAQ-02.CO2",
+   "device": "IAQ-02",
+   "description": "CO2",
+   "signal": "COMM",
+   "unit": "ppm",
+   "range": "0-5000"
+  },
+  {
+   "tag": "IAQ-02.PM25",
+   "device": "IAQ-02",
+   "description": "PM2.5",
+   "signal": "COMM",
+   "unit": "µg/m³",
+   "range": "0-500"
+  },
+  {
+   "tag": "IAQ-02.T",
+   "device": "IAQ-02",
+   "description": "Room temperature",
+   "signal": "COMM",
+   "unit": "°C",
+   "range": "0-50"
+  },
+  {
+   "tag": "IAQ-02.RH",
+   "device": "IAQ-02",
+   "description": "Relative humidity",
+   "signal": "COMM",
+   "unit": "%",
+   "range": "0-100"
+  },
+  {
+   "tag": "IAQ-03.CO2",
+   "device": "IAQ-03",
+   "description": "CO2",
+   "signal": "COMM",
+   "unit": "ppm",
+   "range": "0-5000"
+  },
+  {
+   "tag": "IAQ-03.PM25",
+   "device": "IAQ-03",
+   "description": "PM2.5",
+   "signal": "COMM",
+   "unit": "µg/m³",
+   "range": "0-500"
+  },
+  {
+   "tag": "IAQ-03.T",
+   "device": "IAQ-03",
+   "description": "Room temperature",
+   "signal": "COMM",
+   "unit": "°C",
+   "range": "0-50"
+  },
+  {
+   "tag": "IAQ-03.RH",
+   "device": "IAQ-03",
+   "description": "Relative humidity",
+   "signal": "COMM",
+   "unit": "%",
+   "range": "0-100"
+  }
+ ],
+ "findings": [
+  {
+   "system": "water",
+   "location": "Plant room, P-01",
+   "observation": "Slight leak at the pump seal",
+   "evidence": "Water on the plinth during the visit",
+   "priority": "high",
+   "recommendation": "Have the maintenance team inspect the seal before a pressure sensor is fitted.",
+   "id": "F-10"
+  },
+  {
+   "system": "electrical",
+   "location": "Electrical room, MDB-01",
+   "observation": "No energy meter on the incoming supply",
+   "evidence": "Seen from the front of the closed panel",
+   "priority": "medium",
+   "recommendation": "Add a Modbus energy meter during a planned shutdown.",
+   "id": "F-20",
+   "leads_to": [
+    "EM-01"
+   ]
+  },
+  {
+   "system": "hvac",
+   "location": "AHU room, AHU-01",
+   "observation": "No filter change date on the unit",
+   "evidence": "Date label missing",
+   "priority": "medium",
+   "recommendation": "Add a differential pressure switch and record the next change date."
+  },
+  {
+   "system": "air_quality",
+   "location": "Laboratory",
+   "observation": "No air quality sensor in the survey scope",
+   "evidence": "Room walk-through",
+   "priority": "low",
+   "recommendation": "Decide whether the laboratory should be monitored."
+  }
+ ],
+ "gaps": [
+  {
+   "item": "Cable route from CV-01 to DDC-01",
+   "why_it_matters": "The BOM cannot include this cable",
+   "action": "Measure the route from the AHU room to the electrical room",
+   "owner": "Surveyor",
+   "id": "G-07"
+  },
+  {
+   "item": "CT size for EM-01",
+   "why_it_matters": "The 600/5 A ratio is assumed from the 630 A breaker",
+   "action": "Confirm with a qualified electrician",
+   "owner": "Client"
+  },
+  {
+   "item": "Exact positions of DP-01 and IAQ-02",
+   "why_it_matters": "The 3D page can only show approximate positions",
+   "action": "Mark both on the floor plan",
+   "owner": "Surveyor"
+  }
+ ],
+ "risks": [
+  {
+   "id": "R-01",
+   "risk": "The clinic changes its opening hours",
+   "cause": "Said in the kick-off",
+   "effect": "Less time for work",
+   "likelihood": "low",
+   "impact": "medium",
+   "response": "Ask each month",
+   "owner": "Client"
+  }
+ ],
+ "decisions": [
+  {
+   "id": "D-01",
+   "question": "How is the main board metered?",
+   "status": "decided",
+   "chosen": "New Modbus meter",
+   "reason": "The board has no port to read",
+   "decided_by": "Client engineer",
+   "date": "2026-01-20",
+   "based_on": [
+    "F-20"
+   ],
+   "results_in": [
+    "EM-01"
+   ],
+   "criteria": [
+    {
+     "name": "Cable work",
+     "weight": 2,
+     "needed": "No new route through the lab"
+    },
+    {
+     "name": "Upkeep",
+     "weight": 3
+    }
+   ],
+   "options": [
+    {
+     "name": "New Modbus meter",
+     "description": "CT meter in the board",
+     "gains": "All values",
+     "limits": "Shutdown",
+     "evidence": "F-20",
+     "scores": {
+      "Cable work": 4,
+      "Upkeep": 5
+     },
+     "values": {
+      "Cable work": "8 m in the same room"
+     },
+     "cost": 1000,
+     "cost_source": "Made-up quote"
+    },
+    {
+     "name": "Clamp logger",
+     "description": "Battery logger",
+     "gains": "No shutdown",
+     "limits": "Batteries",
+     "evidence": "Example",
+     "scores": {
+      "Cable work": 5,
+      "Upkeep": 2
+     }
+    }
+   ]
+  },
+  {
+   "id": "D-02",
+   "question": "Where does the platform run?",
+   "status": "open",
+   "criteria": [
+    {
+     "name": "Works without internet",
+     "weight": 2
+    }
+   ],
+   "options": [
+    {
+     "name": "On site",
+     "suggested_scores": {
+      "Works without internet": 5
+     },
+     "evidence": "Local server"
+    },
+    {
+     "name": "Cloud",
+     "suggested_scores": {
+      "Works without internet": 2
+     },
+     "evidence": "Needs a link"
+    }
+   ]
+  }
+ ]
+}
