@@ -18,7 +18,7 @@ import survey_common as sc
 MADE = ("client/1-site-survey-report.docx", "client/2-io-summary.xlsx", "client/3-bom.xlsx", "client/4-digital-twin-3d.html", "client/5-solution-document.docx",
         "client/6-system-architecture.html", "client/7-technical-specification.docx", "client/8-implementation-plan.docx",
         "internal/boq.xlsx", "internal/bom-full.xlsx", "internal/supplier-price-request.xlsx", "internal/open-points-for-our-team.md", "internal/survey-used.json",
-        "internal/engineering-calculations.xlsx", "internal/calculations.json",
+        "internal/engineering-calculations.xlsx", "internal/calculations.json", "internal/calculation-check.xlsx", "internal/calculation-check.json",
         *(f"internal/design/{n}" for n in ("detailed-engineering-design.docx", "functional-design-specification.docx", "integration-specification.xlsx",
                                            "risk-gap-traceability.xlsx", "solution-options.docx")))
 SKILLS = pathlib.Path(__file__).resolve().parents[2]
@@ -111,6 +111,12 @@ def main():
         if step("Solution document", "solution-document/scripts/solution_document.py", work, document, *(["--roi", roi] if roi else []), *word):
             for notes in client.glob("*-internal.md"):
                 shutil.move(notes, internal / "open-points-for-our-team.md")
+        made = [("--calculations", internal / "engineering-calculations.xlsx"), ("--io", client / "2-io-summary.xlsx"), ("--bom", internal / "bom-full.xlsx")]
+        if roi and document.exists():
+            made += [("--roi", roi), ("--solution", document)]
+        given = [x for pair in made if pair[1].exists() for x in pair]
+        if given:
+            step("Calculation check", "calculation-check/scripts/check_calculations.py", work, internal / "calculation-check.xlsx", *given, "--json", internal / "calculation-check.json")
         plan = pathlib.Path(a.plan).resolve() if a.plan else None
         if not plan and not (internal / "plan-inputs.json").exists():
             step("Plan inputs", "implementation-plan/scripts/implementation_plan.py", work, "--start", internal / "plan-inputs.json")

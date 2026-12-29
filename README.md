@@ -22,9 +22,11 @@ Claude skills that turn a building or plant survey into the documents a digital 
 | [technical-specification](skills/technical-specification) | A Word specification of what each device, controller, network and cable must do, with missing values marked |
 | [implementation-plan](skills/implementation-plan) | Tasks, order and responsibilities, with dates and a bar chart once you give the durations |
 | [engineering-calculations](skills/engineering-calculations) | An Excel workbook with live formulas for tanks, pipes, pumps, transformer load, power factor, chillers, bills and energy or water balances. A missing input leaves the result open |
+| [calculation-check](skills/calculation-check) | A second calculation of the figures in the calculations, IO summary, BOM and ROI by separate code, with every difference listed and a sheet for your engineer to sign |
 | [engineering-design](skills/engineering-design) | Drafts for your engineer: detailed engineering design (DED), functional design specification (FDS), integration specification with a mapping sheet for each protocol, a risk, gap and traceability register, and a comparison of options |
 | [testing-handover](skills/testing-handover) | Installation schedule with sensor layouts, FAT and SAT procedures and one Excel test record. From the filled record: commissioning report, as-built documents, handover report and O&M manual |
 | [solution-document](skills/solution-document) | A Word proposal for the client with an ROI story: cost, savings and payback in a low, base and high case |
+| [engineering-hours](skills/engineering-hours) | An Excel log of planned and recorded hours for each document and task, a timesheet import, and a report on plan against actual, rework, waiting and hours per signal or device. Time saved is shown only against hours that you recorded before. It does not track people |
 | [revision-update](skills/revision-update) | All documents made again after a change, with a list of what changed from one revision to the next |
 | [final-check](skills/final-check) | A list of what to fix before sending: numbers that differ between files, wrong names, error cells, hidden sheets, leftover text |
 
@@ -73,9 +75,11 @@ You don't need special commands. Ask in your own words and attach what you have:
 | Technical specification | technical specification, requirements for suppliers |
 | Implementation plan | implementation plan, project schedule, tasks and responsibilities |
 | Engineering calculations | tank size, pump power, pipe velocity, power factor, water or energy balance |
+| Calculation check | verify the calculations, double-check the quantities, are these numbers right |
 | Engineering design | DED, FDS, integration specification, point mapping, risk register, gap analysis, compare options |
 | Testing and handover | FAT, SAT, commissioning, sensor layout, installation schedule, punch list, O&M manual, as-built, handover |
 | Solution document | solution document, proposal, business case, ROI, payback, savings |
+| Engineering hours | hours spent, planned against actual hours, timesheet, rework hours, productivity, time saved |
 | Revision update | new revision, update every document, what changed |
 | Final check | check before sending, do these documents agree, ready to send |
 
@@ -214,6 +218,7 @@ The form works without a signal and keeps the survey on the phone until you save
 - "How loaded is the transformer, and what does a better power factor need?"
 - "Make a water balance from these meter readings and bills."
 - "Which figures do you still need for the calculations?"
+- "Check the numbers in the IO summary and BOM a second way."
 
 ### Engineering design
 
@@ -244,6 +249,13 @@ The form works without a signal and keeps the survey on the phone until you save
 - "Explain how the savings will be measured after installation."
 - "The system may start the booster pumps when the tank is below 40%. The shift engineer can override it, and the float switch takes over if the link fails. Add that to the control section."
 - "Which assumption changes the ROI most?"
+
+### Engineering hours
+
+- "Make an hours log for this project."
+- "Here is our timesheet. How many hours did each document take against the plan?"
+- "How much of our time was rework, and why?"
+- "Do we need fewer hours per signal than in our earlier jobs? Here are the recorded hours."
 
 ### Final check before sending
 
@@ -309,8 +321,9 @@ python3 skills/solution-document/scripts/solution_document.py examples/survey.js
 - The design documents are drafts until a qualified engineer signs them. Registers, limits and loads that nobody gave stay open.
 - Test reports and as-built documents show only what people recorded on site. An empty test never counts as passed. No engineer has reviewed the test methods or the maintenance intervals yet.
 - A DWG drawing must be exported as DXF first. How well handwriting is read has not been measured, so check those values.
-- No engineer has reviewed the calculations.
+- No engineer has reviewed the calculations. The calculation check is a second calculation by software. It can't find a wrong reading, and it does not cover accessory allowances, man-hours or the BOQ.
 - PDF files are made with LibreOffice and compared with the Word file. The comparison needs `pdftotext`. Without it you get a warning: compare the two yourself.
+- Engineering hours come only from what your team records. Without a recorded baseline, no time saved is shown.
 - Architecture drawings show how data flows. They are not wiring diagrams. Anything that the survey does not confirm is marked "To confirm".
 - Gateway, power supply and cable results depend on datasheet values. Until someone enters them, they stay open.
 - A confidence level for a photo is a judgement, not a measured probability.

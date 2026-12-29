@@ -5,7 +5,7 @@ description: Make the complete set of digital twin site survey documents in one 
 
 # Full package
 
-Runs the other survey skills in order, so that all documents come from one survey file and agree with each other. It needs these skills beside it: `site-survey-report`, `io-summary`, `bom-preparation`, `digital-twin-3d`, `system-architecture`, `technical-specification`, `implementation-plan`, `engineering-calculations`, `engineering-design` and `solution-document`. A missing one is skipped and named.
+Runs the other survey skills in order, so that all documents come from one survey file and agree with each other. It needs these skills beside it: `site-survey-report`, `io-summary`, `bom-preparation`, `digital-twin-3d`, `system-architecture`, `technical-specification`, `implementation-plan`, `engineering-calculations`, `calculation-check`, `engineering-design` and `solution-document`. A missing one is skipped and named.
 
 ## Steps
 
@@ -30,9 +30,10 @@ Runs the other survey skills in order, so that all documents come from one surve
    - `--pdf` also saves each Word document as PDF. Without LibreOffice it prints a warning, and the Word files are still made.
    - A `company-profile.json` beside the survey gives every document the company's look.
 4. **Read every `CHECK` and `WARNING` line,** correct `survey.json`, and run again. Never correct one document by hand while the others keep the old value.
-5. **Run the `final-check` skill** on the `client` folder, with `--client` and `--survey internal/survey-used.json`. Fix each STOP line.
-6. **Open the documents** and look at them as the client would.
-7. **Hand over** the files and say, in a few lines:
+5. **Open `internal/calculation-check.xlsx`** and find the cause of each figure that differs. It is a second calculation by software, not a check by an engineer.
+6. **Run the `final-check` skill** on the `client` folder, with `--client` and `--survey internal/survey-used.json`. Fix each STOP line.
+7. **Open the documents** and look at them as the client would.
+8. **Hand over** the files and say, in a few lines:
    - the urgent findings
    - what must be settled before ordering
    - what was assumed
@@ -43,7 +44,7 @@ Runs the other survey skills in order, so that all documents come from one surve
 | Folder | Files |
 |---|---|
 | `client` | Site survey report, IO summary, BOM without prices and makes, 3D page, solution document, system architecture drawings, technical specification, implementation plan |
-| `internal` | Full BOM, BOQ with blank rates, supplier price request, open points for your team, ROI inputs, plan inputs, the calculation workbook when the survey has figures for it, the engineering design drafts in `design` (DED, FDS, integration specification, risk and gap register, options), the survey file that was used, and `package.json` with the counts |
+| `internal` | Full BOM, BOQ with blank rates, supplier price request, open points for your team, ROI inputs, plan inputs, the calculation workbook when the survey has figures for it, a second calculation of the figures in `calculation-check.xlsx`, the engineering design drafts in `design` (DED, FDS, integration specification, risk and gap register, options), the survey file that was used, and `package.json` with the counts |
 
 The price request goes to suppliers, and the BOQ goes to whoever quotes for supply and installation. Both are in `internal` because rates are not for the client.
 
