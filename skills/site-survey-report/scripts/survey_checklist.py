@@ -9,6 +9,8 @@ import pathlib
 import re
 import sys
 
+import house_style
+
 REFS = pathlib.Path(__file__).resolve().parent.parent / "references"
 SYSTEMS = {"electrical": "Electrical", "water": "Water", "hvac": "HVAC", "air_quality": "Air quality", "other": "Other utilities"}
 ALWAYS = ("Before you go", "Safety rules for the visit", "Every site")
@@ -58,6 +60,7 @@ def main():
     ap.add_argument("--systems", nargs="+", choices=list(SYSTEMS), default=list(SYSTEMS))
     ap.add_argument("--name", default="", help="name of the site")
     ap.add_argument("--list", action="store_true", help="show the site types")
+    ap.add_argument("--profile", help="company settings, for the logo and the header")
     a = ap.parse_args()
     types = site_types()
     if a.list:
@@ -73,7 +76,7 @@ def main():
         (chosen if found else general).append(found[0] if found else wanted)
     try:
         from docx import Document
-        from docx.shared import Cm, Pt, RGBColor
+        from docx.shared import Cm, Pt
     except ImportError:
         sys.exit("python-docx is needed: pip install python-docx")
 
@@ -83,8 +86,7 @@ def main():
     sec.page_width, sec.page_height = Cm(21), Cm(29.7)
     sec.left_margin = sec.right_margin = sec.top_margin = sec.bottom_margin = Cm(1.8)
     doc.styles["Normal"].font.name, doc.styles["Normal"].font.size = "Calibri", Pt(10)
-    for n in ("Title", "Heading 1"):
-        doc.styles[n].font.color.rgb = RGBColor(0x1F, 0x3A, 0x4D)
+    house_style.word(doc, house_style.load(a.output, a.profile, {"site": a.name}, "checklist"))
 
     def grid(rows, widths, head=None):
         t = doc.add_table(rows=0, cols=len(widths), style="Table Grid")

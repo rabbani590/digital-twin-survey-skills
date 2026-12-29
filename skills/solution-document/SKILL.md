@@ -28,7 +28,7 @@ Turns a survey into a Word document that a client can approve: the need, the sol
    ```
 
    Leave out `--roi` when there are no figures at all. If the bills and running cost are known but the project cost is not, keep it: the document then shows the highest project cost the savings can repay. Add `--bom bom.xlsx` to take equipment and services cost from a fully priced BOM workbook. In that case keep only costs that are not in the BOM under `capital`, or they are counted twice.
-   The script also writes `<output>-internal.md` with open points for your own team. Never send that file to the client. A `company-profile.json` beside the survey adds the company name, logo and document number.
+   The script also writes `<output>-internal.md` with open points for your own team. Never send that file to the client. A `company-profile.json` beside the survey adds the company name, logo, document number and colour.
 5. **Read the result as the client would.** Check that the site type wording fits, the story matches the findings, and the savings are believable for this site. Edit the Word file for tone, but change figures only in the inputs and build again.
 6. **Report** the base case, the low case, the figure that changes the return most and every assumed figure. If the project does not pay back, say so plainly and suggest a smaller first phase.
 

@@ -144,7 +144,7 @@ Checked in December 2026. These sources support the kind of item and, where stat
 | `controller_frames` | The company's controllers: `name`, channels (`AI`, `AO`, `DI`, `DO`, `universal`) and `expansion` with `max`. The BOM then picks one frame per panel instead of separate modules |
 | `labels_per_cable` | Default 2, one at each end |
 | `labour_norms`, `coordination_percent`, `hours_per_day` | Hours for each device that matches `match`, for the Man-hours sheet. No norms are shipped |
-| `document` | `company`, `logo`, `number` and `confidentiality` for the header and footer of the solution document |
+| `document` | Logo, document number, colour, font and footer text for every output |
 | `cable_drum_m` | Rounds each cable type up to whole drums or boxes |
 | `preferred_makes` | List of `match` (words found in the description or specification) and `make`. The first match is shown as "X or equal", or only "X" with `"or_equal": false` |
 | `accessories.skip` | Accessories never listed |
@@ -152,6 +152,6 @@ Checked in December 2026. These sources support the kind of item and, where stat
 | `accessories.add_per_device`, `add_per_new_panel` | Extra accessories, in the same form as `assets/allowances.json` |
 | `columns` | Order and headings of the BOM sheet. Fields: item, category, description, spec, make, qty, unit, unit_price, amount, status, basis, note, and `blank` for an empty column such as a tax code. Columns that the totals need are added at the end if left out |
 
-The IO summary skill does not read this file. To keep both workbooks equal, copy the company's spare, wastage and module sizes into the survey's `design` section when you create the survey.
+The IO summary skill reads the spare and module sizes from the same file, so both workbooks agree. The `document` part gives every output the company's logo, number, colour and font; the `company-setup` skill describes it.
 
 Extras for one project (section 4) are applied after the company settings, so `replaces` uses the changed description.

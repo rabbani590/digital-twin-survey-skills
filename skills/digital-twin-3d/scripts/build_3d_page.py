@@ -5,6 +5,7 @@ Usage: python3 build_3d_page.py survey.json [--readings readings.csv] [-o digita
 Standard library only. The page works offline.
 """
 import argparse
+import base64
 import csv
 import html
 import json
@@ -12,6 +13,7 @@ import math
 import re
 from pathlib import Path
 
+import house_style
 import survey_common as sc
 
 ASSETS = Path(__file__).resolve().parent.parent / "assets"
@@ -399,6 +401,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("survey")
     ap.add_argument("-o", "--output", default="digital-twin-3d.html")
+    ap.add_argument("--profile", help="company settings; company-profile.json beside the survey is used if it exists")
     ap.add_argument("--readings", help="CSV with tag, value and optional time and unit columns")
     args = ap.parse_args()
     data = sc.load(args.survey)
@@ -414,6 +417,15 @@ def main():
         if unknown:
             print("Readings skipped, tag not in the survey:", ", ".join(unknown))
     model = build(data, readings)
+    look = house_style.load(args.survey, args.profile, data["project"], "3d")
+    model["site"]["company"] = house_style.line(look)
+    if look.get("logo"):
+        logo = Path(look["logo"])
+        kind = {".png": "png", ".jpg": "jpeg", ".jpeg": "jpeg"}.get(logo.suffix.lower())
+        if kind and logo.stat().st_size <= 500_000:
+            model["site"]["logo"] = f"data:image/{kind};base64," + base64.b64encode(logo.read_bytes()).decode()
+        else:
+            print("WARNING the logo is left out of the page. Use a PNG or JPG file under 500 KB.")
     Path(args.output).write_text(render(model), encoding="utf-8")
     items = model["equipment"] + model["points"]
     print(f"Wrote {args.output}: {len(model['floors'])} floors, {len(model['zones'])} rooms, {len(model['equipment'])} equipment and panels, "

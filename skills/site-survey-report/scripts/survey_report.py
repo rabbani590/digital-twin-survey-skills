@@ -11,6 +11,7 @@ import re
 import sys
 
 import flow_diagram
+import house_style
 import survey_common as sc
 
 NAMES = {"electrical": "Electrical", "water": "Water", "hvac": "HVAC", "air_quality": "Air quality", "other": "Other"}
@@ -392,6 +393,7 @@ def main():
     ap.add_argument("survey")
     ap.add_argument("output", nargs="?")
     ap.add_argument("--check", action="store_true", help="only check the survey file")
+    ap.add_argument("--profile", help="company settings; company-profile.json beside the survey is used if it exists")
     a = ap.parse_args()
     data = sc.load(a.survey)
     warnings = sc.report_checks(data)
@@ -406,7 +408,7 @@ def main():
     try:
         from docx import Document
         from docx.oxml import OxmlElement
-        from docx.shared import Cm, Pt, RGBColor
+        from docx.shared import Cm, Pt
     except ImportError:
         sys.exit("python-docx is needed: pip install python-docx")
 
@@ -416,8 +418,7 @@ def main():
     sec.left_margin = sec.right_margin = Cm(2)
     normal = doc.styles["Normal"]
     normal.font.name, normal.font.size = "Calibri", Pt(10.5)
-    for n in ("Title", "Heading 1", "Heading 2"):
-        doc.styles[n].font.color.rgb = RGBColor(0x1F, 0x3A, 0x4D)
+    house_style.word(doc, house_style.load(a.survey, a.profile, data["project"], "report"))
 
     def table(headers, rows, widths, drop=()):
         """Columns named in 'drop' are left out when no row has a value there. Their width goes to the widest column."""
@@ -512,13 +513,13 @@ def main():
                 ", at ".join(str(v) for v in (x.get("rating"), x.get("rating_conditions")) if v), x.get("integration"),
                 x.get("condition") if x.get("condition") != "unknown" else None,
                 ". ".join(n.rstrip(".") for n in (x.get("notes"), "Recorded only" if x.get("monitor") is False else None) if n) or "-"] for x in items],
-              [1.9, 2.9, 2.8, 2, 1.8, 1.7, 1.8, 2.1], ["Make and model", "Rating", "Integration", "Condition", "Notes"])
+              [1.9, 2.6, 2.8, 2, 1.8, 1.7, 2.1, 2.1], ["Make and model", "Rating", "Integration", "Condition", "Notes"])
 
     def instruments(items):
         same = {}
         for x in items:
             same.setdefault((x.get("description"), x.get("spec"), place(x), action_text(x), x.get("purpose")), []).append(x["tag"])
-        table(["Tag", "Quantity", "Device", "Specification", "Location", "Action", "Purpose"],
+        table(["Tag", "Qty", "Device", "Specification", "Location", "Action", "Purpose"],
               [[sc.compress_tags(tags), len(tags), *key] for key, tags in same.items()], [2.4, 1.6, 2.8, 3.2, 2.8, 1.8, 2.4], ["Purpose"])
 
     groups = list(dict.fromkeys(str(x["group"]) for x in data["assets"] + data["devices"] if x.get("group")))
@@ -656,7 +657,7 @@ def main():
             why = list(dict.fromkeys(str(d["purpose"]) for d in ds if d.get("purpose")))
             rows.append([kind, floor, len(ds), sc.compress_tags(d["tag"] for d in ds),
                          "; ".join(why[:3]) + (f"; and {len(why) - 3} more" if len(why) > 3 else ""), priority])
-        table(["Sensor or device", "Floor", "Quantity", "Tags", "Purpose", "Priority"], rows, [3.4, 2.4, 1.8, 3.6, 4, 1.8])
+        table(["Sensor or device", "Floor", "Qty", "Tags", "Purpose", "Priority"], rows, [3.4, 2.4, 1.8, 3.6, 4, 1.8])
 
     c = sc.panel_counts(data)
     if data["points"]:

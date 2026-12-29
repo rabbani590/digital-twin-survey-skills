@@ -4,9 +4,9 @@ import pathlib
 import re
 import sys
 
+import house_style
 import survey_common as sc
 
-NAME = "company-profile.json"
 KEYS = {"company", "currency", "spare_percent", "cable_wastage_percent", "module_channels", "cable_drum_m",
         "preferred_makes", "accessories", "columns", "labels_per_cable", "labour_norms", "coordination_percent", "hours_per_day", "controller_frames", "document"}
 HOURS = ("mechanical", "instrument", "commissioning", "supervision")
@@ -19,14 +19,6 @@ FIELDS = {"item": ("Item", 6), "category": ("Category", 20), "description": ("De
           "amount": ("Amount", 13), "status": ("Status", 12), "basis": ("Quantity basis", 40), "note": ("Note", 40), "hold": ("Hold", 8), "blank": ("", 14)}
 DEFAULT_COLUMNS = [f for f in FIELDS if f != "blank"]
 NEEDED = ("description", "qty", "unit", "category", "unit_price", "amount", "status")  # the Summary sheet reads these
-
-
-def find(survey_path, given):
-    """The file named by the user, else company-profile.json beside the survey, else nothing."""
-    if given:
-        return pathlib.Path(given)
-    beside = pathlib.Path(survey_path).resolve().parent / NAME
-    return beside if beside.exists() else None
 
 
 def load(path, categories, statuses, known):
@@ -44,6 +36,7 @@ def load(path, categories, statuses, known):
     for k in ("spare_percent", "cable_wastage_percent", "cable_drum_m", "labels_per_cable", "coordination_percent", "hours_per_day"):
         if p.get(k) is not None and (not sc.is_num(p[k]) or p[k] < 0):
             bad.append(f"{k} must be zero or more")
+    bad += house_style.problems(p.get("document") or {})
     mods = p.get("module_channels") or {}
     if not isinstance(mods, dict) or any(s not in sc.HARDWIRED or type(n) is not int or n < 1 for s, n in mods.items()):
         bad.append("module_channels must give whole numbers for AI, AO, DI or DO")

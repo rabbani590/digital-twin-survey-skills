@@ -60,7 +60,7 @@ dt{color:var(--mute)}dd{margin:0;overflow-wrap:anywhere}
 #info .sig li{padding:4px 0;border-top:1px solid var(--line)}#info .sig small{display:block;color:var(--mute)}
 #info li button{width:100%;text-align:left;margin-top:4px}
 details summary{cursor:pointer;min-height:27px}
-#about p{margin:4px 0 0}
+#logo{display:block;max-height:40px;max-width:60%;margin-bottom:8px}#about p{margin:4px 0 0}
 #gaps ul,#finds ul{margin:6px 0 0;padding-left:18px}#gaps li,#finds li{margin-bottom:6px;overflow-wrap:anywhere}#finds button{margin-top:4px}
 #fail{position:absolute;inset:0;display:grid;place-content:center;padding:30px;text-align:center}
 @media(max-width:760px){
@@ -128,6 +128,8 @@ const findingText = f => [f.priority && f.priority[0].toUpperCase() + f.priority
 /* ---------- side panel ---------- */
 $("title").textContent = M.site.name;
 $("meta").textContent = M.site.meta.join(" · ");
+if (M.site.company) $("meta").after(el("p", {className: "meta", textContent: M.site.company}));
+if (M.site.logo) $("title").before(el("img", {id: "logo", src: M.site.logo, alt: ""}));
 const sites = [...new Set(M.floors.map(f => f.building))], floorOption = f => el("option", {value: f.id, textContent: f.name});
 const shown = id => !state.floor || id === state.floor || (!!floors[id] && "building:" + floors[id].building === state.floor);
 $("floor").append(el("option", {value: "", textContent: "All floors"}), ...(sites.length < 2 ? M.floors.map(floorOption) : sites.map(b => el("optgroup", {label: b || "Other areas"},

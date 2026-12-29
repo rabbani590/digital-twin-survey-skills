@@ -1,0 +1,17 @@
+{
+  "currency": "",
+  "spare_percent": 20,
+  "cable_wastage_percent": 10,
+  "module_channels": {"AI": 8, "AO": 4, "DI": 16, "DO": 8},
+  "preferred_makes": [],
+  "document": {
+    "company": "",
+    "logo": "",
+    "number": "",
+    "type_codes": {},
+    "colour": "",
+    "font": "",
+    "confidentiality": "",
+    "contact": ""
+  }
+}

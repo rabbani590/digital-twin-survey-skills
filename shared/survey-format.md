@@ -12,7 +12,7 @@ Rules:
 
 | Section | Fields |
 |---|---|
-| `project` | `name`, `client`, `site`, `site_type` (hospital, manufacturing, real_estate, other), `site_subtype` (free text, such as Dairy or Hotel), `survey_date`, `surveyor`, `scope`, `summary`, `network` (list: lan, wifi, cellular), `access_limits` (list of text), `example` (true for made-up data), `control_scope`, `objectives`, `exclusions` (list of text), `sources` (list of the files and visits used), `revision`, `document_title`, `savings_method` |
+| `project` | `name`, `number` (your project number, used in document numbers), `client`, `site`, `site_type` (hospital, manufacturing, real_estate, other), `site_subtype` (free text, such as Dairy or Hotel), `survey_date`, `surveyor`, `scope`, `summary`, `network` (list: lan, wifi, cellular), `access_limits` (list of text), `example` (true for made-up data), `control_scope`, `objectives`, `exclusions` (list of text), `sources` (list of the files and visits used), `revision`, `document_title`, `savings_method` |
 | `design` | `spare_percent` (default 20), `cable_wastage_percent` (default 10), `module_channels` (default AI 8, AO 4, DI 16, DO 8), `gateway_count`, `assumptions` (list of text) |
 | `floors[]` | `id`, `name`, `elevation_m`, `height_m`, `building`, `mezzanine_of` (id of the floor that it stands in) |
 | `zones[]` | `id`, `floor`, `name`, `x`, `y`, `length_m`, `width_m`, `polygon` (only for rooms that are not rectangles) |

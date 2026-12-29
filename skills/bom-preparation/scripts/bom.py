@@ -26,6 +26,7 @@ import re
 import sys
 
 import company_profile as cp
+import house_style
 import survey_common as sc
 from xlsx_common import INPUT, Font, Formula, PatternFill, Workbook, get_column_letter, page, put, save, table
 
@@ -709,6 +710,7 @@ def write_rfq(path, lines, profile):
         page(ws)
         if any(ln["category"] == FIELD for ln in lines):
             data_sheet(wb, lines)
+        house_style.excel(wb, profile["_look"])
         save(wb, path)
         return
     with open(path, "w", newline="", encoding="utf-8-sig") as f:
@@ -805,7 +807,7 @@ def point_map(data, lines):
     return rows
 
 
-def client_copy(path, out):
+def client_copy(path, out, look):
     """Values only, without prices of your suppliers, notes to yourselves, or anything hidden."""
     from openpyxl import load_workbook
     source, wb = load_workbook(path, data_only=True), Workbook()
@@ -836,6 +838,7 @@ def client_copy(path, out):
         page(new)
     if bare:
         print("NOTE    Some totals are empty in the client copy, because LibreOffice is not installed. Open and save the workbook in Excel, then run --client again.", file=sys.stderr)
+    house_style.excel(wb, look)
     wb.save(out)
 
 
@@ -1038,6 +1041,7 @@ def write_book(path, data, lines, left_out, notes, prices, currency, allowances,
     keys = {norm(ln["description"], ln["spec"]) for ln in lines}
     table(ws, 1, ["Type", "Detail"], notes([k for k in prices if k not in keys]), [16, 110])
     page(ws)
+    house_style.excel(wb, profile["_look"])
     save(wb, path)
 
 
@@ -1059,11 +1063,12 @@ def main():
     rules = json.loads(RULES.read_text(encoding="utf-8"))
     known = COUNTED + [it["description"] for it in rules["per_new_panel"] + [x for g in rules["network"].values() for x in g]
                        + [x for g in rules["per_device"] for x in g["items"]]]
-    found = None if a.no_profile else cp.find(a.survey, a.profile)
+    found = None if a.no_profile else house_style.find(a.survey, a.profile)
     profile = cp.load(found, CATEGORIES, STATUSES, known)
     if found:
         print(f"Using company settings from {found}")
         cp.apply_design(profile, data)
+    profile = {**profile, "_look": house_style.load(a.survey, found, data["project"], "bom") if found else {"colour": house_style.DARK, "revision": data["project"].get("revision")}}
     currency = a.currency or profile.get("currency") or ""
     warnings = sc.report_checks(data)
     io_notes, declined = [], drop_declined(data)
@@ -1114,7 +1119,7 @@ def main():
         write_rfq(a.rfq, lines, profile)
 
     if a.client:
-        client_copy(a.output, a.client)
+        client_copy(a.output, a.client, profile["_look"])
 
     for ln in lines:
         print(f"{ln['qty']:>5} {ln['unit']:<4} {ln['description']}  [{ln['status']}; {ln['basis']}]")

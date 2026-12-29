@@ -8,6 +8,7 @@ import csv
 import pathlib
 import re
 
+import house_style
 import survey_common as sc
 from suggest_points import reject_quantities
 from xlsx_common import INPUT, Font, Formula, Workbook, page, put, save, table
@@ -41,8 +42,14 @@ def main():
     ap.add_argument("survey")
     ap.add_argument("output")
     ap.add_argument("--csv", help="also write the IO list as CSV")
+    ap.add_argument("--profile", help="company settings; company-profile.json beside the survey is used if it exists")
     a = ap.parse_args()
     data = sc.load(a.survey)
+    look, settings = house_style.load(a.survey, a.profile, data["project"], "io"), house_style.read(house_style.find(a.survey, a.profile))
+    if data["design"].get("spare_percent") is None and settings.get("spare_percent") is not None:
+        data["design"]["spare_percent"] = settings["spare_percent"]
+    if isinstance(settings.get("module_channels"), dict):  # a value in the survey always wins
+        data["design"]["module_channels"] = {**settings["module_channels"], **(data["design"].get("module_channels") or {})}
     reject_quantities(data)
     warnings = sc.report_checks(data)
     if not data["points"]:
@@ -164,6 +171,7 @@ def main():
     notes += [["Assumption", str(t)] for t in data["design"].get("assumptions") or []]
     table(ws, 1, ["Type", "Detail"], notes or [["None", "No open checks"]], [16, 100])
     page(ws)
+    house_style.excel(wb, look)
     save(wb, a.output)
 
     if a.csv:

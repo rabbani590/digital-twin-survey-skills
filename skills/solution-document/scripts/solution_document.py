@@ -16,6 +16,7 @@ import sys
 
 import content
 import roi
+import house_style
 import survey_common as sc
 
 NAMES = {"electrical": "Electricity", "water": "Water", "hvac": "HVAC", "air_quality": "Air quality", "other": "Other systems"}
@@ -66,27 +67,6 @@ def plain_checks(warnings):
             for text, tags in groups.items()]
 
 
-def company(survey, given):
-    """The 'document' part of the company settings: company, logo, number, confidentiality. All may be blank."""
-    path = pathlib.Path(given) if given else pathlib.Path(survey).resolve().parent / "company-profile.json"
-    if not given and not path.exists():
-        return {}
-    try:
-        found = json.loads(path.read_text(encoding="utf-8-sig"))
-    except (OSError, ValueError) as e:
-        sys.exit(f"Cannot read {path}: {e}")
-    look = found.get("document") if isinstance(found, dict) else None
-    look = {k: str(v) for k, v in (look or {}).items() if v}
-    if look.get("logo"):
-        logo = (path.resolve().parent / look["logo"]).resolve()
-        if logo.exists():
-            look["logo"] = str(logo)
-        else:
-            print(f"WARNING logo {look['logo']} was not found, so it is left out", file=sys.stderr)
-            look.pop("logo")
-    return look
-
-
 def document_title(project):
     if project.get("document_title"):
         return str(project["document_title"])
@@ -104,7 +84,7 @@ def main():
     a = ap.parse_args()
     data = sc.load(a.survey)
     warnings = sc.report_checks(data)
-    look = company(a.survey, a.profile)
+    look = house_style.load(a.survey, a.profile, data["project"], "solution")
     old = sc.replaced(data)
     options = [d for d in data["devices"] if not sc.in_base(d) and not sc.not_a_device(d)]
     data = sc.without_options(data)
@@ -158,8 +138,7 @@ def main():
     sec.page_width, sec.page_height = Cm(21), Cm(29.7)
     sec.left_margin = sec.right_margin = Cm(2)
     doc.styles["Normal"].font.name, doc.styles["Normal"].font.size = "Calibri", Pt(10.5)
-    for n in ("Title", "Heading 1", "Heading 2"):
-        doc.styles[n].font.color.rgb = RGBColor(0x1F, 0x3A, 0x4D)
+    house_style.word(doc, look)
 
     def para(text, style=None, lead=None):
         p = doc.add_paragraph(style=style)
@@ -213,7 +192,7 @@ def main():
             name, text = boxes[i // 2]
             last = i // 2 == len(boxes) - 1
             shade = OxmlElement("w:shd")
-            for k, v in (("val", "clear"), ("color", "auto"), ("fill", "1F3A4D" if last else "DCE6F1")):
+            for k, v in (("val", "clear"), ("color", "auto"), ("fill", look["colour"] if last else "DCE6F1")):
                 shade.set(qn(f"w:{k}"), v)
             cell._tc.get_or_add_tcPr().append(shade)
             p.paragraph_format.space_before = p.paragraph_format.space_after = Pt(4)
@@ -258,22 +237,6 @@ def main():
     options = [d for d in options if d.get("asset") not in refused]
     outside = [x.get("name") or x["tag"] for x in undecided if x.get("system") in ("electrical", "hvac", "water")]
     outside += [f"{x.get('description') or x['tag']} (not decided)" for x in data["devices"] if x.get("status") not in ("new", "existing")]
-    head, foot = sec.header.paragraphs[0], sec.footer.paragraphs[0]
-    if look.get("logo"):
-        head.add_run().add_picture(look["logo"], height=Cm(1))
-        head.add_run("   ")
-    head.add_run("   |   ".join(x for x in (look.get("company"), look.get("number"), f"Revision {pr['revision']}" if pr.get("revision") else "") if x)).font.size = Pt(8.5)
-    foot.add_run(f"{look['confidentiality']}   |   " if look.get("confidentiality") else "").font.size = Pt(8.5)
-    foot.add_run("Page ").font.size = Pt(8.5)
-    for kind, text in (("begin", None), (None, "PAGE"), ("end", None)):
-        run = foot.add_run()
-        run.font.size = Pt(8.5)
-        el = OxmlElement("w:fldChar" if kind else "w:instrText")
-        if kind:
-            el.set(qn("w:fldCharType"), kind)
-        else:
-            el.text = text
-        run._r.append(el)
     doc.add_heading(document_title(pr), 0)
     if pr.get("example"):
         para("This site and all its figures are made up to show how the document looks.", lead="Example only.")
