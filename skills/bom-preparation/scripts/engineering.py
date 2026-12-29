@@ -288,6 +288,48 @@ def nodes(data):
     return [n for n in data.get("network_nodes") or [] if isinstance(n, dict) and n.get("status") == "new" and sc.in_base(n)]
 
 
+def is_bridge_box(panel):
+    """A wireless bridge or interface box passes data to a gateway. It needs no internet connection of its own."""
+    text = f"{panel.get('name')} {panel.get('spec')}"
+    return bool(re.search(sc.BRIDGE + r"|i/?o box|\bnode\b", text, re.I)) and not re.search(r"gateway", text, re.I)
+
+
+def needed(data, spare=None):
+    """Gateways and converters that the devices need and the survey does not list. The BOM and the drawings both read this, so they agree.
+
+    Each row: item, quantity, given (the number comes from the survey), panel (for a protocol converter), protocol, to, devices.
+    """
+    old, floors, zones = sc.replaced(data), sc.index(data["floors"], "id"), sc.index(data["zones"], "id")
+    devices = [d for d in data["devices"] if d["tag"] not in old and not sc.not_a_device(d)]
+    floor = lambda x: zones.get(x.get("zone"), {}).get("floor")
+    named = [f"{n.get('kind')} {n.get('name')} {n.get('spec')} {n.get('protocol')}" for n in data.get("network_nodes") or [] if sc.in_base(n)]
+    covers = lambda rx: any(re.search(rx, t, re.I) for t in named)
+    out = []
+
+    def add(item, quantity, users, **more):
+        out.append({"item": item, "quantity": quantity, "given": False, "panel": None, "protocol": None, "to": None, "devices": [t["tag"] for t in users], **more})
+    enocean = [d for d in devices if protocol_of(d) == "EnOcean"]
+    if enocean and not covers("enocean") and not any("enocean" in f"{p.get('name')} {p.get('spec')} {p.get('protocol')}".lower() for p in data["panels"]):
+        add("EnOcean gateway", len({floor(d) for d in enocean}), enocean, protocol="EnOcean")
+    behind, panels = sc.read_by(data), sc.index(data["panels"])
+    for g in gateways(data, spare):
+        for proto in [p for p, state in g["protocols"].items() if state == "Not listed" and kind_of(p) in ("serial", "ip", "bus") and p != "M-Bus"]:
+            users = [d for d in devices if sc.in_base(d) and d["tag"] not in behind and (d.get("panel") or "UNASSIGNED") == g["panel"] and protocol_of(d) == proto]
+            add("Protocol converter", 1, users, panel=g["panel"], protocol=proto, to=", ".join(protocols_in(panels[g["panel"]].get("protocol"))))
+    for key, item in (("lora", "LoRaWAN gateway"), ("m-bus", "M-Bus level converter")):
+        users = [d for d in devices if key in f"{d.get('protocol')} {d.get('spec') if sc.carries_others(d) else ''}".lower()]
+        if key == "lora":
+            users += [p for p in data["panels"] if is_bridge_box(p) and "lora" in f"{p.get('name')} {p.get('spec')} {p.get('protocol')}".lower()]
+            listed = any(re.search(r"lora.*gateway", f"{p.get('name')} {p.get('spec')}", re.I) for p in data["panels"])
+        else:  # a meter behind a listed M-Bus converter or master is already served
+            users = [d for d in users if not re.search(r"m-?bus", sc.own_text(behind.get(d["tag"], {})), re.I) and not (d.get("reads") and re.search(r"m-?bus", sc.own_text(d), re.I))]
+            listed = False
+        if users and not listed and not covers("lora" if key == "lora" else r"m-?bus"):
+            given = data["design"].get("gateway_count") if key == "lora" else None
+            add(item, given or len({floors.get(floor(t), {}).get("building") for t in users}), users, given=bool(given), protocol="LoRaWAN" if key == "lora" else "M-Bus")
+    return out
+
+
 def main():
     if len(sys.argv) != 2 or sys.argv[1].startswith("-"):
         sys.exit(__doc__)
@@ -296,7 +338,7 @@ def main():
     if errors:
         sys.exit("\n".join(errors))
     rows = networks(data)
-    print(json.dumps({"networks": rows, "gateways": gateways(data, rows=rows), "power": power(data), "cables": cables(data)}, indent=1, ensure_ascii=False))
+    print(json.dumps({"networks": rows, "gateways": gateways(data, rows=rows), "power": power(data), "cables": cables(data), "needed": needed(data)}, indent=1, ensure_ascii=False))
 
 
 if __name__ == "__main__":

@@ -34,6 +34,12 @@ def page(model, drawn, look):
     out.append("<h2>Connections</h2><div class=\"scroll\"><table><thead><tr>" + "".join(f"<th>{h}</th>" for h in ("From", "Quantity", "To", "Link", "Cable", "Direction", "Status")) + "</tr></thead><tbody>")
     out += ["<tr>" + "".join(f"<td>{e(str(v))}</td>" for v in row) + "</tr>" for row in architecture.connections(model)]
     out.append("</tbody></table></div>")
+    loads = architecture.gateway_loads(model)
+    if loads:
+        out.append(f"<h2>Load on each panel</h2><p>Base scope. The spare is {model['spare']:g}%. Compare these with the limits in the maker's datasheet.</p><div class=\"scroll\"><table><thead><tr>"
+                   + "".join(f"<th>{h}</th>" for h in ("Panel", "Network devices", "Network points", "Points with spare", "RS-485 ports", "IP devices", "Radio devices", "Does the panel read it?")) + "</tr></thead><tbody>")
+        out += ["<tr>" + "".join(f"<td>{e(str(v))}</td>" for v in row) + "</tr>" for row in loads]
+        out.append("</tbody></table></div>")
     for head, rows in (("To confirm", model["confirm"]), ("Not drawn", model["left_out"])):
         if rows:
             out.append(f"<h2>{head}</h2><ul>" + "".join(f"<li>{e(r)}</li>" for r in rows) + "</ul>")

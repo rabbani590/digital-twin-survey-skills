@@ -72,10 +72,7 @@ def is_new(row):
     return row.get("status") == "new"
 
 
-def is_bridge_box(panel):
-    """A wireless bridge or interface box passes data to a gateway. It needs no internet connection of its own."""
-    text = f"{panel.get('name')} {panel.get('spec')}"
-    return bool(re.search(sc.BRIDGE + r"|i/?o box|\bnode\b", text, re.I)) and not re.search(r"gateway", text, re.I)
+is_bridge_box = en.is_bridge_box
 
 
 def is_wireless(device):
@@ -540,35 +537,25 @@ def allowance_lines(data, counts, spare, rules):
         lines.append(line(NET, "Ethernet switch", f"Industrial, DIN rail, at least {math.ceil(round(len(ip) * (1 + spare / 100), 6)) + 1} ports in total, one of them for the uplink", 1, "No.", ALLOWANCE,
                           f"{len(ip)} networked devices: {sc.compress_tags(ip)}", "Omit if they join the site network at their own location. Several smaller switches may suit the site better."))
     floors = sc.index(data["floors"], "id")
-    enocean = {}
-    for d in data["devices"]:
-        if en.protocol_of(d) == "EnOcean" and d["tag"] not in replaced and not sc.not_a_device(d):
-            enocean.setdefault(zones.get(d.get("zone"), {}).get("floor"), []).append(d["tag"])
-    if enocean and not covers(r"enocean") and not any("enocean" in f"{p.get('name')} {p.get('spec')} {p.get('protocol')}".lower() for p in data["panels"]):
-        tags = [t for ts in enocean.values() for t in ts]
-        lines.append(line(NET, "EnOcean gateway", "Frequency band allowed in the country of the site", len(enocean), "No.", CONFIRM,
-                          f"One for each floor assumed: {sc.compress_tags(tags)}", "The maker plans 10 to 12 m for each gateway, and a separate one behind each fire wall or shaft. Walk the site with a range tester."))
-    for g in en.gateways(data, spare):
-        for proto in [p for p, state in g["protocols"].items() if state == "Not listed" and en.kind_of(p) in ("serial", "ip", "bus") and p != "M-Bus"]:
-            listed = ", ".join(en.protocols_in(sc.index(data["panels"])[g["panel"]].get("protocol")))
-            lines.append(line(NET, "Protocol converter", f"{proto} to {listed}", 1, "No.", CONFIRM, f"{g['panel']} lists {listed}, and its devices use {proto}",
+    everything = sc.index(data["devices"] + data["panels"])
+    for need in en.needed(data, spare):
+        item, tags = need["item"], need["devices"]
+        if item == "EnOcean gateway":
+            lines.append(line(NET, item, "Frequency band allowed in the country of the site", need["quantity"], "No.", CONFIRM,
+                              f"One for each floor assumed: {sc.compress_tags(tags)}", "The maker plans 10 to 12 m for each gateway, and a separate one behind each fire wall or shaft. Walk the site with a range tester."))
+        elif item == "Protocol converter":
+            lines.append(line(NET, item, f"{need['protocol']} to {need['to']}", need["quantity"], "No.", CONFIRM, f"{need['panel']} lists {need['to']}, and its devices use {need['protocol']}",
                               "Omit if the controller also reads this protocol. Check the converter's limit for devices and points."))
-    for proto, item in (("lora", "LoRaWAN gateway"), ("m-bus", "M-Bus level converter")):
-        tags = [d for d in data["devices"] if proto in f"{d.get('protocol')} {d.get('spec') if sc.carries_others(d) else ''}".lower()]
-        if proto == "lora":
-            tags += [p for p in data["panels"] if is_bridge_box(p) and "lora" in f"{p.get('name')} {p.get('spec')} {p.get('protocol')}".lower()]
-            if any(re.search(r"lora.*gateway", f"{p.get('name')} {p.get('spec')}", re.I) for p in data["panels"]):
-                continue  # the survey already lists its gateways
-        if tags and not covers("lora" if proto == "lora" else r"m-?bus"):
-            sites = {floors.get(zones.get(t.get("zone"), {}).get("floor"), {}).get("building") for t in tags}
-            given = data["design"].get("gateway_count") if proto == "lora" else None
-            if proto == "lora" and "cellular" in (data["project"].get("network") or []):
-                served = {floors.get(zones.get(p.get("zone"), {}).get("floor"), {}).get("building") for p in data["panels"] if p["tag"] in online}
-                if sites - served:
-                    lines += [line(NET, it["description"], it["spec"], len(sites - served), it["unit"], CONFIRM, "One for each building with a LoRaWAN gateway and no other panel", it["note"]) for it in rules["network"].get("cellular", [])]
-            lines.append(line(NET, item, "", given or max(1, len(sites)), "No.", CONFIRM, f"{len(tags)} devices: {sc.compress_tags(t['tag'] for t in tags)}",
-                              "Number given in the survey. Prove it with a radio test, with cold room and plant room doors closed." if given else
-                              "One for each building assumed. A radio test with cold room and plant room doors closed sets the number." if proto == "lora" else
+        else:
+            radio = item == "LoRaWAN gateway"
+            if radio and "cellular" in (data["project"].get("network") or []):
+                building = lambda x: floors.get(zones.get(x.get("zone"), {}).get("floor"), {}).get("building")
+                alone = {building(everything[t]) for t in tags} - {building(p) for p in data["panels"] if p["tag"] in online}
+                if alone:
+                    lines += [line(NET, it["description"], it["spec"], len(alone), it["unit"], CONFIRM, "One for each building with a LoRaWAN gateway and no other panel", it["note"]) for it in rules["network"].get("cellular", [])]
+            lines.append(line(NET, item, "", need["quantity"], "No.", CONFIRM, f"{count(len(tags), 'device')}: {sc.compress_tags(tags)}",
+                              "Number given in the survey. Prove it with a radio test, with cold room and plant room doors closed." if need["given"] else
+                              "One for each building assumed. A radio test with cold room and plant room doors closed sets the number." if radio else
                               "One assumed. The bus load sets the number."))
 
     for n in named:
