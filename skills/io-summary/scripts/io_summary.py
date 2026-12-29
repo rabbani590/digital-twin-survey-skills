@@ -1,0 +1,151 @@
+#!/usr/bin/env python3
+"""Build an IO summary workbook from survey.json.
+
+Usage: python3 io_summary.py survey.json io-summary.xlsx [--csv io-list.csv]
+"""
+import argparse
+import csv
+import pathlib
+
+import survey_common as sc
+from xlsx_common import INPUT, Font, Formula, Workbook, page, put, save, table
+
+LIST_HEAD = ["Point tag", "Point", "Device", "Device description", "System", "Asset", "Zone", "Panel", "Signal",
+             "Unit", "Range", "Protocol", "Device status", "Assumed"]
+RS485_DEVICES = 31  # one RS-485 trunk: 32 unit loads, including the controller
+SERIAL = ("modbus rtu", "bacnet ms/tp", "bacnet mstp")
+
+
+def count_block(ws, row, title, field_col, values, end):
+    """A table of point counts by signal, written as formulas over the IO List. Returns the total row."""
+    put(ws, row, 1, title, bold=True, wrap=False)
+    head = row + 1
+    rows = []
+    for i, v in enumerate(values, head + 1):
+        cells = [Formula(f"=SUMPRODUCT(('IO List'!${field_col}$2:${field_col}${end}=$A{i})*('IO List'!$I$2:$I${end}={c}${head}))")
+                 for c in "BCDEF"]
+        rows.append([v, *cells, Formula(f"=SUM(B{i}:E{i})"), Formula(f"=SUM(B{i}:F{i})")])
+    last = head + len(values)
+    rows.append(["Total"] + [Formula(f"=SUM({c}{head + 1}:{c}{last})") for c in "BCDEFGH"])
+    table(ws, head, [title.replace("Points by ", "").capitalize(), *sc.SIGNALS, "Hardwired", "All points"], rows,
+          [30, 9, 9, 9, 9, 9, 12, 12])
+    for c in ws[last + 1]:
+        c.font = Font(bold=True)
+    return last + 1
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("survey")
+    ap.add_argument("output")
+    ap.add_argument("--csv", help="also write the IO list as CSV")
+    a = ap.parse_args()
+    data = sc.load(a.survey)
+    warnings = sc.report_checks(data)
+    if not data["points"]:
+        raise SystemExit("The survey has no points, so there is nothing to summarise. Run suggest_points.py first.")
+    devices, panels = sc.index(data["devices"]), sc.index(data["panels"])
+    counts = sc.panel_counts(data)
+    spare, channels = sc.spare_percent(data), sc.module_channels(data)
+
+    listed = []
+    for p in sorted(data["points"], key=lambda p: (devices[p["device"]].get("panel") or "~",
+                                                   sc.SIGNALS.index(p["signal"]), p["tag"])):
+        d = devices[p["device"]]
+        listed.append([p["tag"], p.get("description", ""), d["tag"], d.get("description", ""),
+                       d.get("system") or "not recorded", d.get("asset") or "none", d.get("zone", ""),
+                       d.get("panel") or "UNASSIGNED", p["signal"], p.get("unit", ""), str(p.get("range") or ""),
+                       d.get("protocol", ""), d.get("status", "unknown"), "yes" if p.get("assumed") else "no"])
+        if p["signal"] in ("AI", "AO") and not p.get("range"):
+            warnings.append(f"point {p['tag']}: analog signal with no range")
+    monitored = {d.get("asset") for d in data["devices"] if any(p["device"] == d["tag"] for p in data["points"])}
+    for asset in data["assets"]:
+        if asset["tag"] not in monitored:
+            warnings.append(f"asset {asset['tag']} ({asset.get('name', '')}): no points, so it is not in the IO count")
+    assumed = sum(r[13] == "yes" for r in listed)
+    end = len(listed) + 1
+
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "Summary"
+    put(ws, 1, 1, f"IO summary: {data['project'].get('name', 'Untitled')}", bold=True, wrap=False)
+    put(ws, 2, 1, "Made-up example data" if data["project"].get("example") else
+        f"Survey date: {data['project'].get('survey_date', 'not recorded')}", wrap=False)
+    put(ws, 3, 1, f"{len(listed)} points: {len(listed) - assumed} surveyed, {assumed} assumed from standard practice. "
+                  f"Open checks: {len(warnings)}.", wrap=False)
+    put(ws, 4, 1, "COMM points are read over a network and use no IO channel.", wrap=False)
+    row = count_block(ws, 6, "Points by panel", "H", list(counts), end)
+    panel_row = {p: 8 + i for i, p in enumerate(counts)}
+    row = count_block(ws, row + 2, "Points by system", "E", list(dict.fromkeys(r[4] for r in listed)), end)
+    count_block(ws, row + 2, "Points by asset", "F", sorted({r[5] for r in listed}), end)
+    page(ws)
+
+    ws = wb.create_sheet("IO List")
+    table(ws, 1, LIST_HEAD, listed, [20, 28, 15, 30, 13, 12, 15, 14, 9, 9, 11, 14, 14, 11])
+    ws.freeze_panes, ws.auto_filter.ref = "B2", f"A1:N{end}"
+    ws.print_title_rows = "1:1"
+    page(ws)
+
+    ws = wb.create_sheet("Modules")
+    put(ws, 1, 1, "Spare allowance (%)", bold=True)
+    put(ws, 1, 2, spare, fill=INPUT)
+    put(ws, 2, 1, "Yellow cells can be changed. Channels per module must match the controller you choose.", wrap=False)
+    rows, r = [], 4
+    for panel, c in counts.items():
+        for col, sig in zip("BCDE", sc.HARDWIRED):
+            if not c[sig]:
+                continue
+            r += 1
+            note = "Existing panel: check free channels first" if panels.get(panel, {}).get("status") == "existing" else ""
+            if panel == "UNASSIGNED":
+                note = "Choose a panel before ordering modules"
+            rows.append([panel, sig, Formula(f"=Summary!{col}{panel_row[panel]}"), Formula(f"=C{r}*(1+$B$1/100)"),
+                         channels[sig], Formula(f"=ROUNDUP(ROUND(D{r},6)/E{r},0)"), Formula(f"=F{r}*E{r}-C{r}"), note])
+    table(ws, 4, ["Panel", "Signal", "Points used", "With spare", "Channels per module", "Modules needed",
+                  "Free channels", "Note"], rows, [22, 10, 12, 12, 12, 12, 12, 42])
+    for i in range(5, r + 1):
+        ws.cell(i, 5).fill = INPUT
+        ws.cell(i, 4).number_format = "0.0"
+    page(ws)
+
+    ws = wb.create_sheet("Network")
+    net = {}
+    for p in data["points"]:
+        if p["signal"] == "COMM":
+            d = devices[p["device"]]
+            e = net.setdefault((d.get("panel") or "UNASSIGNED", d.get("protocol") or "Not recorded"), [set(), 0])
+            e[0].add(d["tag"])
+            e[1] += 1
+    rows = []
+    for i, (k, v) in enumerate(sorted(net.items()), 2):
+        serial = k[1].lower() in SERIAL
+        rows.append([k[0], k[1], len(v[0]), v[1],
+                     Formula(f"=ROUNDUP(ROUND(C{i}*(1+Modules!$B$1/100),6)/{RS485_DEVICES},0)") if serial else "",
+                     ", ".join(sorted(v[0]))])
+    table(ws, 1, ["Panel", "Protocol", "Devices", "Points", "RS-485 trunks", "Device tags"], rows,
+          [20, 20, 10, 10, 14, 60])
+    page(ws)
+
+    ws = wb.create_sheet("Checks")
+    notes = [["Open", w] for w in warnings]
+    notes += [["Survey gap", f"{g.get('item', '')}: {g.get('action', '')}"] for g in data["gaps"]]
+    notes += [["Assumption", str(t)] for t in data["design"].get("assumptions") or []]
+    table(ws, 1, ["Type", "Detail"], notes or [["None", "No open checks"]], [16, 100])
+    page(ws)
+    save(wb, a.output)
+
+    if a.csv:
+        path = pathlib.Path(a.csv)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with open(path, "w", newline="", encoding="utf-8-sig") as f:
+            csv.writer(f).writerows([LIST_HEAD] + listed)
+
+    for panel, c in counts.items():
+        mods = {s: sc.modules_needed(c[s], spare, channels[s]) for s in sc.HARDWIRED}
+        print(f"{panel}: " + ", ".join(f"{s} {c[s]}" for s in sc.SIGNALS) + f" | modules with {spare}% spare: "
+              + ", ".join(f"{s} {n}" for s, n in mods.items() if n))
+    print(f"Wrote {a.output}: {len(listed)} points ({assumed} assumed), {len(warnings)} open check(s)")
+
+
+if __name__ == "__main__":
+    main()

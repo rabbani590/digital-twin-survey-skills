@@ -1,0 +1,3579 @@
+{
+ "version": 2,
+ "equipment_types": {
+  "energy_meter": {
+   "system": "electrical",
+   "aliases": [
+    "electricity meter",
+    "power meter",
+    "multifunction meter",
+    "mfm",
+    "energy analyser",
+    "sub meter",
+    "electrical meter",
+    "kwh meter",
+    "smart meter"
+   ],
+   "default_protocol": "Modbus RTU",
+   "bus": [
+    {
+     "point": "Active power",
+     "code": "KW",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor",
+     "unit": "kW"
+    },
+    {
+     "point": "Active energy import",
+     "code": "KWH",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor",
+     "unit": "kWh"
+    },
+    {
+     "point": "Voltage L-L average",
+     "code": "VLL",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor",
+     "unit": "V"
+    },
+    {
+     "point": "Current average",
+     "code": "IAV",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor",
+     "unit": "A"
+    },
+    {
+     "point": "Power factor",
+     "code": "PF",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor"
+    },
+    {
+     "point": "Frequency",
+     "code": "HZ",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor",
+     "unit": "Hz"
+    }
+   ],
+   "no_bus": [
+    {
+     "point": "Energy pulse",
+     "code": "KWH",
+     "signal": "DI",
+     "wiring": "pulse output",
+     "kind": "monitor",
+     "unit": "kWh"
+    }
+   ],
+   "is_device": true
+  },
+  "main_lt_panel": {
+   "system": "electrical",
+   "aliases": [
+    "lt panel",
+    "main panel",
+    "switchboard",
+    "mccb panel",
+    "pcc",
+    "main distribution board",
+    "mdb",
+    "msb",
+    "main switchboard",
+    "main distribution panel"
+   ],
+   "default_protocol": "Modbus RTU",
+   "wired": [
+    {
+     "point": "Incomer breaker ON status",
+     "code": "BRK",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    },
+    {
+     "point": "Incomer breaker trip status",
+     "code": "TRP",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    }
+   ],
+   "bus": [
+    {
+     "point": "Active power",
+     "code": "KW",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor",
+     "unit": "kW"
+    },
+    {
+     "point": "Active energy import",
+     "code": "KWH",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor",
+     "unit": "kWh"
+    },
+    {
+     "point": "Voltage L-L average",
+     "code": "VLL",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor",
+     "unit": "V"
+    },
+    {
+     "point": "Current average",
+     "code": "IAV",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor",
+     "unit": "A"
+    },
+    {
+     "point": "Power factor",
+     "code": "PF",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor"
+    },
+    {
+     "point": "Frequency",
+     "code": "HZ",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor",
+     "unit": "Hz"
+    },
+    {
+     "point": "Current THD",
+     "code": "THDI",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor",
+     "unit": "%"
+    },
+    {
+     "point": "Voltage THD",
+     "code": "THDV",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor",
+     "unit": "%"
+    },
+    {
+     "point": "Maximum demand",
+     "code": "MD",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor",
+     "unit": "kVA"
+    }
+   ],
+   "note": "Bus points come from the panel's own multifunction meter. Check whether a meter is already fitted.",
+   "bus_device": "Multifunction energy meter"
+  },
+  "distribution_board": {
+   "system": "electrical",
+   "aliases": [
+    "db",
+    "sub distribution board",
+    "smdb",
+    "sdb",
+    "lighting db",
+    "power db"
+   ],
+   "wired": [
+    {
+     "point": "Incomer breaker ON status",
+     "code": "BRK",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    }
+   ]
+  },
+  "transformer": {
+   "system": "electrical",
+   "aliases": [
+    "dry type transformer",
+    "oil transformer"
+   ],
+   "wired": [
+    {
+     "point": "Winding/oil temperature",
+     "code": "TMP",
+     "signal": "AI",
+     "wiring": "4-20 mA",
+     "kind": "monitor",
+     "unit": "°C",
+     "range": "0-150",
+     "own_device": true
+    },
+    {
+     "point": "Over-temperature alarm",
+     "code": "OTA",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    },
+    {
+     "point": "Over-temperature trip",
+     "code": "OTT",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    }
+   ]
+  },
+  "diesel_generator": {
+   "system": "electrical",
+   "aliases": [
+    "dg",
+    "dg set",
+    "generator",
+    "genset",
+    "standby generator"
+   ],
+   "default_protocol": "Modbus RTU",
+   "wired": [
+    {
+     "point": "Fuel tank level",
+     "code": "FUL",
+     "signal": "AI",
+     "wiring": "4-20 mA",
+     "kind": "monitor",
+     "unit": "%",
+     "range": "0-100",
+     "own_device": true
+    }
+   ],
+   "bus": [
+    {
+     "point": "Run status",
+     "code": "RUN",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor"
+    },
+    {
+     "point": "Common alarm",
+     "code": "ALM",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor"
+    },
+    {
+     "point": "Active power",
+     "code": "KW",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor",
+     "unit": "kW"
+    },
+    {
+     "point": "Active energy",
+     "code": "KWH",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor",
+     "unit": "kWh"
+    },
+    {
+     "point": "Run hours",
+     "code": "HRS",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor",
+     "unit": "h"
+    },
+    {
+     "point": "Coolant temperature",
+     "code": "CLT",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor",
+     "unit": "°C"
+    },
+    {
+     "point": "Oil pressure",
+     "code": "OIL",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor",
+     "unit": "bar"
+    },
+    {
+     "point": "Battery voltage",
+     "code": "BAT",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor",
+     "unit": "V"
+    }
+   ],
+   "no_bus": [
+    {
+     "point": "Run status",
+     "code": "RUN",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    },
+    {
+     "point": "Common alarm",
+     "code": "ALM",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    }
+   ]
+  },
+  "ats": {
+   "system": "electrical",
+   "aliases": [
+    "automatic transfer switch",
+    "amf panel",
+    "changeover switch"
+   ],
+   "wired": [
+    {
+     "point": "On mains status",
+     "code": "MNS",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    },
+    {
+     "point": "On generator status",
+     "code": "GEN",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    },
+    {
+     "point": "Fault status",
+     "code": "FLT",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    }
+   ]
+  },
+  "ups": {
+   "system": "electrical",
+   "aliases": [
+    "uninterruptible power supply"
+   ],
+   "default_protocol": "Modbus TCP",
+   "bus": [
+    {
+     "point": "On battery status",
+     "code": "BATT",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor"
+    },
+    {
+     "point": "On bypass status",
+     "code": "BYP",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor"
+    },
+    {
+     "point": "Common alarm",
+     "code": "ALM",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor"
+    },
+    {
+     "point": "Load percent",
+     "code": "LOD",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor",
+     "unit": "%"
+    },
+    {
+     "point": "Battery charge",
+     "code": "SOC",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor",
+     "unit": "%"
+    },
+    {
+     "point": "Battery autonomy remaining",
+     "code": "AUT",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor",
+     "unit": "min"
+    }
+   ],
+   "no_bus": [
+    {
+     "point": "On battery status",
+     "code": "BATT",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    },
+    {
+     "point": "On bypass status",
+     "code": "BYP",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    },
+    {
+     "point": "Common alarm",
+     "code": "ALM",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    }
+   ]
+  },
+  "solar_inverter": {
+   "system": "electrical",
+   "aliases": [
+    "pv inverter",
+    "solar pv",
+    "inverter"
+   ],
+   "default_protocol": "Modbus RTU",
+   "bus": [
+    {
+     "point": "AC power",
+     "code": "KW",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor",
+     "unit": "kW"
+    },
+    {
+     "point": "Energy total",
+     "code": "KWH",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor",
+     "unit": "kWh"
+    },
+    {
+     "point": "DC voltage",
+     "code": "VDC",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor",
+     "unit": "V"
+    },
+    {
+     "point": "Inverter status",
+     "code": "STS",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor"
+    },
+    {
+     "point": "Fault code",
+     "code": "FLT",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor"
+    }
+   ],
+   "no_bus": [
+    {
+     "point": "Energy pulse",
+     "code": "KWH",
+     "signal": "DI",
+     "wiring": "pulse output",
+     "kind": "monitor",
+     "unit": "kWh"
+    },
+    {
+     "point": "Fault status",
+     "code": "FLT",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    }
+   ]
+  },
+  "capacitor_bank": {
+   "system": "electrical",
+   "aliases": [
+    "apfc",
+    "apfc panel",
+    "pfc panel",
+    "power factor panel"
+   ],
+   "default_protocol": "Modbus RTU",
+   "bus": [
+    {
+     "point": "Power factor",
+     "code": "PF",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor"
+    },
+    {
+     "point": "Steps in service",
+     "code": "STP",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor"
+    },
+    {
+     "point": "Common alarm",
+     "code": "ALM",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor"
+    }
+   ],
+   "no_bus": [
+    {
+     "point": "Common alarm",
+     "code": "ALM",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    }
+   ]
+  },
+  "water_tank": {
+   "system": "water",
+   "aliases": [
+    "overhead tank",
+    "oht",
+    "underground tank",
+    "ugt",
+    "sump",
+    "underground sump",
+    "raw water tank",
+    "storage tank",
+    "domestic water tank",
+    "fire water tank"
+   ],
+   "wired": [
+    {
+     "point": "Water level",
+     "code": "LVL",
+     "signal": "AI",
+     "wiring": "4-20 mA",
+     "kind": "monitor",
+     "unit": "%",
+     "range": "0-100",
+     "own_device": true
+    },
+    {
+     "point": "High level switch",
+     "code": "LSH",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor",
+     "own_device": true
+    },
+    {
+     "point": "Low level switch",
+     "code": "LSL",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor",
+     "own_device": true
+    }
+   ]
+  },
+  "water_pump": {
+   "system": "water",
+   "aliases": [
+    "transfer pump",
+    "domestic water pump",
+    "booster pump",
+    "hydropneumatic pump",
+    "borewell pump",
+    "sump pump",
+    "sewage pump"
+   ],
+   "wired": [
+    {
+     "point": "Run status",
+     "code": "RUN",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    },
+    {
+     "point": "Trip/fault status",
+     "code": "TRP",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    },
+    {
+     "point": "Auto/manual selector status",
+     "code": "AM",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    },
+    {
+     "point": "Start/stop command",
+     "code": "CMD",
+     "signal": "DO",
+     "wiring": "relay",
+     "kind": "control"
+    },
+    {
+     "point": "Discharge pressure",
+     "code": "PRS",
+     "signal": "AI",
+     "wiring": "4-20 mA",
+     "kind": "monitor",
+     "unit": "bar",
+     "range": "0-10",
+     "own_device": true
+    }
+   ]
+  },
+  "water_meter": {
+   "system": "water",
+   "aliases": [
+    "flow meter",
+    "water flow meter",
+    "bulk water meter",
+    "btu water meter"
+   ],
+   "default_protocol": "none",
+   "bus": [
+    {
+     "point": "Totalised volume",
+     "code": "VOL",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor",
+     "unit": "m³"
+    },
+    {
+     "point": "Flow rate",
+     "code": "FLW",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor",
+     "unit": "m³/h"
+    }
+   ],
+   "no_bus": [
+    {
+     "point": "Volume pulse",
+     "code": "VOL",
+     "signal": "DI",
+     "wiring": "pulse output",
+     "kind": "monitor",
+     "unit": "m³"
+    }
+   ],
+   "note": "Pulse is assumed when no protocol was surveyed, because most mechanical meters only offer a pulse output.",
+   "is_device": true
+  },
+  "water_treatment": {
+   "system": "water",
+   "aliases": [
+    "wtp",
+    "ro plant",
+    "ro",
+    "stp",
+    "etp",
+    "softener",
+    "water treatment plant",
+    "sewage treatment plant",
+    "effluent treatment plant",
+    "ro system"
+   ],
+   "wired": [
+    {
+     "point": "Plant run status",
+     "code": "RUN",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    },
+    {
+     "point": "Plant common alarm",
+     "code": "ALM",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    },
+    {
+     "point": "Outlet flow",
+     "code": "FLW",
+     "signal": "AI",
+     "wiring": "4-20 mA",
+     "kind": "monitor",
+     "unit": "m³/h",
+     "range": "0-50",
+     "own_device": true
+    },
+    {
+     "point": "Outlet pH",
+     "code": "PH",
+     "signal": "AI",
+     "wiring": "4-20 mA",
+     "kind": "monitor",
+     "unit": "pH",
+     "range": "0-14",
+     "own_device": true
+    },
+    {
+     "point": "Outlet conductivity",
+     "code": "CND",
+     "signal": "AI",
+     "wiring": "4-20 mA",
+     "kind": "monitor",
+     "unit": "µS/cm",
+     "range": "0-2000",
+     "own_device": true
+    }
+   ]
+  },
+  "hot_water_system": {
+   "system": "water",
+   "aliases": [
+    "water heater",
+    "calorifier",
+    "geyser",
+    "hot water calorifier",
+    "hot water tank"
+   ],
+   "wired": [
+    {
+     "point": "Supply temperature",
+     "code": "TS",
+     "signal": "AI",
+     "wiring": "4-20 mA",
+     "kind": "monitor",
+     "unit": "°C",
+     "range": "0-100",
+     "own_device": true
+    },
+    {
+     "point": "Return temperature",
+     "code": "TR",
+     "signal": "AI",
+     "wiring": "4-20 mA",
+     "kind": "monitor",
+     "unit": "°C",
+     "range": "0-100",
+     "own_device": true
+    },
+    {
+     "point": "Run status",
+     "code": "RUN",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    },
+    {
+     "point": "Fault status",
+     "code": "TRP",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    }
+   ]
+  },
+  "fire_pump": {
+   "system": "water",
+   "aliases": [
+    "jockey pump",
+    "fire hydrant pump",
+    "sprinkler pump"
+   ],
+   "wired": [
+    {
+     "point": "Run status",
+     "code": "RUN",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    },
+    {
+     "point": "Fault status",
+     "code": "TRP",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    },
+    {
+     "point": "Auto mode status",
+     "code": "AM",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    },
+    {
+     "point": "Header pressure",
+     "code": "PRS",
+     "signal": "AI",
+     "wiring": "4-20 mA",
+     "kind": "monitor",
+     "unit": "bar",
+     "range": "0-16",
+     "own_device": true
+    }
+   ],
+   "note": "Monitoring only. Never add a remote command to a fire pump from this skill; the fire system owns control.",
+   "read_only": true
+  },
+  "steam_boiler": {
+   "system": "other",
+   "aliases": [
+    "boiler",
+    "hot water boiler",
+    "hot water generator"
+   ],
+   "wired": [
+    {
+     "point": "Run status",
+     "code": "RUN",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    },
+    {
+     "point": "Common alarm",
+     "code": "ALM",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    },
+    {
+     "point": "Steam/water pressure",
+     "code": "PRS",
+     "signal": "AI",
+     "wiring": "4-20 mA",
+     "kind": "monitor",
+     "unit": "bar",
+     "range": "0-16",
+     "own_device": true
+    },
+    {
+     "point": "Fuel flow",
+     "code": "FUL",
+     "signal": "AI",
+     "wiring": "4-20 mA",
+     "kind": "monitor",
+     "unit": "m³/h",
+     "range": "0-100",
+     "own_device": true
+    }
+   ],
+   "note": "Confirm the pressure and fuel flow ranges from the nameplate."
+  },
+  "chiller": {
+   "system": "hvac",
+   "aliases": [
+    "air cooled chiller",
+    "water cooled chiller",
+    "ac chiller"
+   ],
+   "default_protocol": "BACnet MS/TP",
+   "wired": [
+    {
+     "point": "Chilled water supply temperature",
+     "code": "CHWS",
+     "signal": "AI",
+     "wiring": "4-20 mA",
+     "kind": "monitor",
+     "unit": "°C",
+     "range": "0-50",
+     "own_device": true
+    },
+    {
+     "point": "Chilled water return temperature",
+     "code": "CHWR",
+     "signal": "AI",
+     "wiring": "4-20 mA",
+     "kind": "monitor",
+     "unit": "°C",
+     "range": "0-50",
+     "own_device": true
+    },
+    {
+     "point": "Water flow switch status",
+     "code": "FS",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor",
+     "own_device": true
+    },
+    {
+     "point": "Enable command",
+     "code": "EN",
+     "signal": "DO",
+     "wiring": "relay",
+     "kind": "control"
+    }
+   ],
+   "bus": [
+    {
+     "point": "Run status",
+     "code": "RUN",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor"
+    },
+    {
+     "point": "Common alarm",
+     "code": "ALM",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor"
+    },
+    {
+     "point": "Active setpoint",
+     "code": "SP",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor",
+     "unit": "°C"
+    },
+    {
+     "point": "Compressor load",
+     "code": "LOD",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor",
+     "unit": "%"
+    },
+    {
+     "point": "Active power",
+     "code": "KW",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor",
+     "unit": "kW"
+    },
+    {
+     "point": "Run hours",
+     "code": "HRS",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor",
+     "unit": "h"
+    }
+   ],
+   "no_bus": [
+    {
+     "point": "Run status",
+     "code": "RUN",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    },
+    {
+     "point": "Common alarm",
+     "code": "ALM",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    }
+   ]
+  },
+  "chilled_water_pump": {
+   "system": "hvac",
+   "aliases": [
+    "chw pump",
+    "chwp",
+    "primary pump",
+    "secondary pump",
+    "condenser water pump",
+    "cwp",
+    "primary chilled water pump",
+    "secondary chilled water pump",
+    "hot water pump"
+   ],
+   "wired": [
+    {
+     "point": "Run status",
+     "code": "RUN",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    },
+    {
+     "point": "Trip/fault status",
+     "code": "TRP",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    },
+    {
+     "point": "Auto/manual selector status",
+     "code": "AM",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    },
+    {
+     "point": "Start/stop command",
+     "code": "CMD",
+     "signal": "DO",
+     "wiring": "relay",
+     "kind": "control"
+    },
+    {
+     "point": "Differential pressure",
+     "code": "DP",
+     "signal": "AI",
+     "wiring": "4-20 mA",
+     "kind": "monitor",
+     "unit": "bar",
+     "range": "0-6",
+     "own_device": true
+    }
+   ]
+  },
+  "cooling_tower": {
+   "system": "hvac",
+   "aliases": [
+    "ct",
+    "cooling tower fan"
+   ],
+   "wired": [
+    {
+     "point": "Run status",
+     "code": "RUN",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    },
+    {
+     "point": "Trip/fault status",
+     "code": "TRP",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    },
+    {
+     "point": "Auto/manual selector status",
+     "code": "AM",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    },
+    {
+     "point": "Start/stop command",
+     "code": "CMD",
+     "signal": "DO",
+     "wiring": "relay",
+     "kind": "control"
+    },
+    {
+     "point": "Basin water temperature",
+     "code": "TMP",
+     "signal": "AI",
+     "wiring": "4-20 mA",
+     "kind": "monitor",
+     "unit": "°C",
+     "range": "0-50",
+     "own_device": true
+    },
+    {
+     "point": "Basin level",
+     "code": "LVL",
+     "signal": "AI",
+     "wiring": "4-20 mA",
+     "kind": "monitor",
+     "unit": "%",
+     "range": "0-100",
+     "own_device": true
+    }
+   ]
+  },
+  "ahu": {
+   "system": "hvac",
+   "aliases": [
+    "air handling unit",
+    "air handler",
+    "fahu",
+    "tfa",
+    "doas",
+    "fresh air handling unit",
+    "treated fresh air unit"
+   ],
+   "wired": [
+    {
+     "point": "Supply air temperature",
+     "code": "SAT",
+     "signal": "AI",
+     "wiring": "4-20 mA",
+     "kind": "monitor",
+     "unit": "°C",
+     "range": "0-50",
+     "own_device": true
+    },
+    {
+     "point": "Return air temperature",
+     "code": "RAT",
+     "signal": "AI",
+     "wiring": "4-20 mA",
+     "kind": "monitor",
+     "unit": "°C",
+     "range": "0-50",
+     "own_device": true
+    },
+    {
+     "point": "Return air humidity",
+     "code": "RAH",
+     "signal": "AI",
+     "wiring": "4-20 mA",
+     "kind": "monitor",
+     "unit": "%RH",
+     "range": "0-100",
+     "own_device": true
+    },
+    {
+     "point": "Fan run status",
+     "code": "RUN",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    },
+    {
+     "point": "Fan trip status",
+     "code": "TRP",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    },
+    {
+     "point": "Filter dirty switch",
+     "code": "FLT",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor",
+     "own_device": true
+    },
+    {
+     "point": "Auto/manual selector status",
+     "code": "AM",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    },
+    {
+     "point": "Fan start/stop command",
+     "code": "CMD",
+     "signal": "DO",
+     "wiring": "relay",
+     "kind": "control"
+    },
+    {
+     "point": "Cooling valve command",
+     "code": "CHV",
+     "signal": "AO",
+     "wiring": "0-10 V",
+     "kind": "control",
+     "unit": "%",
+     "range": "0-100",
+     "own_device": true
+    },
+    {
+     "point": "Fresh air damper command",
+     "code": "FAD",
+     "signal": "AO",
+     "wiring": "0-10 V",
+     "kind": "control",
+     "unit": "%",
+     "range": "0-100",
+     "own_device": true
+    }
+   ]
+  },
+  "fcu": {
+   "system": "hvac",
+   "aliases": [
+    "fan coil unit",
+    "fan coil"
+   ],
+   "default_protocol": "Modbus RTU",
+   "bus": [
+    {
+     "point": "Room temperature",
+     "code": "RT",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor",
+     "unit": "°C"
+    },
+    {
+     "point": "Setpoint",
+     "code": "SP",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor",
+     "unit": "°C"
+    },
+    {
+     "point": "Fan status",
+     "code": "RUN",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor"
+    },
+    {
+     "point": "Valve status",
+     "code": "CHV",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor"
+    }
+   ],
+   "no_bus": [
+    {
+     "point": "Room temperature",
+     "code": "RT",
+     "signal": "AI",
+     "wiring": "4-20 mA",
+     "kind": "monitor",
+     "unit": "°C",
+     "range": "0-50",
+     "own_device": true
+    },
+    {
+     "point": "Fan status",
+     "code": "RUN",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    }
+   ],
+   "note": "Assumes a networked thermostat.",
+   "bus_device": "Networked thermostat"
+  },
+  "vrf_outdoor": {
+   "system": "hvac",
+   "aliases": [
+    "vrf",
+    "vrv",
+    "vrf outdoor unit",
+    "vrv system",
+    "vrf system",
+    "vrv outdoor unit"
+   ],
+   "default_protocol": "Modbus TCP",
+   "bus": [
+    {
+     "point": "Run status",
+     "code": "RUN",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor"
+    },
+    {
+     "point": "Common alarm",
+     "code": "ALM",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor"
+    },
+    {
+     "point": "Outdoor temperature",
+     "code": "OAT",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor",
+     "unit": "°C"
+    },
+    {
+     "point": "Compressor load",
+     "code": "LOD",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor",
+     "unit": "%"
+    }
+   ],
+   "no_bus": [
+    {
+     "point": "Common alarm",
+     "code": "ALM",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    }
+   ],
+   "note": "Needs the VRF maker's gateway. Indoor units add further points; list them as separate equipment.",
+   "bus_device": "VRF gateway"
+  },
+  "split_ac": {
+   "system": "hvac",
+   "aliases": [
+    "split unit",
+    "cassette ac",
+    "package unit",
+    "packaged unit",
+    "ductable split",
+    "rooftop unit",
+    "rtu unit"
+   ],
+   "wired": [
+    {
+     "point": "Run status",
+     "code": "RUN",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    },
+    {
+     "point": "Fault status",
+     "code": "TRP",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    },
+    {
+     "point": "Room temperature",
+     "code": "RT",
+     "signal": "AI",
+     "wiring": "4-20 mA",
+     "kind": "monitor",
+     "unit": "°C",
+     "range": "0-50",
+     "own_device": true
+    }
+   ]
+  },
+  "exhaust_fan": {
+   "system": "hvac",
+   "aliases": [
+    "ventilation fan",
+    "supply fan",
+    "toilet exhaust fan",
+    "kitchen exhaust fan",
+    "smoke fan",
+    "jet fan"
+   ],
+   "wired": [
+    {
+     "point": "Run status",
+     "code": "RUN",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    },
+    {
+     "point": "Trip/fault status",
+     "code": "TRP",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    },
+    {
+     "point": "Auto/manual selector status",
+     "code": "AM",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    },
+    {
+     "point": "Start/stop command",
+     "code": "CMD",
+     "signal": "DO",
+     "wiring": "relay",
+     "kind": "control"
+    }
+   ]
+  },
+  "vfd": {
+   "system": "hvac",
+   "aliases": [
+    "variable frequency drive",
+    "vsd",
+    "variable speed drive",
+    "ac drive"
+   ],
+   "default_protocol": "Modbus RTU",
+   "bus": [
+    {
+     "point": "Run status",
+     "code": "RUN",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor"
+    },
+    {
+     "point": "Fault code",
+     "code": "FLT",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor"
+    },
+    {
+     "point": "Output frequency",
+     "code": "HZ",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor",
+     "unit": "Hz"
+    },
+    {
+     "point": "Motor current",
+     "code": "AMP",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor",
+     "unit": "A"
+    },
+    {
+     "point": "Active power",
+     "code": "KW",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor",
+     "unit": "kW"
+    }
+   ],
+   "no_bus": [
+    {
+     "point": "Speed feedback",
+     "code": "SPF",
+     "signal": "AI",
+     "wiring": "4-20 mA",
+     "kind": "monitor",
+     "unit": "Hz",
+     "range": "0-50"
+    },
+    {
+     "point": "Fault status",
+     "code": "FLT",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    },
+    {
+     "point": "Speed reference",
+     "code": "SPR",
+     "signal": "AO",
+     "wiring": "0-10 V",
+     "kind": "control",
+     "unit": "%",
+     "range": "0-100"
+    }
+   ]
+  },
+  "btu_meter": {
+   "system": "hvac",
+   "aliases": [
+    "thermal energy meter",
+    "heat meter",
+    "cooling meter"
+   ],
+   "default_protocol": "Modbus RTU",
+   "bus": [
+    {
+     "point": "Thermal energy",
+     "code": "ENG",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor",
+     "unit": "kWh"
+    },
+    {
+     "point": "Thermal power",
+     "code": "PWR",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor",
+     "unit": "kW"
+    },
+    {
+     "point": "Flow rate",
+     "code": "FLW",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor",
+     "unit": "m³/h"
+    },
+    {
+     "point": "Supply temperature",
+     "code": "TS",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor",
+     "unit": "°C"
+    },
+    {
+     "point": "Return temperature",
+     "code": "TR",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor",
+     "unit": "°C"
+    }
+   ],
+   "no_bus": [
+    {
+     "point": "Energy pulse",
+     "code": "ENG",
+     "signal": "DI",
+     "wiring": "pulse output",
+     "kind": "monitor",
+     "unit": "kWh"
+    }
+   ],
+   "is_device": true
+  },
+  "air_compressor": {
+   "system": "other",
+   "aliases": [
+    "compressor",
+    "compressed air system"
+   ],
+   "default_protocol": "Modbus RTU",
+   "wired": [
+    {
+     "point": "Header pressure",
+     "code": "PRS",
+     "signal": "AI",
+     "wiring": "4-20 mA",
+     "kind": "monitor",
+     "unit": "bar",
+     "range": "0-16",
+     "own_device": true
+    }
+   ],
+   "bus": [
+    {
+     "point": "Run status",
+     "code": "RUN",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor"
+    },
+    {
+     "point": "Common alarm",
+     "code": "ALM",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor"
+    },
+    {
+     "point": "Load status",
+     "code": "LOD",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor"
+    },
+    {
+     "point": "Run hours",
+     "code": "HRS",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor",
+     "unit": "h"
+    }
+   ],
+   "no_bus": [
+    {
+     "point": "Run status",
+     "code": "RUN",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    },
+    {
+     "point": "Common alarm",
+     "code": "ALM",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    }
+   ]
+  },
+  "iaq_sensor": {
+   "system": "air_quality",
+   "aliases": [
+    "indoor air quality sensor",
+    "air quality monitor",
+    "iaq monitor",
+    "multi sensor",
+    "aqi sensor",
+    "air quality sensor"
+   ],
+   "default_protocol": "Modbus RTU",
+   "bus": [
+    {
+     "point": "Temperature",
+     "code": "TMP",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor",
+     "unit": "°C"
+    },
+    {
+     "point": "Relative humidity",
+     "code": "RH",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor",
+     "unit": "%RH"
+    },
+    {
+     "point": "CO2",
+     "code": "CO2",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor",
+     "unit": "ppm"
+    },
+    {
+     "point": "PM2.5",
+     "code": "PM25",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor",
+     "unit": "µg/m³"
+    },
+    {
+     "point": "PM10",
+     "code": "PM10",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor",
+     "unit": "µg/m³"
+    },
+    {
+     "point": "TVOC",
+     "code": "VOC",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor",
+     "unit": "ppb"
+    }
+   ],
+   "no_bus": [
+    {
+     "point": "Temperature",
+     "code": "TMP",
+     "signal": "AI",
+     "wiring": "4-20 mA",
+     "kind": "monitor",
+     "unit": "°C",
+     "range": "0-50"
+    },
+    {
+     "point": "Relative humidity",
+     "code": "RH",
+     "signal": "AI",
+     "wiring": "4-20 mA",
+     "kind": "monitor",
+     "unit": "%RH",
+     "range": "0-100"
+    },
+    {
+     "point": "CO2",
+     "code": "CO2",
+     "signal": "AI",
+     "wiring": "4-20 mA",
+     "kind": "monitor",
+     "unit": "ppm",
+     "range": "0-2000"
+    }
+   ],
+   "is_device": true
+  },
+  "temp_humidity_sensor": {
+   "system": "air_quality",
+   "aliases": [
+    "temperature humidity sensor",
+    "room temperature sensor",
+    "t/rh sensor",
+    "rht sensor",
+    "temperature and humidity sensor"
+   ],
+   "wired": [
+    {
+     "point": "Temperature",
+     "code": "TMP",
+     "signal": "AI",
+     "wiring": "4-20 mA",
+     "kind": "monitor",
+     "unit": "°C",
+     "range": "0-50"
+    },
+    {
+     "point": "Relative humidity",
+     "code": "RH",
+     "signal": "AI",
+     "wiring": "4-20 mA",
+     "kind": "monitor",
+     "unit": "%RH",
+     "range": "0-100"
+    }
+   ],
+   "is_device": true
+  },
+  "co_sensor": {
+   "system": "air_quality",
+   "aliases": [
+    "carbon monoxide sensor",
+    "parking co sensor",
+    "car park co sensor"
+   ],
+   "wired": [
+    {
+     "point": "CO concentration",
+     "code": "CO",
+     "signal": "AI",
+     "wiring": "4-20 mA",
+     "kind": "monitor",
+     "unit": "ppm",
+     "range": "0-300"
+    },
+    {
+     "point": "High CO alarm",
+     "code": "ALM",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    }
+   ],
+   "is_device": true,
+   "read_only": true
+  },
+  "co2_sensor": {
+   "system": "air_quality",
+   "aliases": [
+    "carbon dioxide sensor"
+   ],
+   "wired": [
+    {
+     "point": "CO2 concentration",
+     "code": "CO2",
+     "signal": "AI",
+     "wiring": "4-20 mA",
+     "kind": "monitor",
+     "unit": "ppm",
+     "range": "0-2000"
+    }
+   ],
+   "is_device": true
+  },
+  "room_pressure_monitor": {
+   "system": "air_quality",
+   "aliases": [
+    "differential pressure monitor",
+    "isolation room pressure",
+    "ot pressure monitor",
+    "room differential pressure sensor",
+    "isolation room pressure monitor"
+   ],
+   "wired": [
+    {
+     "point": "Room differential pressure",
+     "code": "DP",
+     "signal": "AI",
+     "wiring": "4-20 mA",
+     "kind": "monitor",
+     "unit": "Pa",
+     "range": "-50 to 50"
+    },
+    {
+     "point": "Pressure alarm",
+     "code": "ALM",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    },
+    {
+     "point": "Door status",
+     "code": "DR",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    }
+   ],
+   "note": "Hospital isolation rooms and operating theatres, or factory clean rooms.",
+   "is_device": true,
+   "read_only": true
+  },
+  "stack_monitor": {
+   "system": "air_quality",
+   "aliases": [
+    "cems",
+    "emission monitor",
+    "stack emission monitor"
+   ],
+   "default_protocol": "Modbus TCP",
+   "bus": [
+    {
+     "point": "Particulate",
+     "code": "PM",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor",
+     "unit": "mg/Nm³"
+    },
+    {
+     "point": "SO2",
+     "code": "SO2",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor",
+     "unit": "mg/Nm³"
+    },
+    {
+     "point": "NOx",
+     "code": "NOX",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor",
+     "unit": "mg/Nm³"
+    },
+    {
+     "point": "CO",
+     "code": "CO",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor",
+     "unit": "mg/Nm³"
+    }
+   ],
+   "no_bus": [
+    {
+     "point": "Particulate",
+     "code": "PM",
+     "signal": "AI",
+     "wiring": "4-20 mA",
+     "kind": "monitor",
+     "unit": "mg/Nm³",
+     "range": "0-150"
+    }
+   ],
+   "is_device": true
+  },
+  "outdoor_air_station": {
+   "system": "air_quality",
+   "aliases": [
+    "weather station",
+    "outdoor air quality station"
+   ],
+   "default_protocol": "Modbus RTU",
+   "bus": [
+    {
+     "point": "Outdoor temperature",
+     "code": "OAT",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor",
+     "unit": "°C"
+    },
+    {
+     "point": "Outdoor humidity",
+     "code": "OAH",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor",
+     "unit": "%RH"
+    },
+    {
+     "point": "PM2.5",
+     "code": "PM25",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor",
+     "unit": "µg/m³"
+    },
+    {
+     "point": "PM10",
+     "code": "PM10",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor",
+     "unit": "µg/m³"
+    }
+   ],
+   "no_bus": [
+    {
+     "point": "Outdoor temperature",
+     "code": "OAT",
+     "signal": "AI",
+     "wiring": "4-20 mA",
+     "kind": "monitor",
+     "unit": "°C",
+     "range": "-20 to 60"
+    },
+    {
+     "point": "Outdoor humidity",
+     "code": "OAH",
+     "signal": "AI",
+     "wiring": "4-20 mA",
+     "kind": "monitor",
+     "unit": "%RH",
+     "range": "0-100"
+    }
+   ],
+   "is_device": true
+  },
+  "medical_gas_system": {
+   "system": "other",
+   "aliases": [
+    "medical gas alarm panel",
+    "medical gas manifold",
+    "oxygen manifold",
+    "medical gas"
+   ],
+   "wired": [
+    {
+     "point": "Line pressure",
+     "code": "PRS",
+     "signal": "AI",
+     "wiring": "4-20 mA",
+     "kind": "monitor",
+     "unit": "bar",
+     "range": "0-10",
+     "own_device": true
+    },
+    {
+     "point": "High pressure alarm",
+     "code": "PAH",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    },
+    {
+     "point": "Low pressure alarm",
+     "code": "PAL",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    }
+   ],
+   "note": "Repeat per gas. Monitoring only, and never a replacement for the certified medical gas alarm.",
+   "read_only": true
+  },
+  "air_dryer": {
+   "system": "other",
+   "aliases": [
+    "compressed air dryer",
+    "refrigerated air dryer",
+    "desiccant dryer",
+    "refrigerant air dryer"
+   ],
+   "default_protocol": "Modbus RTU",
+   "bus": [
+    {
+     "point": "Run status",
+     "code": "RUN",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor"
+    },
+    {
+     "point": "Common alarm",
+     "code": "ALM",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor"
+    },
+    {
+     "point": "Pressure dew point",
+     "code": "DEW",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor",
+     "unit": "°C"
+    }
+   ],
+   "no_bus": [
+    {
+     "point": "Run status",
+     "code": "RUN",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    },
+    {
+     "point": "Common alarm",
+     "code": "ALM",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    },
+    {
+     "point": "Pressure dew point",
+     "code": "DEW",
+     "signal": "AI",
+     "wiring": "4-20 mA",
+     "kind": "monitor",
+     "unit": "°C",
+     "range": "-80 to 20",
+     "own_device": true
+    }
+   ]
+  },
+  "vacuum_pump": {
+   "system": "other",
+   "aliases": [
+    "vacuum system",
+    "vacuum plant",
+    "central vacuum pump"
+   ],
+   "default_protocol": "Modbus RTU",
+   "bus": [
+    {
+     "point": "Run status",
+     "code": "RUN",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor"
+    },
+    {
+     "point": "Common alarm",
+     "code": "ALM",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor"
+    },
+    {
+     "point": "Vacuum pressure",
+     "code": "VAC",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor",
+     "unit": "mbar"
+    },
+    {
+     "point": "Run hours",
+     "code": "HRS",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor",
+     "unit": "h"
+    }
+   ],
+   "no_bus": [
+    {
+     "point": "Run status",
+     "code": "RUN",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    },
+    {
+     "point": "Common alarm",
+     "code": "ALM",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    },
+    {
+     "point": "Vacuum pressure",
+     "code": "VAC",
+     "signal": "AI",
+     "wiring": "4-20 mA",
+     "kind": "monitor",
+     "unit": "mbar",
+     "range": "0-1000",
+     "own_device": true
+    }
+   ],
+   "note": "For a hospital medical vacuum plant, use the type 'medical vacuum plant', which never adds commands."
+  },
+  "medical_vacuum_plant": {
+   "system": "other",
+   "aliases": [
+    "medical vacuum",
+    "medical vacuum pump",
+    "medical air plant",
+    "medical air compressor"
+   ],
+   "wired": [
+    {
+     "point": "Line pressure or vacuum",
+     "code": "PRS",
+     "signal": "AI",
+     "wiring": "4-20 mA",
+     "kind": "monitor",
+     "unit": "bar",
+     "range": "-1 to 10",
+     "own_device": true
+    },
+    {
+     "point": "Run status",
+     "code": "RUN",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    },
+    {
+     "point": "Common alarm",
+     "code": "ALM",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    }
+   ],
+   "note": "Monitoring only, and never a replacement for the certified medical gas alarm.",
+   "read_only": true
+  },
+  "dust_collector": {
+   "system": "air_quality",
+   "aliases": [
+    "bag filter",
+    "baghouse",
+    "dust extraction system",
+    "dust extractor",
+    "fume extraction system"
+   ],
+   "wired": [
+    {
+     "point": "Run status",
+     "code": "RUN",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    },
+    {
+     "point": "Trip/fault status",
+     "code": "TRP",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    },
+    {
+     "point": "Auto/manual selector status",
+     "code": "AM",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    },
+    {
+     "point": "Start/stop command",
+     "code": "CMD",
+     "signal": "DO",
+     "wiring": "relay",
+     "kind": "control"
+    },
+    {
+     "point": "Filter differential pressure",
+     "code": "DP",
+     "signal": "AI",
+     "wiring": "4-20 mA",
+     "kind": "monitor",
+     "unit": "Pa",
+     "range": "0-2500",
+     "own_device": true
+    }
+   ]
+  },
+  "process_machine": {
+   "system": "other",
+   "aliases": [
+    "production machine",
+    "cnc machine",
+    "cnc",
+    "injection moulding machine",
+    "packaging machine",
+    "filling machine",
+    "press machine",
+    "machine with plc",
+    "plc machine",
+    "production line"
+   ],
+   "default_protocol": "Modbus TCP",
+   "bus": [
+    {
+     "point": "Run status",
+     "code": "RUN",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor"
+    },
+    {
+     "point": "Common alarm",
+     "code": "ALM",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor"
+    },
+    {
+     "point": "Machine state",
+     "code": "STS",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor"
+    },
+    {
+     "point": "Production count",
+     "code": "CNT",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor"
+    },
+    {
+     "point": "Cycle time",
+     "code": "CYC",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor",
+     "unit": "s"
+    },
+    {
+     "point": "Fault code",
+     "code": "FLT",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor"
+    }
+   ],
+   "no_bus": [
+    {
+     "point": "Run status",
+     "code": "RUN",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    },
+    {
+     "point": "Common alarm",
+     "code": "ALM",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    },
+    {
+     "point": "Production count pulse",
+     "code": "CNT",
+     "signal": "DI",
+     "wiring": "pulse output",
+     "kind": "monitor"
+    }
+   ],
+   "note": "Machine data depends on the PLC program. Ask the machine maker for the register list and permission to read it."
+  },
+  "motor": {
+   "system": "other",
+   "aliases": [
+    "conveyor",
+    "conveyor belt",
+    "belt conveyor",
+    "electric motor",
+    "general motor",
+    "agitator",
+    "mixer",
+    "blower",
+    "air blower"
+   ],
+   "wired": [
+    {
+     "point": "Run status",
+     "code": "RUN",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    },
+    {
+     "point": "Trip/fault status",
+     "code": "TRP",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    },
+    {
+     "point": "Auto/manual selector status",
+     "code": "AM",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    },
+    {
+     "point": "Start/stop command",
+     "code": "CMD",
+     "signal": "DO",
+     "wiring": "relay",
+     "kind": "control"
+    },
+    {
+     "point": "Motor current",
+     "code": "AMP",
+     "signal": "AI",
+     "wiring": "4-20 mA",
+     "kind": "monitor",
+     "unit": "A",
+     "range": "0-100",
+     "own_device": true
+    }
+   ],
+   "note": "Confirm the current range from the motor nameplate."
+  },
+  "furnace_oven": {
+   "system": "other",
+   "aliases": [
+    "furnace",
+    "oven",
+    "industrial oven",
+    "kiln",
+    "curing oven",
+    "heat treatment furnace",
+    "industrial furnace"
+   ],
+   "default_protocol": "Modbus RTU",
+   "bus": [
+    {
+     "point": "Run status",
+     "code": "RUN",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor"
+    },
+    {
+     "point": "Common alarm",
+     "code": "ALM",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor"
+    },
+    {
+     "point": "Zone temperature",
+     "code": "TMP",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor",
+     "unit": "°C"
+    },
+    {
+     "point": "Temperature setpoint",
+     "code": "SP",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor",
+     "unit": "°C"
+    }
+   ],
+   "no_bus": [
+    {
+     "point": "Run status",
+     "code": "RUN",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    },
+    {
+     "point": "Common alarm",
+     "code": "ALM",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    },
+    {
+     "point": "Zone temperature",
+     "code": "TMP",
+     "signal": "AI",
+     "wiring": "4-20 mA",
+     "kind": "monitor",
+     "unit": "°C",
+     "range": "0-1200",
+     "own_device": true
+    }
+   ],
+   "note": "Repeat the temperature for each heating zone. Leave burner control and its safety circuit with the furnace maker.",
+   "read_only": true
+  },
+  "refrigeration_rack": {
+   "system": "other",
+   "aliases": [
+    "refrigeration compressor rack",
+    "compressor rack",
+    "refrigeration plant",
+    "refrigeration compressor",
+    "ammonia refrigeration plant"
+   ],
+   "default_protocol": "Modbus RTU",
+   "bus": [
+    {
+     "point": "Run status",
+     "code": "RUN",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor"
+    },
+    {
+     "point": "Common alarm",
+     "code": "ALM",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor"
+    },
+    {
+     "point": "Suction pressure",
+     "code": "PS",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor",
+     "unit": "bar"
+    },
+    {
+     "point": "Discharge pressure",
+     "code": "PD",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor",
+     "unit": "bar"
+    },
+    {
+     "point": "Active power",
+     "code": "KW",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor",
+     "unit": "kW"
+    }
+   ],
+   "no_bus": [
+    {
+     "point": "Run status",
+     "code": "RUN",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    },
+    {
+     "point": "Common alarm",
+     "code": "ALM",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    },
+    {
+     "point": "Suction pressure",
+     "code": "PS",
+     "signal": "AI",
+     "wiring": "4-20 mA",
+     "kind": "monitor",
+     "unit": "bar",
+     "range": "0-16",
+     "own_device": true
+    },
+    {
+     "point": "Discharge pressure",
+     "code": "PD",
+     "signal": "AI",
+     "wiring": "4-20 mA",
+     "kind": "monitor",
+     "unit": "bar",
+     "range": "0-40",
+     "own_device": true
+    }
+   ]
+  },
+  "cold_room": {
+   "system": "other",
+   "aliases": [
+    "cold store",
+    "cold storage",
+    "freezer room",
+    "walk in freezer",
+    "walk in cooler",
+    "blast freezer",
+    "chiller room"
+   ],
+   "wired": [
+    {
+     "point": "Room temperature",
+     "code": "TMP",
+     "signal": "AI",
+     "wiring": "4-20 mA",
+     "kind": "monitor",
+     "unit": "°C",
+     "range": "-40 to 40",
+     "own_device": true
+    },
+    {
+     "point": "High temperature alarm",
+     "code": "TAH",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    },
+    {
+     "point": "Compressor run status",
+     "code": "RUN",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    },
+    {
+     "point": "Door open status",
+     "code": "DR",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor",
+     "own_device": true
+    }
+   ]
+  },
+  "silo": {
+   "system": "other",
+   "aliases": [
+    "bulk tank",
+    "storage silo",
+    "grain silo",
+    "bulk storage tank",
+    "hopper",
+    "chemical tank",
+    "milk tank"
+   ],
+   "wired": [
+    {
+     "point": "Level",
+     "code": "LVL",
+     "signal": "AI",
+     "wiring": "4-20 mA",
+     "kind": "monitor",
+     "unit": "%",
+     "range": "0-100",
+     "own_device": true
+    },
+    {
+     "point": "High level switch",
+     "code": "LSH",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor",
+     "own_device": true
+    },
+    {
+     "point": "Low level switch",
+     "code": "LSL",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor",
+     "own_device": true
+    }
+   ]
+  },
+  "fuel_tank": {
+   "system": "other",
+   "aliases": [
+    "diesel tank",
+    "oil tank",
+    "fuel oil tank",
+    "diesel storage tank",
+    "bulk fuel tank",
+    "day tank",
+    "lpg tank"
+   ],
+   "wired": [
+    {
+     "point": "Fuel level",
+     "code": "LVL",
+     "signal": "AI",
+     "wiring": "4-20 mA",
+     "kind": "monitor",
+     "unit": "%",
+     "range": "0-100",
+     "own_device": true
+    },
+    {
+     "point": "High level alarm",
+     "code": "LSH",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor",
+     "own_device": true
+    },
+    {
+     "point": "Low level alarm",
+     "code": "LSL",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor",
+     "own_device": true
+    },
+    {
+     "point": "Leak alarm",
+     "code": "LEK",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor",
+     "own_device": true
+    }
+   ],
+   "note": "Instruments near fuel may need hazardous-area approval. Confirm the zone with the site's safety team.",
+   "read_only": true
+  },
+  "gas_flow_meter": {
+   "system": "other",
+   "aliases": [
+    "gas meter",
+    "natural gas meter",
+    "lpg meter",
+    "png meter"
+   ],
+   "default_protocol": "Modbus RTU",
+   "bus": [
+    {
+     "point": "Totalised gas volume",
+     "code": "TOT",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor",
+     "unit": "m³"
+    },
+    {
+     "point": "Gas flow rate",
+     "code": "FLW",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor",
+     "unit": "m³/h"
+    }
+   ],
+   "no_bus": [
+    {
+     "point": "Totalised gas volume pulse",
+     "code": "TOT",
+     "signal": "DI",
+     "wiring": "pulse output",
+     "kind": "monitor",
+     "unit": "m³"
+    }
+   ],
+   "note": "Use the pulse output or port that the gas supplier allows, with the isolation barrier it requires.",
+   "is_device": true
+  },
+  "steam_flow_meter": {
+   "system": "other",
+   "aliases": [
+    "steam meter"
+   ],
+   "default_protocol": "Modbus RTU",
+   "bus": [
+    {
+     "point": "Totalised steam",
+     "code": "TOT",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor",
+     "unit": "kg"
+    },
+    {
+     "point": "Steam flow rate",
+     "code": "FLW",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor",
+     "unit": "kg/h"
+    },
+    {
+     "point": "Steam pressure",
+     "code": "PRS",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor",
+     "unit": "bar"
+    },
+    {
+     "point": "Steam temperature",
+     "code": "TMP",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor",
+     "unit": "°C"
+    }
+   ],
+   "no_bus": [
+    {
+     "point": "Totalised steam pulse",
+     "code": "TOT",
+     "signal": "DI",
+     "wiring": "pulse output",
+     "kind": "monitor",
+     "unit": "kg"
+    }
+   ],
+   "is_device": true
+  },
+  "compressed_air_flow_meter": {
+   "system": "other",
+   "aliases": [
+    "compressed air meter",
+    "air flow meter"
+   ],
+   "default_protocol": "Modbus RTU",
+   "bus": [
+    {
+     "point": "Totalised air volume",
+     "code": "TOT",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor",
+     "unit": "m³"
+    },
+    {
+     "point": "Air flow rate",
+     "code": "FLW",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor",
+     "unit": "m³/h"
+    },
+    {
+     "point": "Air pressure",
+     "code": "PRS",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor",
+     "unit": "bar"
+    }
+   ],
+   "no_bus": [
+    {
+     "point": "Totalised air volume pulse",
+     "code": "TOT",
+     "signal": "DI",
+     "wiring": "pulse output",
+     "kind": "monitor",
+     "unit": "m³"
+    }
+   ],
+   "is_device": true
+  },
+  "effluent_quality": {
+   "system": "water",
+   "aliases": [
+    "effluent quality analyser",
+    "effluent analyser",
+    "water quality analyser",
+    "water quality sensor",
+    "effluent monitoring",
+    "multi parameter water quality sensor",
+    "effluent quality sensor"
+   ],
+   "default_protocol": "Modbus RTU",
+   "bus": [
+    {
+     "point": "pH",
+     "code": "PH",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor",
+     "unit": "pH"
+    },
+    {
+     "point": "Turbidity",
+     "code": "TUR",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor",
+     "unit": "NTU"
+    },
+    {
+     "point": "Dissolved oxygen",
+     "code": "DO2",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor",
+     "unit": "mg/L"
+    },
+    {
+     "point": "Water temperature",
+     "code": "TMP",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor",
+     "unit": "°C"
+    }
+   ],
+   "no_bus": [
+    {
+     "point": "pH",
+     "code": "PH",
+     "signal": "AI",
+     "wiring": "4-20 mA",
+     "kind": "monitor",
+     "unit": "pH",
+     "range": "0-14"
+    },
+    {
+     "point": "Turbidity",
+     "code": "TUR",
+     "signal": "AI",
+     "wiring": "4-20 mA",
+     "kind": "monitor",
+     "unit": "NTU",
+     "range": "0-1000"
+    },
+    {
+     "point": "Dissolved oxygen",
+     "code": "DO2",
+     "signal": "AI",
+     "wiring": "4-20 mA",
+     "kind": "monitor",
+     "unit": "mg/L",
+     "range": "0-20"
+    }
+   ],
+   "is_device": true
+  },
+  "gas_leak_detector": {
+   "system": "air_quality",
+   "aliases": [
+    "gas detector",
+    "lpg detector",
+    "ammonia detector",
+    "combustible gas detector",
+    "refrigerant leak detector",
+    "gas leak sensor",
+    "toxic gas detector",
+    "methane detector"
+   ],
+   "wired": [
+    {
+     "point": "Gas concentration",
+     "code": "GAS",
+     "signal": "AI",
+     "wiring": "4-20 mA",
+     "kind": "monitor",
+     "unit": "% of full scale",
+     "range": "0-100"
+    },
+    {
+     "point": "Gas alarm",
+     "code": "ALM",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    },
+    {
+     "point": "Detector fault",
+     "code": "FLT",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    }
+   ],
+   "note": "Monitoring only. The certified gas detection panel keeps control of alarms and shut-off.",
+   "is_device": true,
+   "read_only": true
+  },
+  "crac_unit": {
+   "system": "hvac",
+   "aliases": [
+    "precision cooling unit",
+    "crac",
+    "crah",
+    "pac",
+    "precision ac",
+    "computer room air conditioner",
+    "precision air conditioner"
+   ],
+   "default_protocol": "Modbus RTU",
+   "bus": [
+    {
+     "point": "Run status",
+     "code": "RUN",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor"
+    },
+    {
+     "point": "Common alarm",
+     "code": "ALM",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor"
+    },
+    {
+     "point": "Return air temperature",
+     "code": "RAT",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor",
+     "unit": "°C"
+    },
+    {
+     "point": "Supply air temperature",
+     "code": "SAT",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor",
+     "unit": "°C"
+    },
+    {
+     "point": "Return air humidity",
+     "code": "RAH",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor",
+     "unit": "%RH"
+    },
+    {
+     "point": "Temperature setpoint",
+     "code": "SP",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor",
+     "unit": "°C"
+    }
+   ],
+   "no_bus": [
+    {
+     "point": "Run status",
+     "code": "RUN",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    },
+    {
+     "point": "Common alarm",
+     "code": "ALM",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    },
+    {
+     "point": "Return air temperature",
+     "code": "RAT",
+     "signal": "AI",
+     "wiring": "4-20 mA",
+     "kind": "monitor",
+     "unit": "°C",
+     "range": "0-50",
+     "own_device": true
+    }
+   ]
+  },
+  "battery_bank": {
+   "system": "electrical",
+   "aliases": [
+    "ups battery bank",
+    "ups battery",
+    "battery system",
+    "battery monitoring system",
+    "battery energy storage"
+   ],
+   "default_protocol": "Modbus RTU",
+   "bus": [
+    {
+     "point": "Common alarm",
+     "code": "ALM",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor"
+    },
+    {
+     "point": "String voltage",
+     "code": "VDC",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor",
+     "unit": "V"
+    },
+    {
+     "point": "String current",
+     "code": "IDC",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor",
+     "unit": "A"
+    },
+    {
+     "point": "Battery temperature",
+     "code": "TMP",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor",
+     "unit": "°C"
+    },
+    {
+     "point": "State of charge",
+     "code": "SOC",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor",
+     "unit": "%"
+    }
+   ],
+   "no_bus": [
+    {
+     "point": "Common alarm",
+     "code": "ALM",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    },
+    {
+     "point": "Battery temperature",
+     "code": "TMP",
+     "signal": "AI",
+     "wiring": "4-20 mA",
+     "kind": "monitor",
+     "unit": "°C",
+     "range": "0-60",
+     "own_device": true
+    }
+   ]
+  },
+  "rack_pdu": {
+   "system": "electrical",
+   "aliases": [
+    "server rack pdu",
+    "server rack",
+    "rack",
+    "pdu",
+    "power distribution unit",
+    "intelligent pdu"
+   ],
+   "default_protocol": "Modbus TCP",
+   "bus": [
+    {
+     "point": "Active power",
+     "code": "KW",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor",
+     "unit": "kW"
+    },
+    {
+     "point": "Active energy",
+     "code": "KWH",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor",
+     "unit": "kWh"
+    },
+    {
+     "point": "Current",
+     "code": "IAV",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor",
+     "unit": "A"
+    },
+    {
+     "point": "Inlet temperature",
+     "code": "TMP",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor",
+     "unit": "°C"
+    }
+   ],
+   "no_bus": [
+    {
+     "point": "Rack inlet temperature",
+     "code": "TMP",
+     "signal": "AI",
+     "wiring": "4-20 mA",
+     "kind": "monitor",
+     "unit": "°C",
+     "range": "0-50",
+     "own_device": true
+    }
+   ],
+   "note": "Many rack units offer SNMP only. If so, record SNMP as the protocol and allow for a gateway."
+  },
+  "lift": {
+   "system": "other",
+   "aliases": [
+    "elevator",
+    "passenger lift",
+    "goods lift",
+    "service lift",
+    "freight elevator",
+    "passenger elevator",
+    "escalator",
+    "travelator",
+    "moving walkway",
+    "bed lift"
+   ],
+   "wired": [
+    {
+     "point": "In service status",
+     "code": "RUN",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    },
+    {
+     "point": "Fault status",
+     "code": "TRP",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    },
+    {
+     "point": "Emergency alarm active",
+     "code": "ALM",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    }
+   ],
+   "note": "Read only. Take volt-free contacts from the lift maker's interface; the lift contractor must make the connection.",
+   "read_only": true
+  },
+  "lighting_control_panel": {
+   "system": "electrical",
+   "aliases": [
+    "lighting panel",
+    "lighting controller",
+    "lighting control",
+    "street lighting panel"
+   ],
+   "default_protocol": "Modbus RTU",
+   "bus": [
+    {
+     "point": "On/off status",
+     "code": "RUN",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor"
+    },
+    {
+     "point": "Common alarm",
+     "code": "ALM",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor"
+    },
+    {
+     "point": "Active energy",
+     "code": "KWH",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor",
+     "unit": "kWh"
+    }
+   ],
+   "no_bus": [
+    {
+     "point": "Run status",
+     "code": "RUN",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    },
+    {
+     "point": "Common alarm",
+     "code": "ALM",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    },
+    {
+     "point": "Auto/manual selector status",
+     "code": "AM",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    },
+    {
+     "point": "Lighting on/off command",
+     "code": "CMD",
+     "signal": "DO",
+     "wiring": "relay",
+     "kind": "control"
+    }
+   ]
+  },
+  "ev_charger": {
+   "system": "electrical",
+   "aliases": [
+    "electric vehicle charger",
+    "ev charging station",
+    "car charger",
+    "ev charging point"
+   ],
+   "default_protocol": "Modbus TCP",
+   "bus": [
+    {
+     "point": "Charger status",
+     "code": "STS",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor"
+    },
+    {
+     "point": "Active power",
+     "code": "KW",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor",
+     "unit": "kW"
+    },
+    {
+     "point": "Energy delivered",
+     "code": "KWH",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor",
+     "unit": "kWh"
+    },
+    {
+     "point": "Fault code",
+     "code": "FLT",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor"
+    }
+   ],
+   "no_bus": [
+    {
+     "point": "Energy pulse",
+     "code": "KWH",
+     "signal": "DI",
+     "wiring": "pulse output",
+     "kind": "monitor",
+     "unit": "kWh"
+    },
+    {
+     "point": "Fault status",
+     "code": "FLT",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    }
+   ],
+   "note": "Many chargers report only to the operator's cloud using OCPP. Check for a local port."
+  },
+  "pool_plant": {
+   "system": "water",
+   "aliases": [
+    "swimming pool plant",
+    "swimming pool",
+    "pool",
+    "pool filtration plant",
+    "spa pool"
+   ],
+   "wired": [
+    {
+     "point": "Circulation pump run status",
+     "code": "RUN",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    },
+    {
+     "point": "Circulation pump trip",
+     "code": "TRP",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    },
+    {
+     "point": "Water temperature",
+     "code": "TMP",
+     "signal": "AI",
+     "wiring": "4-20 mA",
+     "kind": "monitor",
+     "unit": "°C",
+     "range": "0-50",
+     "own_device": true
+    },
+    {
+     "point": "pH",
+     "code": "PH",
+     "signal": "AI",
+     "wiring": "4-20 mA",
+     "kind": "monitor",
+     "unit": "pH",
+     "range": "0-14",
+     "own_device": true
+    },
+    {
+     "point": "Free chlorine",
+     "code": "CL",
+     "signal": "AI",
+     "wiring": "4-20 mA",
+     "kind": "monitor",
+     "unit": "mg/L",
+     "range": "0-10",
+     "own_device": true
+    },
+    {
+     "point": "Circulation pump command",
+     "code": "CMD",
+     "signal": "DO",
+     "wiring": "relay",
+     "kind": "control"
+    }
+   ],
+   "note": "Leave chemical dosing with its own controller."
+  },
+  "water_leak_detector": {
+   "system": "water",
+   "aliases": [
+    "leak detector",
+    "water leak sensor",
+    "leak detection cable",
+    "water leak detection"
+   ],
+   "wired": [
+    {
+     "point": "Leak alarm",
+     "code": "ALM",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    },
+    {
+     "point": "Cable or sensor fault",
+     "code": "FLT",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    }
+   ],
+   "is_device": true
+  },
+  "fume_hood": {
+   "system": "air_quality",
+   "aliases": [
+    "fume cupboard",
+    "laboratory fume hood",
+    "biosafety cabinet",
+    "lab fume hood"
+   ],
+   "wired": [
+    {
+     "point": "Face velocity",
+     "code": "VEL",
+     "signal": "AI",
+     "wiring": "4-20 mA",
+     "kind": "monitor",
+     "unit": "m/s",
+     "range": "0-1",
+     "own_device": true
+    },
+    {
+     "point": "Low airflow alarm",
+     "code": "ALM",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    },
+    {
+     "point": "Fan run status",
+     "code": "RUN",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    }
+   ],
+   "note": "Read only. The hood's own monitor and alarm protect the user.",
+   "read_only": true
+  },
+  "steriliser": {
+   "system": "other",
+   "aliases": [
+    "sterilizer",
+    "autoclave",
+    "cssd steriliser",
+    "steam steriliser",
+    "washer disinfector"
+   ],
+   "wired": [
+    {
+     "point": "Cycle running status",
+     "code": "RUN",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    },
+    {
+     "point": "Cycle complete status",
+     "code": "CYC",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    },
+    {
+     "point": "Fault status",
+     "code": "TRP",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    }
+   ],
+   "note": "Read only. Cycle release stays with the steriliser's validated records.",
+   "read_only": true
+  },
+  "particle_counter": {
+   "system": "air_quality",
+   "aliases": [
+    "airborne particle counter",
+    "clean room particle counter"
+   ],
+   "default_protocol": "Modbus TCP",
+   "bus": [
+    {
+     "point": "Particles 0.5 µm and larger",
+     "code": "P05",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor",
+     "unit": "count/m³"
+    },
+    {
+     "point": "Particles 5 µm and larger",
+     "code": "P5",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor",
+     "unit": "count/m³"
+    },
+    {
+     "point": "Device status",
+     "code": "STS",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor"
+    }
+   ],
+   "no_bus": [
+    {
+     "point": "Particle count alarm",
+     "code": "ALM",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    }
+   ],
+   "is_device": true
+  },
+  "greenhouse_climate": {
+   "system": "hvac",
+   "aliases": [
+    "greenhouse",
+    "greenhouse controller",
+    "polyhouse",
+    "greenhouse climate controller"
+   ],
+   "default_protocol": "Modbus RTU",
+   "bus": [
+    {
+     "point": "Run status",
+     "code": "RUN",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor"
+    },
+    {
+     "point": "Common alarm",
+     "code": "ALM",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor"
+    },
+    {
+     "point": "Air temperature",
+     "code": "TMP",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor",
+     "unit": "°C"
+    },
+    {
+     "point": "Relative humidity",
+     "code": "RH",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor",
+     "unit": "%RH"
+    },
+    {
+     "point": "CO2",
+     "code": "CO2",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor",
+     "unit": "ppm"
+    },
+    {
+     "point": "Light level",
+     "code": "LUX",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor",
+     "unit": "lux"
+    }
+   ],
+   "no_bus": [
+    {
+     "point": "Run status",
+     "code": "RUN",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    },
+    {
+     "point": "Common alarm",
+     "code": "ALM",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    },
+    {
+     "point": "Air temperature",
+     "code": "TMP",
+     "signal": "AI",
+     "wiring": "4-20 mA",
+     "kind": "monitor",
+     "unit": "°C",
+     "range": "0-50",
+     "own_device": true
+    },
+    {
+     "point": "Relative humidity",
+     "code": "RH",
+     "signal": "AI",
+     "wiring": "4-20 mA",
+     "kind": "monitor",
+     "unit": "%RH",
+     "range": "0-100",
+     "own_device": true
+    },
+    {
+     "point": "CO2",
+     "code": "CO2",
+     "signal": "AI",
+     "wiring": "4-20 mA",
+     "kind": "monitor",
+     "unit": "ppm",
+     "range": "0-2000",
+     "own_device": true
+    },
+    {
+     "point": "Soil moisture",
+     "code": "SOI",
+     "signal": "AI",
+     "wiring": "4-20 mA",
+     "kind": "monitor",
+     "unit": "%",
+     "range": "0-100",
+     "own_device": true
+    }
+   ]
+  }
+ }
+}

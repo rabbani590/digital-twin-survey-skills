@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: clinic-survey
+expected_outcome: |
+  An Excel BOM with traceable quantities, blank prices, and a supplier price list.
+context:
+  scaffold_script: place-files.sh

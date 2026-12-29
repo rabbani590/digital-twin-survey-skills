@@ -1,0 +1,228 @@
+#!/usr/bin/env python3
+"""Turn survey.json into one self-contained HTML page with a 3D view.
+
+Usage: python3 build_3d_page.py survey.json [-o digital-twin-3d.html]
+Standard library only. The page works offline.
+"""
+import argparse
+import html
+import json
+import math
+import re
+from pathlib import Path
+
+import survey_common as sc
+
+ASSETS = Path(__file__).resolve().parent.parent / "assets"
+SYSTEMS = [  # Okabe-Ito colours, chosen to stay distinct with colour blindness
+    ("electrical", "Electrical", "#e69f00"), ("water", "Water", "#0072b2"), ("hvac", "HVAC", "#cc79a7"),
+    ("air_quality", "Air quality", "#009e73"), ("controls", "Control panels", "#4b5563"), ("other", "Other", "#a7b0b9")]
+# Drawing sizes used only when size_m is missing: first keyword found in type or name wins.
+SIZES = [("ahu", (3, 1.6, 1.8)), ("air handling", (3, 1.6, 1.8)), ("chiller", (4, 1.8, 2.2)), ("cooling tower", (3, 3, 3)),
+         ("boiler", (2, 1.5, 2)), ("generator", (3.5, 1.4, 2)), ("transformer", (2, 1.5, 2)), ("tank", (2, 2, 2)),
+         ("compressor", (1.8, 1, 1.5)), ("ups", (0.8, 0.9, 1.8)), ("pump", (1, 0.5, 0.9)), ("fan", (0.9, 0.9, 0.9)),
+         ("panel", (1, 0.4, 2)), ("board", (1, 0.4, 2)), ("fcu", (1, 0.6, 0.3))]
+DEFAULT_SIZE, PANEL_SIZE = (1, 1, 1), (0.6, 0.25, 0.8)
+ROOM, FLOOR_H, DEVICE_Z = (6, 5), 3.5, 1.5
+
+
+def has(row, *keys):
+    return all(sc.is_num(row.get(k)) for k in keys)
+
+
+def words(row, *keys):
+    return " ".join(str(row.get(k) or "") for k in keys).lower()
+
+
+def spread(candidates, taken):
+    """The candidate farthest from everything already placed; first one on a tie."""
+    return max(candidates, key=lambda c: round(min((math.dist(c, t) for t in taken), default=0), 3))
+
+
+def build(data):
+    notes = []
+    floors, zones = layout(data, notes)
+    zone_by = {z["id"]: z for z in zones}
+    only_floor = floors[0]["id"] if len(floors) == 1 else None
+    placed = {}  # zone id -> [(x, y)] of items with surveyed positions, then of items placed here
+    for r in data["assets"] + data["panels"] + data["devices"]:
+        if has(r, "x", "y") and r.get("zone"):
+            placed.setdefault(r["zone"], []).append((r["x"], r["y"]))
+
+    equipment, points = [], []
+    findings = [{k: str(f.get(k) or "") for k in ("system", "location", "observation", "evidence", "priority", "recommendation")}
+                for f in data["findings"]]
+    tags = [r["tag"] for r in data["assets"] + data["panels"] + data["devices"]]
+    for f in findings:
+        f["tags"] = [t for t in tags if re.search(rf"(?<![\w-]){re.escape(t)}(?![\w-])", f["location"])]
+
+    def locate(r, zone, margin):
+        """Return (floor, x, y, reasons), or a floor of None when nothing says where the item is."""
+        z = zone_by.get(zone)
+        floor = z["floor"] if z else only_floor
+        if has(r, "x", "y"):
+            if floor and z and not z["approx"] and not (z["x"] - .5 <= r["x"] <= z["x"] + z["w"] + .5 and z["y"] - .5 <= r["y"] <= z["y"] + z["d"] + .5):
+                notes.append(f"{r['tag']}: surveyed position is outside {z['name']}. Check x and y, or the zone.")
+            return floor, r["x"], r["y"], []
+        if not z:
+            return None, 0, 0, []
+        mx, my = min(margin[0], z["w"] / 2), min(margin[1], z["d"] / 2)
+        grid = [(z["x"] + mx + (z["w"] - 2 * mx) * i / 6, z["y"] + my + (z["d"] - 2 * my) * j / 6) for j in range(7) for i in range(7)]
+        # Start from the middle so a lone item lands in the centre of the room.
+        mid = (z["x"] + z["w"] / 2, z["y"] + z["d"] / 2)
+        grid.sort(key=lambda c: math.dist(c, mid))
+        x, y = spread(grid, placed.setdefault(zone, []))
+        placed[zone].append((x, y))
+        return floor, x, y, ["position"]
+
+    def finish(item, r, reasons):
+        if item["floor"] is None:
+            notes.append(f"{item['id']}: no zone recorded, so it is listed but not drawn.")
+        elif reasons:
+            notes.append(f"{item['id']}: {' and '.join(reasons)} not in the survey, so the drawing shows an approximate one.")
+        item["approx"] = reasons if item["floor"] else []
+
+    for r, is_panel in [(a, False) for a in data["assets"]] + [(p, True) for p in data["panels"]]:
+        size = r.get("size_m")
+        kind = words(r, "type", "name")
+        guess = PANEL_SIZE if is_panel else next((s for k, s in SIZES if re.search(rf"\b{k}", kind)), DEFAULT_SIZE)
+        w, d, h = size or guess
+        floor, x, y, reasons = locate(r, r.get("zone"), (w / 2 + .2, d / 2 + .2))
+        if not size and not is_panel:
+            reasons.append("size")
+        z = r.get("z")
+        if z is None:
+            z = 1.2 if is_panel else 0
+            reasons.append("height above floor")
+        item = {"id": r["tag"], "name": r.get("name") or "", "type": r.get("type") or ("control panel" if is_panel else ""),
+                "system": "controls" if is_panel else r.get("system") or "other", "floor": floor, "zone": r.get("zone"),
+                "x": x, "y": y, "z": z, "w": w, "d": d, "h": h, "round": "tank" in kind and abs(w - d) < .3 * max(w, d),
+                "fed_by": r.get("fed_by"), "status": r.get("status") if is_panel else None,
+                "details": pairs(r, "rating", "make", "model", "condition", "notes")}
+        finish(item, r, reasons)
+        equipment.append(item)
+
+    eq = {e["id"]: e for e in equipment}
+    signals = {}
+    for p in data["points"]:
+        signals.setdefault(p["device"], []).append({k: p.get(k) for k in ("tag", "description", "signal", "unit", "range", "reading", "assumed")})
+    around = {}
+    for r in data["devices"]:
+        parent = eq.get(r.get("asset"))
+        zone = r.get("zone") or (parent or {}).get("zone")
+        drawn_parent = parent and parent["floor"] and parent["zone"] == zone
+        if not has(r, "x", "y") and drawn_parent:
+            w, d = parent["w"] / 2 + .15, parent["d"] / 2 + .15
+            ring = [(parent["x"] + sx * w * a, parent["y"] + sy * d * b) for sx, sy, a, b in
+                    [(0, -1, 0, 1), (1, 0, 1, 0), (0, 1, 0, 1), (-1, 0, 1, 0), (1, -1, .6, 1), (-1, -1, .6, 1), (1, 1, .6, 1), (-1, 1, .6, 1)]]
+            near = [(q["x"], q["y"]) for q in data["devices"] if q.get("asset") == parent["id"] and has(q, "x", "y")]
+            x, y = spread(ring, near + around.setdefault(parent["id"], []))
+            around[parent["id"]].append((x, y))
+            floor, reasons = parent["floor"], ["position"]
+        else:
+            floor, x, y, reasons = locate(r, zone, (.3, .3))
+        z = r.get("z")
+        if z is None:
+            z = parent["z"] + parent["h"] * .7 if drawn_parent else DEVICE_Z
+            reasons.append("height above floor")
+        cable = r.get("cable") or {}
+        cable_text = ", ".join(str(v) for v in (cable.get("type"), f"{cable['length_m']} m" if sc.is_num(cable.get("length_m")) else None) if v)
+        item = {"id": r["tag"], "name": r.get("description") or "", "type": "", "system": r.get("system") or "other",
+                "floor": floor, "zone": zone, "x": x, "y": y, "z": z, "status": r.get("status") or "unknown",
+                "asset": r.get("asset"), "panel": r.get("panel"), "signals": signals.get(r["tag"], []),
+                "details": pairs(r, "spec", "protocol") + ([["Cable", cable_text]] if cable_text else [])}
+        finish(item, r, reasons)
+        points.append(item)
+
+    for g in data["gaps"]:
+        notes.append(". ".join(str(g[k]).rstrip(".") for k in ("item", "why_it_matters", "action") if g.get(k)) + ".")
+    p = data["project"]
+    used = {i["system"] for i in equipment + points}
+    label = str(p.get("site_type") or "").replace("_", " ").capitalize()
+    return {
+        "site": {"name": str(p.get("name") or p.get("site") or "Site survey"), "summary": str(p.get("summary") or ""),
+                 "meta": [str(v) for v in (p.get("site"), label, p.get("site_subtype"), p.get("survey_date"), p.get("surveyor")) if v]
+                 + (["Made-up example data"] if p.get("example") else [])},
+        "systems": [{"id": i, "name": n, "color": c} for i, n, c in SYSTEMS if i in used],
+        "floors": floors, "zones": zones, "equipment": equipment, "points": points, "findings": findings, "notes": notes}
+
+
+def pairs(row, *keys):
+    return [[k.capitalize(), str(row[k])] for k in keys if row.get(k) not in (None, "")]
+
+
+def layout(data, notes):
+    """Fill in missing floor heights and room shapes for the drawing."""
+    zones = []
+    for f in data["floors"]:
+        rows = [z for z in data["zones"] if z["floor"] == f["id"]]
+        known = [z for z in rows if has(z, "x", "y") and z.get("length_m") and z.get("width_m")]
+        cursor = max((z["x"] + z["length_m"] for z in known), default=-1) + 1
+        base = min((z["y"] for z in known), default=0)
+        for z in rows:
+            approx = z not in known
+            w, d = z.get("length_m") or ROOM[0], z.get("width_m") or ROOM[1]
+            if has(z, "x", "y"):
+                x, y = z["x"], z["y"]
+            else:
+                x, y = cursor, base
+                cursor += w
+            if approx:
+                notes.append(f"{z.get('name') or z['id']}: room position or size not in the survey, so the drawing shows an approximate room.")
+            zones.append({"id": z["id"], "floor": f["id"], "name": z.get("name") or z["id"], "x": x, "y": y, "w": w, "d": d, "approx": approx})
+        for i, a in enumerate(known):
+            for b in known[i + 1:]:
+                ox = min(a["x"] + a["length_m"], b["x"] + b["length_m"]) - max(a["x"], b["x"])
+                oy = min(a["y"] + a["width_m"], b["y"] + b["width_m"]) - max(a["y"], b["y"])
+                if ox > .3 and oy > .3:
+                    notes.append(f"{a.get('name') or a['id']} and {b.get('name') or b['id']} overlap on the plan. Check their positions and sizes.")
+
+    def outline(fid):
+        zs = [z for z in zones if z["floor"] == fid] or zones
+        if not zs:
+            return {"x": 0, "y": 0, "w": 20, "d": 15}
+        x, y = min(z["x"] for z in zs), min(z["y"] for z in zs)
+        return {"x": x, "y": y, "w": max(z["x"] + z["w"] for z in zs) - x, "d": max(z["y"] + z["d"] for z in zs) - y}
+
+    floors, above = [], 0
+    for f in data["floors"]:
+        h, e = f.get("height_m") or FLOOR_H, f.get("elevation_m")
+        missing = [n for n, v in (("height", f.get("height_m")), ("elevation", e)) if v is None]
+        if missing:
+            notes.append(f"{f.get('name') or f['id']}: floor {' and '.join(missing)} not in the survey, so the drawing assumes a value.")
+        e = above if e is None else e
+        above = e + h
+        floors.append({"id": f["id"], "name": f.get("name") or f["id"], "elev": e, "h": h, **outline(f["id"])})
+    floors.sort(key=lambda f: f["elev"])
+    return floors, zones
+
+
+def render(model):
+    # "<" is escaped so survey text can never close the script tag.
+    parts = {"__TITLE__": html.escape(model["site"]["name"] + " - 3D view"),
+             "__MODEL__": json.dumps(model, ensure_ascii=False).replace("<", "\\u003c"),
+             "__THREE__": (ASSETS / "three.bundle.min.js").read_text(encoding="utf-8")}
+    page = (ASSETS / "viewer.template.html").read_text(encoding="utf-8")
+    return re.sub("|".join(parts), lambda m: parts[m.group()], page)
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("survey")
+    ap.add_argument("-o", "--output", default="digital-twin-3d.html")
+    args = ap.parse_args()
+    data = sc.load(args.survey)
+    sc.report_checks(data)
+    if not data["floors"]:
+        raise SystemExit("survey.json has no floors. Add at least one floor, and a zone for each room with equipment.")
+    model = build(data)
+    Path(args.output).write_text(render(model), encoding="utf-8")
+    items = model["equipment"] + model["points"]
+    print(f"Wrote {args.output}: {len(model['floors'])} floors, {len(model['zones'])} rooms, {len(model['equipment'])} equipment and panels, "
+          f"{len(model['points'])} devices")
+    print("Approximate:", ", ".join(i["id"] for i in items if i["approx"]) or "none")
+    print("Listed but not drawn:", ", ".join(i["id"] for i in items if not i["floor"]) or "none")
+
+
+if __name__ == "__main__":
+    main()

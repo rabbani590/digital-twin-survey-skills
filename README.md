@@ -1,0 +1,75 @@
+# Site survey skills
+
+Claude skills that turn a building or plant survey into the documents a digital twin project needs. They cover electrical, water, HVAC and air quality systems in factories, hospitals, offices, hotels and other sites.
+
+![3D page built from the example survey](examples/digital-twin-3d.png)
+
+## The skills
+
+| Skill | What you get |
+|---|---|
+| [site-survey-report](skills/site-survey-report) | A checklist before the visit for 35 industries and building types, and a Word report after it |
+| [io-summary](skills/io-summary) | An Excel IO list with totals by panel, spare capacity and module counts |
+| [bom-preparation](skills/bom-preparation) | An Excel bill of materials that shows where each quantity came from, and a price request list |
+| [digital-twin-3d](skills/digital-twin-3d) | One offline HTML page with a 3D view of rooms, equipment and sensors |
+
+All of them read the same `survey.json`, so the outputs agree with each other. You don't need to write that file: give Claude your notes, photos or spreadsheets and it creates the file. The format is described in [shared/survey-format.md](shared/survey-format.md).
+
+## Install
+
+Each skill folder works alone. Copy the ones you want.
+
+For Claude Code, from this folder:
+
+```bash
+mkdir -p ~/.claude/skills
+cp -r skills/* ~/.claude/skills/
+pip install -r requirements.txt
+```
+
+To use them in one project only, copy them to `.claude/skills/` in that project. In the Claude apps, zip a single skill folder and add it as a custom skill in the settings.
+
+The scripts need Python 3.9 or later. The Excel skills use `openpyxl` and the report uses `python-docx`. LibreOffice is optional: it lets file previews show the results of Excel formulas.
+
+## Use
+
+Ask in your own words, for example:
+
+- "Give me a survey checklist for a dairy plant. We want to monitor energy and water."
+- "Here are my survey notes and photos. Write the site survey report."
+- "Make the IO summary and BOM from this survey."
+- "Build the 3D page for this site."
+
+You can also run the scripts yourself on the made-up clinic in [examples](examples):
+
+```bash
+python3 skills/site-survey-report/scripts/survey_report.py examples/survey.json report.docx
+python3 skills/io-summary/scripts/io_summary.py examples/survey.json io-summary.xlsx
+python3 skills/bom-preparation/scripts/bom.py examples/survey.json bom.xlsx --rfq rfq.csv
+python3 skills/digital-twin-3d/scripts/build_3d_page.py examples/survey.json -o twin.html
+```
+
+## Limits
+
+- The results are for the survey stage. A qualified engineer should check them before anyone orders, wires or switches anything.
+- The checklists, standard points and accessory rules come from general practice. They are not a code or standard, and local rules come first.
+- Missing data is listed as a gap. Prices stay blank until you supply them.
+- The 3D page shows the survey. It has no live data and is not a CAD or BIM model.
+- Remove client and personal details from a survey before you share any output.
+
+## Contributing
+
+Corrections from people who do this work are welcome, above all for the checklists in `skills/site-survey-report/references` and the point templates in `skills/io-summary/references`. Use made-up data in examples.
+
+Files in `shared/` are copied into every skill. After you change one, run:
+
+```bash
+python3 tests/sync_shared.py
+python3 -m unittest discover -s tests
+```
+
+`io-summary` and `bom-preparation` also have their own tests, run the same way from inside their folders.
+
+## License
+
+[MIT](LICENSE). The 3D page includes [Three.js](https://threejs.org), also under the MIT license. Its notice is in [three-LICENSE.txt](skills/digital-twin-3d/assets/three-LICENSE.txt).

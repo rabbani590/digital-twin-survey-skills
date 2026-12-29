@@ -1,0 +1,66 @@
+"""Run every skill on the example survey and compare the shared numbers.
+
+    python3 -m unittest discover -s tests
+"""
+import pathlib
+import subprocess
+import sys
+import tempfile
+import unittest
+
+import openpyxl
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+SURVEY = ROOT / "examples" / "survey.json"
+
+
+def run(script, *args):
+    r = subprocess.run([sys.executable, str(ROOT / "skills" / script), *map(str, args)], capture_output=True, text=True)
+    if r.returncode:
+        raise AssertionError(f"{script} failed:\n{r.stdout}{r.stderr}")
+    return r.stdout
+
+
+class Pack(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.out = pathlib.Path(self.tmp.name)
+        self.addCleanup(self.tmp.cleanup)
+
+    def test_shared_files_in_sync(self):
+        r = subprocess.run([sys.executable, str(ROOT / "tests" / "sync_shared.py"), "--check"], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
+
+    def test_report(self):
+        run("site-survey-report/scripts/survey_report.py", SURVEY, self.out / "report.docx")
+        self.assertGreater((self.out / "report.docx").stat().st_size, 10_000)
+
+    def test_io_and_bom_agree(self):
+        text = run("io-summary/scripts/io_summary.py", SURVEY, self.out / "io.xlsx")
+        self.assertIn("AI 5, AO 1, DI 6, DO 2, COMM 16", text)
+        run("bom-preparation/scripts/bom.py", SURVEY, self.out / "bom.xlsx", "--io", self.out / "io.xlsx")
+        rows = [[c.value for c in r] for r in openpyxl.load_workbook(self.out / "bom.xlsx")["BOM"]]
+        modules = [r for r in rows if any(isinstance(v, str) and "module, " in v for v in r)]
+        self.assertEqual(len(modules), 4)
+
+    def test_equipment_without_signals(self):
+        import json
+        data = json.loads(SURVEY.read_text(encoding="utf-8"))
+        data["devices"], data["points"] = [], []
+        bare, filled = self.out / "bare.json", self.out / "filled.json"
+        bare.write_text(json.dumps(data), encoding="utf-8")
+        run("io-summary/scripts/suggest_points.py", bare, filled)
+        self.assertTrue(all(p["assumed"] for p in json.loads(filled.read_text(encoding="utf-8"))["points"]))
+        run("site-survey-report/scripts/survey_report.py", filled, self.out / "r.docx")
+        run("bom-preparation/scripts/bom.py", filled, self.out / "b.xlsx")
+        run("digital-twin-3d/scripts/build_3d_page.py", filled, "-o", self.out / "t.html")
+
+    def test_3d_page_is_offline(self):
+        page = self.out / "twin.html"
+        run("digital-twin-3d/scripts/build_3d_page.py", SURVEY, "-o", page)
+        html = page.read_text(encoding="utf-8")
+        self.assertNotRegex(html, r"<(script|link|img)[^>]+(src|href)=[\"']https?:")
+
+
+if __name__ == "__main__":
+    unittest.main()

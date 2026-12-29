@@ -1,0 +1,28 @@
+{
+  "project": {
+    "name": "",
+    "client": "",
+    "site": "",
+    "site_type": "",
+    "site_subtype": "",
+    "survey_date": "",
+    "surveyor": "",
+    "scope": "",
+    "summary": "",
+    "network": [],
+    "access_limits": []
+  },
+  "design": {
+    "spare_percent": 20,
+    "cable_wastage_percent": 10,
+    "assumptions": []
+  },
+  "floors": [],
+  "zones": [],
+  "assets": [],
+  "panels": [],
+  "devices": [],
+  "points": [],
+  "findings": [],
+  "gaps": []
+}

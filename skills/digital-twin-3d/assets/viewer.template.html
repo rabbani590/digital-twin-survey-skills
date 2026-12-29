@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>__TITLE__</title>
+<style>
+:root{--ink:#1c2733;--mute:#566473;--line:#d5dce3;--bg:#eef2f5;--panel:#fff;--accent:#1f5f8b}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg);display:grid;grid-template-columns:310px minmax(0,1fr);height:100vh;height:100dvh;overflow:hidden}
+[hidden]{display:none!important}
+h1{font-size:17px;line-height:1.3;margin:0;overflow-wrap:anywhere}
+h2{font-size:13px;margin:0 0 6px}
+button,select,input{font:inherit;color:inherit}
+button,select,input[type=search]{border:1px solid var(--line);background:#fff;border-radius:6px;padding:6px 9px;min-height:34px}
+button{cursor:pointer}
+button:hover{background:#f3f6f8}
+:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+#side{background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+#side section{padding:12px 14px;border-bottom:1px solid var(--line)}
+.meta{color:var(--mute);margin:3px 0 0;overflow-wrap:anywhere}
+#controls{overflow:auto;flex:0 1 auto;max-height:56%}
+label{display:flex;align-items:center;gap:8px;min-height:27px}
+label .n{margin-left:auto;color:var(--mute);font-variant-numeric:tabular-nums}
+.field{display:block;margin-bottom:8px}
+.field select,.field input{width:100%;display:block;margin-top:3px}
+.sw{width:12px;height:12px;border-radius:3px;flex:none}
+.shape{width:12px;height:12px;flex:none;background:#6b7885}
+.shape.dot{border-radius:50%}.shape.dia{transform:rotate(45deg) scale(.8)}
+.shape.tri{clip-path:polygon(50% 0,100% 100%,0 100%)}
+.shape.apx{background:none;border:2px dashed #6b7885}
+#listwrap{flex:1 1 160px;min-height:150px;display:flex;flex-direction:column;padding:12px 14px 0}
+#q{width:100%}
+#count{color:var(--mute);margin:6px 0}
+#list{overflow:auto;margin:0 -14px;padding:0 8px 10px;list-style:none;flex:1}
+#list button{width:100%;border:0;background:none;text-align:left;display:flex;gap:8px;align-items:center;padding:5px 6px}
+#list button:hover{background:#f0f4f7}
+#list button[aria-current=true]{background:#dfeaf2}
+#list .t{min-width:0;overflow-wrap:anywhere}
+#list small{color:var(--mute);display:block}
+#stage{position:relative;min-width:0;min-height:0;overflow:hidden}
+#stage canvas{display:block;position:absolute;inset:0;touch-action:none}
+#labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+#labels span{position:absolute;left:0;top:0;white-space:nowrap;font-size:12px;padding:1px 5px;border-radius:4px;background:rgba(255,255,255,.86);color:#33414e;will-change:transform}
+#labels span.sel{background:var(--ink);color:#fff}
+#bar{position:absolute;left:12px;top:12px;display:flex;gap:6px;flex-wrap:wrap;max-width:calc(100% - 24px)}
+#tip{position:absolute;pointer-events:none;background:var(--ink);color:#fff;padding:4px 8px;border-radius:5px;font-size:12px;max-width:260px;z-index:3}
+#info{position:absolute;right:12px;top:12px;width:300px;max-width:calc(100% - 24px);max-height:calc(100% - 24px);overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px;z-index:2}
+#info header{display:flex;gap:8px;align-items:flex-start;justify-content:space-between}
+#info h2{font-size:15px;overflow-wrap:anywhere}
+dl{display:grid;grid-template-columns:minmax(80px,auto) minmax(0,1fr);gap:4px 12px;margin:8px 0}
+dt{color:var(--mute)}dd{margin:0;overflow-wrap:anywhere}
+.note{background:#fff4d6;border-radius:6px;padding:6px 9px;margin:8px 0}
+#info ul{margin:4px 0 0;padding:0;list-style:none}
+#info .sig li{padding:4px 0;border-top:1px solid var(--line)}#info .sig small{display:block;color:var(--mute)}
+#info li button{width:100%;text-align:left;margin-top:4px}
+details summary{cursor:pointer;min-height:27px}
+#about p{margin:4px 0 0}
+#gaps ul,#finds ul{margin:6px 0 0;padding-left:18px}#gaps li,#finds li{margin-bottom:6px;overflow-wrap:anywhere}#finds button{margin-top:4px}
+#fail{position:absolute;inset:0;display:grid;place-content:center;padding:30px;text-align:center}
+@media(max-width:760px){
+ body{grid-template-columns:minmax(0,1fr);grid-template-rows:55vh auto;height:auto;overflow:auto}
+ #stage{order:-1}#side{border:0}#controls{max-height:none}#list{max-height:50vh}
+ #info{top:auto;bottom:8px;right:8px;width:calc(100% - 16px);max-height:42%}
+}
+@media print{#side,#bar{display:none}body{display:block}#stage{height:100vh}}
+</style>
+</head>
+<body>
+<aside id="side" aria-label="Survey controls">
+ <section><h1 id="title"></h1><p class="meta" id="meta"></p></section>
+ <div id="controls">
+  <section>
+   <label class="field">Floor<select id="floor"></select></label>
+   <label class="field" id="explodeWrap">Spread floors apart<input id="explode" type="range" min="0" max="12" step="0.5" value="0"></label>
+  </section>
+  <section><h2>Systems</h2><div id="systems"></div></section>
+  <section><h2>Show</h2><div id="layers"></div></section>
+  <section id="about" hidden><details><summary>Survey summary</summary><p></p></details></section>
+  <section id="finds" hidden><details><summary></summary><ul></ul></details></section>
+  <section id="gaps" hidden><details><summary></summary><ul></ul></details></section>
+ </div>
+ <div id="listwrap">
+  <input id="q" type="search" placeholder="Search tag, name or room" aria-label="Search tag, name or room">
+  <div id="count" aria-live="polite"></div>
+  <ul id="list"></ul>
+ </div>
+</aside>
+<main id="stage" aria-label="3D view">
+ <div id="labels" aria-hidden="true"></div>
+ <div id="bar">
+  <button id="vReset">Fit view</button><button id="vTop">Top</button><button id="vFront">Front</button><button id="vShot">Save image</button>
+ </div>
+ <div id="tip" hidden></div>
+ <div id="info" role="region" aria-label="Selected item" hidden></div>
+ <div id="fail" hidden><p>This browser could not start the 3D view.<br>The item list and details still work.</p></div>
+</main>
+<script type="application/json" id="model">__MODEL__</script>
+<script>__THREE__</script>
+<script>
+"use strict";
+(() => {
+const M = JSON.parse(document.getElementById("model").textContent);
+const $ = id => document.getElementById(id);
+const el = (tag, props, ...kids) => { const e = Object.assign(document.createElement(tag), props || {}); e.append(...kids.filter(k => k != null)); return e; };
+const SYS = M.systems, sysOf = Object.fromEntries(SYS.map(s => [s.id, s]));
+const by = a => Object.fromEntries(a.map(o => [o.id, o]));
+const floors = by(M.floors), zones = by(M.zones);
+const items = [...M.equipment.map(e => ({...e, kind: "equipment"})), ...M.points.map(p => ({...p, kind: "point"}))];
+items.forEach(i => i.key = i.kind + ":" + i.id);
+const equip = Object.fromEntries(items.filter(i => i.kind === "equipment").map(i => [i.id, i]));
+const state = {floor: "", q: "", explode: M.floors.length > 1 ? 3 : 0, sel: null, sys: new Set(SYS.map(s => s.id)),
+  layers: {equipment: true, existing: true, new: true, unknown: true, rooms: true, feeds: true, tags: false}};
+const STATUS = {existing: "Existing", new: "New, to be supplied", unknown: "Not confirmed"};
+
+const findingText = f => [f.priority && f.priority[0].toUpperCase() + f.priority.slice(1) + " priority", f.location, f.observation, f.recommendation].filter(Boolean).map(t => t.replace(/\.$/, "")).join(". ") + ".";
+
+/* ---------- side panel ---------- */
+$("title").textContent = M.site.name;
+$("meta").textContent = M.site.meta.join(" · ");
+$("floor").append(el("option", {value: "", textContent: "All floors"}), ...M.floors.map(f => el("option", {value: f.id, textContent: f.name})));
+$("floor").onchange = e => { state.floor = e.target.value; refresh(); fit(); };
+$("explodeWrap").hidden = M.floors.length < 2;
+$("explode").value = state.explode;
+$("explode").oninput = e => { state.explode = +e.target.value; refresh(); };
+function toggle(host, text, swatch, n, on) {
+  const c = el("input", {type: "checkbox", checked: on !== false});
+  host.append(el("label", {}, c, swatch, el("span", {textContent: text}), n == null ? null : el("span", {className: "n", textContent: n})));
+  return c;
+}
+for (const s of SYS) {
+  const sw = el("span", {className: "sw"}); sw.style.background = s.color;
+  toggle($("systems"), s.name, sw, items.filter(i => i.system === s.id).length).onchange = e => { e.target.checked ? state.sys.add(s.id) : state.sys.delete(s.id); refresh(); };
+}
+const nPts = st => M.points.filter(p => p.status === st).length;
+for (const [k, text, shape, n] of [["equipment", "Equipment and panels", "", M.equipment.length], ["existing", "Existing devices", "dot", nPts("existing")],
+  ["new", "New devices", "dia", nPts("new")], ["unknown", "Devices, status not confirmed", "tri", nPts("unknown")], ["rooms", "Room names", null, null], ["feeds", "Supply links", null, null], ["tags", "Tags on items", null, null]]) {
+  if (n === 0 || (k === "feeds" && !M.equipment.some(e => e.fed_by))) continue;
+  toggle($("layers"), text, shape == null ? null : el("span", {className: "shape " + shape}), n, state.layers[k]).onchange = e => { state.layers[k] = e.target.checked; refresh(); };
+}
+if (items.some(i => i.approx.length)) $("layers").append(el("label", {}, el("span", {className: "shape apx"}), "Dashed outline: approximate"));
+if (M.notes.length) {
+  $("gaps").hidden = false;
+  $("gaps").querySelector("summary").textContent = "Survey gaps and assumptions (" + M.notes.length + ")";
+  $("gaps").querySelector("ul").append(...M.notes.map(g => el("li", {textContent: g})));
+}
+if (M.findings.length) {
+  $("finds").hidden = false;
+  $("finds").querySelector("summary").textContent = "Findings (" + M.findings.length + ")";
+  $("finds").querySelector("ul").append(...M.findings.map(f => { const li = el("li", {}, findingText(f)), t = items.find(i => f.tags.includes(i.id));
+    if (t) { const b = el("button", {textContent: "Show " + t.id}); b.onclick = () => select(t, true); li.append(el("br"), b); } return li; }));
+}
+if (M.site.summary) { $("about").hidden = false; $("about").querySelector("p").textContent = M.site.summary; }
+$("q").oninput = e => { state.q = e.target.value.trim().toLowerCase(); refresh(); };
+
+const where = i => i.floor ? [floors[i.floor].name, zones[i.zone] && zones[i.zone].name].filter(Boolean).join(", ") : "Location not recorded";
+const visible = i => (!state.floor || i.floor === state.floor) && state.sys.has(i.system) &&
+  (i.kind === "equipment" ? state.layers.equipment : state.layers[i.status]) &&
+  (!state.q || (i.id + " " + i.name + " " + i.type + " " + where(i)).toLowerCase().includes(state.q));
+
+function drawList() {
+  const v = items.filter(visible);
+  $("count").textContent = v.length + " of " + items.length + " items";
+  $("list").replaceChildren(...v.map(i => {
+    const sh = el("span", {className: "shape " + (i.kind === "equipment" ? "" : {existing: "dot", new: "dia", unknown: "tri"}[i.status])}); sh.style.background = sysOf[i.system].color;
+    const b = el("button", {}, sh, el("span", {className: "t"}, i.id, el("small", {textContent: [i.name, where(i)].filter(Boolean).join(" · ")})));
+    b.setAttribute("aria-current", state.sel === i); b.onclick = () => select(i, true);
+    return el("li", {}, b);
+  }));
+}
+function drawInfo() {
+  const box = $("info"), i = state.sel; box.hidden = !i; box.replaceChildren(); if (!i) return;
+  const close = el("button", {textContent: "Close"}); close.onclick = () => select(null);
+  const dl = el("dl"), row = (k, v) => v != null && v !== "" && dl.append(el("dt", {textContent: k}), el("dd", {textContent: v}));
+  row("Name", i.name); row("Type", i.type); row("System", sysOf[i.system].name); row("Location", where(i));
+  if (i.status) row("Status", STATUS[i.status]);
+  for (const [k, v] of i.details) row(k, v);
+  if (i.floor) row("Position", `x ${i.x.toFixed(1)}, y ${i.y.toFixed(1)}, z ${i.z.toFixed(1)} m`);
+  box.append(el("header", {}, el("h2", {textContent: i.id}), close), dl);
+  if (i.approx.length) box.append(el("p", {className: "note", textContent: "Approximate. Not in the survey: " + i.approx.join(", ") + "."}));
+  for (const f of M.findings) if (f.tags.includes(i.id)) box.append(el("p", {className: "note", textContent: findingText(f)}));
+  if ((i.signals || []).length) box.append(el("h2", {textContent: "Signals"}), el("ul", {className: "sig"}, ...i.signals.map(p => el("li", {}, el("b", {textContent: p.signal}), " " + (p.description || p.tag),
+    el("small", {textContent: [p.tag, p.range && "range " + p.range, p.unit, p.reading != null && p.reading !== "" && "reading " + p.reading, p.assumed && "assumed, not surveyed"].filter(Boolean).join(" · ")})))));
+  const links = (title, arr) => { if (arr.length) box.append(el("h2", {textContent: title}), el("ul", {}, ...arr.map(o => { const b = el("button", {textContent: o.id + (o.name ? " · " + o.name : "")}); b.onclick = () => select(o, true); return el("li", {}, b); }))); };
+  if (i.kind === "equipment") {
+    links("Devices", items.filter(p => p.kind === "point" && (p.asset === i.id || p.panel === i.id)));
+    links("Supplied by", equip[i.fed_by] ? [equip[i.fed_by]] : []);
+    links("Supplies", items.filter(e => e.fed_by === i.id));
+  } else { links("Installed on", equip[i.asset] ? [equip[i.asset]] : []); links("Wired to", equip[i.panel] ? [equip[i.panel]] : []); }
+  box.scrollTop = 0;
+}
+function select(i, fly) {
+  // An item picked through a link may be on a hidden floor or filtered out: reveal it.
+  if (i && !visible(i)) {
+    if (i.floor && state.floor && state.floor !== i.floor) { state.floor = i.floor; $("floor").value = i.floor; }
+    if (state.q) { state.q = ""; $("q").value = ""; }
+  }
+  state.sel = i; refresh(); drawInfo(); if (i && fly && i.mesh) { flyTo(i); if (innerWidth <= 760) $("stage").scrollIntoView(); }
+}
+addEventListener("keydown", e => { if (e.key === "Escape" && state.sel) select(null); });
+
+/* ---------- 3D ---------- */
+let refresh = drawList, fit = () => {}, flyTo = () => {};
+let renderer;
+try { renderer = new THREE.WebGLRenderer({antialias: true}); } catch (e) { $("fail").hidden = false; $("bar").hidden = true; }
+if (renderer) start3d();
+refresh();
+
+function start3d() {
+const T = THREE, stage = $("stage"), scene = new T.Scene(), V = (x, y, z) => new T.Vector3(x, z, -y); // survey: x east, y north, z up
+scene.background = new T.Color("#eef2f5");
+const cam = new T.PerspectiveCamera(45, 1, 0.1, 5000), ctl = new T.OrbitControls(cam, renderer.domElement);
+ctl.enableDamping = true; ctl.maxPolarAngle = Math.PI * 0.495;
+stage.prepend(renderer.domElement); renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+scene.add(new T.HemisphereLight("#ffffff", "#b9c4cd", 2.4));
+const sun = new T.DirectionalLight("#ffffff", 1.6); sun.position.set(40, 80, 30); scene.add(sun);
+let dirty = true;
+
+const levels = [...new Set(M.floors.map(f => f.elev))].sort((a, b) => a - b);
+const groups = {}, meshes = [], labels = [];
+const shape = poly => { const s = new T.Shape(); poly.forEach(([x, y], n) => n ? s.lineTo(x, y) : s.moveTo(x, y)); s.closePath(); return s; };
+const flat = (geo, mat) => { const m = new T.Mesh(geo, mat); m.rotation.x = -Math.PI / 2; return m; };
+const edges = (geo, color, opacity) => new T.LineSegments(new T.EdgesGeometry(geo), new T.LineBasicMaterial({color, transparent: true, opacity}));
+const slabs = [];
+for (const f of M.floors) {
+  const b = f, g = new T.Group(); groups[f.id] = g; scene.add(g);
+  const outline = shape([[b.x, b.y], [b.x + b.w, b.y], [b.x + b.w, b.y + b.d], [b.x, b.y + b.d]]);
+  const mat = new T.MeshLambertMaterial({color: "#ffffff", transparent: true, side: T.DoubleSide, depthWrite: false});
+  const slab = flat(new T.ShapeGeometry(outline), mat); slab.position.y = -0.03; slab.renderOrder = -2; g.add(slab); slabs.push(mat);
+  const shell = edges(new T.ExtrudeGeometry(outline, {depth: f.h, bevelEnabled: false}), "#5b6b7a", 0.55); shell.rotation.x = -Math.PI / 2; g.add(shell);
+}
+for (const s of M.zones) {
+  s.poly = [[s.x, s.y], [s.x + s.w, s.y], [s.x + s.w, s.y + s.d], [s.x, s.y + s.d]];
+  const g = groups[s.floor], f = floors[s.floor], sh = shape(s.poly), wallH = Math.min(f.h * 0.9, 3);
+  const geo = new T.ExtrudeGeometry(sh, {depth: wallH, bevelEnabled: false});
+  const wall = flat(geo, new T.MeshLambertMaterial({color: "#8fa3b5", transparent: true, opacity: 0.1, side: T.DoubleSide, depthWrite: false})); wall.renderOrder = -1;
+  const ln = edges(geo, "#7d8f9f", s.approx ? 0.3 : 0.65); ln.rotation.x = -Math.PI / 2; g.add(wall, ln);
+  const c = s.poly.reduce((a, p) => [a[0] + p[0] / s.poly.length, a[1] + p[1] / s.poly.length], [0, 0]);
+  labels.push({el: el("span", {textContent: s.name}), floor: s.floor, pos: V(c[0], c[1], 0.1), type: "room"});
+}
+const ptSize = Math.min(0.45, Math.max(0.2, Math.max(...M.floors.map(b => Math.max(b.w, b.d))) / 130));
+const ptGeo = {existing: new T.SphereGeometry(ptSize, 18, 12), new: new T.OctahedronGeometry(ptSize * 1.3), unknown: new T.TetrahedronGeometry(ptSize * 1.5)};
+for (const i of items) {
+  if (!i.floor) continue;
+  const color = sysOf[i.system].color; let geo, top;
+  if (i.kind === "equipment") { geo = i.round ? new T.CylinderGeometry(Math.min(i.w, i.d) / 2, Math.min(i.w, i.d) / 2, i.h, 28) : new T.BoxGeometry(i.w, i.h, i.d); top = i.h; }
+  else { geo = ptGeo[i.status]; top = ptSize; }
+  const m = new T.Mesh(geo, new T.MeshLambertMaterial({color}));
+  const apx = i.approx.length > 0; m.position.copy(V(i.x, i.y, i.z + (i.kind === "equipment" ? i.h / 2 : 0))); m.userData = i; i.mesh = m; groups[i.floor].add(m); meshes.push(m);
+  if (i.kind === "equipment" || apx) {
+    const o = i.kind === "equipment" ? [i.w, i.h, i.d].map(v => v + (apx ? 0.16 : 0.01)) : [ptSize * 3, ptSize * 3, ptSize * 3];
+    const mat = apx ? new T.LineDashedMaterial({color: "#33414e", dashSize: 0.18, gapSize: 0.13}) : new T.LineBasicMaterial({color: "#1c2733", transparent: true, opacity: 0.35});
+    if (!(i.round && !apx)) { const ln = new T.LineSegments(new T.EdgesGeometry(new T.BoxGeometry(...o)), mat); if (apx) ln.computeLineDistances(); m.add(ln); }
+  }
+  labels.push({el: el("span", {textContent: i.id}), floor: i.floor, pos: V(i.x, i.y, i.z + top + 0.25), type: "tag", item: i});
+}
+$("labels").append(...labels.map(l => l.el));
+const links = []; // supply links, drawn as a riser and two horizontal runs
+for (const e of M.equipment) { const src = equip[e.fed_by]; if (!src || !src.mesh || !equip[e.id].mesh) continue;
+  const ln = new T.Line(new T.BufferGeometry(), new T.LineBasicMaterial({color: sysOf[e.system].color})); scene.add(ln); links.push({ln, a: src, b: equip[e.id]});
+}
+const halo = new T.LineSegments(new T.EdgesGeometry(new T.BoxGeometry(1, 1, 1)), new T.LineBasicMaterial({color: "#d1005d", depthTest: false})); halo.renderOrder = 9; halo.visible = false; scene.add(halo);
+
+const box = new T.Box3();
+function bounds() {
+  box.makeEmpty();
+  for (const f of M.floors) if (!state.floor || state.floor === f.id) { const b = f, y = groups[f.id].position.y;
+    box.expandByPoint(new T.Vector3(b.x, y, -b.y)); box.expandByPoint(new T.Vector3(b.x + b.w, y + f.h, -b.y - b.d)); }
+  return box;
+}
+function look(dir) {
+  const b = bounds(), c = b.getCenter(new T.Vector3()), d = dir.clone().normalize(), up = new T.Vector3(0, 1, 0);
+  const right = new T.Vector3().crossVectors(up, d); if (right.lengthSq() < 1e-6) right.set(1, 0, 0); right.normalize();
+  const top = new T.Vector3().crossVectors(d, right), tv = Math.tan(cam.fov * Math.PI / 360), th = tv * cam.aspect; let dist = 1;
+  for (const x of [b.min.x, b.max.x]) for (const y of [b.min.y, b.max.y]) for (const z of [b.min.z, b.max.z]) {
+    const p = new T.Vector3(x, y, z).sub(c); dist = Math.max(dist, p.dot(d) + Math.abs(p.dot(right)) / th, p.dot(d) + Math.abs(p.dot(top)) / tv); }
+  ctl.target.copy(c); cam.position.copy(c).addScaledVector(d, dist * 1.1); ctl.update(); dirty = true;
+}
+fit = () => look(new T.Vector3(0.55, 0.75, 0.9));
+flyTo = i => { const p = i.mesh.getWorldPosition(new T.Vector3()), d = cam.position.clone().sub(ctl.target).normalize(); const r = i.kind === "equipment" ? Math.max(i.w, i.d, i.h) : 1;
+  ctl.target.copy(p); cam.position.copy(p).addScaledVector(d, Math.max(12, r * 5)); dirty = true; };
+$("vReset").onclick = () => fit(); $("vTop").onclick = () => look(new T.Vector3(0, 1, 0.001)); $("vFront").onclick = () => look(new T.Vector3(0, 0.12, 1));
+
+refresh = () => {
+  for (const f of M.floors) { const g = groups[f.id]; g.position.y = f.elev + levels.indexOf(f.elev) * state.explode; g.visible = !state.floor || state.floor === f.id; }
+  slabs.forEach(m => m.opacity = state.floor || M.floors.length === 1 ? 0.95 : 0.45);
+  for (const m of meshes) m.visible = visible(m.userData);
+  scene.updateMatrixWorld(true);
+  for (const l of links) { l.ln.visible = state.layers.feeds && visible(l.a) && visible(l.b); if (!l.ln.visible) continue;
+    const a = l.a.mesh.getWorldPosition(new T.Vector3()), b = l.b.mesh.getWorldPosition(new T.Vector3()); a.y += l.a.h / 2; b.y += l.b.h / 2;
+    const y = Math.max(a.y, b.y) + 0.35; l.ln.geometry.setFromPoints([a, new T.Vector3(a.x, y, a.z), new T.Vector3(b.x, y, a.z), new T.Vector3(b.x, y, b.z), b]); l.ln.geometry.computeBoundingSphere(); }
+  const s = state.sel; halo.visible = !!s && !!s.mesh && s.mesh.visible && groups[s.floor].visible;
+  if (halo.visible) { s.mesh.getWorldPosition(halo.position); s.kind === "equipment" ? halo.scale.set(s.w + 0.4, s.h + 0.4, s.d + 0.4) : halo.scale.setScalar(ptSize * 4); }
+  drawList(); dirty = true;
+};
+function drawLabels(w, h) {
+  const taken = [], p = new T.Vector3();
+  const rank = l => l.item && l.item === state.sel ? 0 : l.type === "tag" ? 1 : 2;
+  for (const l of [...labels].sort((a, b) => rank(a) - rank(b))) {
+    const sel = rank(l) === 0; let on = groups[l.floor].visible && (l.type === "room" ? state.layers.rooms : sel || state.layers.tags) && (!l.item || l.item.mesh.visible);
+    if (on) { p.copy(l.pos); p.y += groups[l.floor].position.y; p.project(cam); const x = (p.x + 1) / 2 * w, y = (1 - p.y) / 2 * h; 
+      l.w = l.w || (l.el.textContent.length * 6.6 + 12); const r = [x - l.w / 2, y - 10, x + l.w / 2, y + 10];
+      on = p.z < 1 && r[0] > 0 && r[2] < w && r[1] > 0 && r[3] < h && !taken.some(t => r[0] < t[2] && r[2] > t[0] && r[1] < t[3] && r[3] > t[1]);
+      if (on) { taken.push(r); l.x = x; l.y = y; l.el.style.transform = `translate(${x}px,${y}px) translate(-50%,-50%)`; } }
+    l.el.hidden = !on; l.el.className = sel ? "sel" : "";
+  }
+}
+let W = 0, H = 0;
+function size() { const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h || (w === W && h === H)) return; const first = !W; W = w; H = h; renderer.setSize(w, h); cam.aspect = w / h; cam.updateProjectionMatrix(); first ? fit() : dirty = true; }
+new ResizeObserver(size).observe(stage);
+ctl.addEventListener("change", () => dirty = true);
+refresh(); size();
+(function loop() { requestAnimationFrame(loop); ctl.update(); if (dirty && W) { dirty = false; renderer.render(scene, cam); drawLabels(W, H); } })();
+
+const ray = new T.Raycaster(), mouse = new T.Vector2(), cv = renderer.domElement;
+const hit = e => { const r = cv.getBoundingClientRect(); mouse.set((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2); ray.setFromCamera(mouse, cam);
+  const h = ray.intersectObjects(meshes.filter(m => m.visible && groups[m.userData.floor].visible), false);
+  // Points sit on equipment, so prefer a point that is close to the front surface.
+  const pt = h.find(x => x.object.userData.kind === "point" && x.distance < h[0].distance + 1); const o = pt || h[0]; return o ? o.object.userData : null; };
+let down = null;
+cv.addEventListener("pointerdown", e => down = [e.clientX, e.clientY]);
+cv.addEventListener("pointerup", e => { if (down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 5) select(hit(e)); down = null; });
+cv.addEventListener("pointermove", e => { if (e.buttons || e.pointerType === "touch") return void ($("tip").hidden = true); const i = hit(e), t = $("tip"); t.hidden = !i; cv.style.cursor = i ? "pointer" : "grab"; if (i) { const r = stage.getBoundingClientRect(); t.textContent = i.id + (i.name ? " · " + i.name : ""); t.style.left = Math.min(e.clientX - r.left + 14, r.width - 200) + "px"; t.style.top = Math.min(e.clientY - r.top + 14, r.height - 40) + "px"; } });
+cv.addEventListener("pointerleave", () => $("tip").hidden = true);
+$("vShot").onclick = () => { // 3D picture plus the visible labels, so the image can go in the report
+  renderer.render(scene, cam); drawLabels(W, H);
+  const out = el("canvas", {width: cv.width, height: cv.height}), g = out.getContext("2d"), k = cv.width / W; g.drawImage(cv, 0, 0); g.scale(k, k); g.font = "12px system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
+  for (const l of labels) if (!l.el.hidden) { const sel = l.el.className === "sel", w = g.measureText(l.el.textContent).width + 10; g.fillStyle = sel ? "#1c2733" : "rgba(255,255,255,.86)"; g.fillRect(l.x - w / 2, l.y - 9, w, 18); g.fillStyle = sel ? "#fff" : "#33414e"; g.fillText(l.el.textContent, l.x, l.y); }
+  const a = el("a", {download: (M.site.name.replace(/[^\w-]+/g, "-") || "site") + "-3d.png"}); a.href = out.toDataURL("image/png"); a.click(); };
+}
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,58 @@
+---
+name: io-summary
+description: Prepares an IO summary and IO list (AI, AO, DI, DO and Modbus or BACnet points) from building or plant site survey data, with panel totals, spare capacity and module counts. Use it whenever someone asks for an IO summary, IO list, point list, points schedule, IO count or controller, DDC, PLC or RTU sizing for water, electrical, HVAC or air quality monitoring, or for a digital twin or BMS in any building or plant, such as a hospital, factory, warehouse, data centre, laboratory, hotel or office, even if they only give rough survey notes or an equipment list.
+---
+
+# IO summary
+
+Turns a site survey into an Excel workbook that says which signals are needed, where they connect, and how many controller modules they take. Points seen on site and points added from standard practice stay clearly apart, because the count is used to buy hardware.
+
+## Steps
+
+1. **Get the survey into `survey.json`.** If the person already has one, use it. Otherwise convert their notes, spreadsheet, photos or PDF using [references/survey-format.md](references/survey-format.md). One entry per physical item: "3 AHUs" becomes three assets. Record only what the source says and put unknowns in `gaps`.
+
+2. **Fill in missing points, if needed.** When equipment is listed without signals, run:
+
+   ```
+   python3 scripts/suggest_points.py survey.json survey-with-points.json
+   ```
+
+   It adds standard monitoring points for 63 equipment types, marks each `assumed: true`, and writes a new file. Equipment that already has a device is left alone. Add `--include-control` only when the person wants the system to start, stop or adjust equipment; a digital twin normally only reads. Lifts, fire pumps, gas detection, medical equipment and similar safety items stay read only even with this option. Use `--panel TAG` when the survey has several panels, or set `panel` on each new device yourself.
+
+   For anything reported as not matched, choose points with [references/io-rules.md](references/io-rules.md), add them to the JSON, and mark them `assumed: true`. If the name was only a spelling or local variant, correct the asset's `type` and run again.
+
+3. **Build the workbook** from the file with points, or from the original if step 2 was not needed:
+
+   ```
+   python3 scripts/io_summary.py survey-with-points.json io-summary.xlsx --csv io-list.csv
+   ```
+
+   An error means the totals would be wrong, so fix the survey and run again. A warning is an open question for the site.
+
+4. **Review before handing over.** Read the Checks sheet, then check for these:
+   - The same value counted twice, for example a breaker panel and its separate meter both giving kW.
+   - A panel that is far from its devices, or `UNASSIGNED`.
+   - A packaged machine wired point by point when it has a communication port.
+   - A command on a lift, fire pump, gas detector, medical gas or other life-safety system. Leave these as monitoring only.
+
+5. **Report** the totals per panel, how many points are assumed, and the few checks that could change the count most. Give the person the workbook, and `survey-with-points.json` if you made one. The BOM and 3D page skills should read that same file so all outputs agree.
+
+## What the workbook holds
+
+| Sheet | Content |
+|---|---|
+| Summary | Counts of AI, AO, DI, DO and COMM by panel, system and asset |
+| IO List | One row per point |
+| Modules | Spare allowance and module counts per panel. Yellow cells can be edited |
+| Network | Devices and points per protocol, and RS-485 trunks needed |
+| Checks | Open questions, survey gaps and assumptions |
+
+Column meanings are in [references/output-columns.md](references/output-columns.md). Read it when another tool or skill will use the output.
+
+## Defaults
+
+Spare is 20%. Modules are AI 8, AO 4, DI 16 and DO 8 channels, sized separately for each panel. Both are set in the survey's `design` section. These are common values, not a rule: use the project specification or the chosen controller's datasheet when there is one.
+
+The scripts need Python 3.9 or later and `openpyxl` (`pip install openpyxl`). LibreOffice is optional; it stores the formula results so that previews show numbers.
+
+This is a survey-stage estimate. A qualified engineer should check it before anything is ordered or wired, and nobody should open a live electrical panel to complete it.

@@ -1,0 +1,10 @@
+Made-up site: Example Bottling Plant, one hall + utility room, visit 12 Feb
+
+Electrical room: main incomer 1000A 3 phase. no meter. want energy meter with CT 1000/5, modbus. about 6m to new panel
+4 machine feeders 100A 3ph each, meters already there (modbus, make not readable). bus cable to the new panel still needed, not measured
+Water: incoming pipe, size not visible (lagged). needs flow meter with pulse output. 45m cable to panel
+softener outlet pressure - maybe add a pressure transmitter, client will decide
+Compressor room: 2 air temp/humidity sensors 4-20mA (2 signals each), 30m and 35m
+Hall: dust sensor modbus x3, 50m, 20m, 20m daisy chain, area gets washed down
+new panel in electrical room. wifi available, IT not contacted
+no shutdown except sunday

@@ -1,0 +1,35 @@
+﻿category,description,spec,qty,unit,make_model_offered,unit_price,lead_time,status
+Field devices,Three-phase energy meter,"Modbus RTU, CT operated 600/5 A",1,No.,,,,Survey
+Field devices,Pressure transmitter,"0-10 bar, 4-20 mA",1,No.,,,,Survey
+Field devices,Tank level transmitter,"0-4 m, 4-20 mA",1,No.,,,,Survey
+Field devices,Water meter,"DN50, pulse output 10 L/pulse",1,No.,,,,Survey
+Field devices,Duct temperature sensor,"0-50 °C, 4-20 mA",2,No.,,,,Survey
+Field devices,Differential pressure switch,"20-300 Pa, volt-free contact",1,No.,,,,Survey
+Field devices,Chilled water valve actuator,"0-10 V control, 0-10 V feedback",1,No.,,,,Survey
+Field devices,Indoor air quality sensor,"CO2, PM2.5, temperature, humidity, Modbus RTU",3,No.,,,,Survey
+Meters and field accessories,Current transformer,"600/5 A, class 1 or better, split core where the supply cannot be shut down",3,No.,,,,Confirm first
+Meters and field accessories,CT shorting terminal block and fused voltage tap,To suit the meter,1,Set,,,,Allowance
+Meters and field accessories,Instrument isolation valve and pipe tapping,Thread size to suit the transmitter,1,Set,,,,Allowance
+Meters and field accessories,Isolation valve for inline meter,DN50,2,No.,,,,Allowance
+Meters and field accessories,Strainer and pipe fittings for inline meter,DN50,1,Set,,,,Allowance
+Meters and field accessories,Duct pressure probe and tubing kit,Two probes with flexible tube,1,Set,,,,Allowance
+Meters and field accessories,Actuator to valve mounting kit,"To suit the existing valve make, stroke and closing force",1,Set,,,,Confirm first
+Panels and control,New controller panel,,1,No.,,,,Confirm first
+Panels and control,"Power supply, 24 V DC",Size for the connected load plus 25%,1,No.,,,,Allowance
+Panels and control,Incoming breaker and surge protection,To suit the panel supply,1,Set,,,,Allowance
+Panels and control,Terminal block,"2.5 mm², DIN rail",38,No.,,,,Allowance
+I/O modules,"AI module, 8 channels",,1,No.,,,,Survey
+I/O modules,"AO module, 4 channels",,1,No.,,,,Survey
+I/O modules,"DI module, 16 channels",,1,No.,,,,Survey
+I/O modules,"DO module, 8 channels",,1,No.,,,,Survey
+Cable and containment,2-core shielded 1.0 mm²,,148,m,,,,Survey
+Cable and containment,4-core control 1.0 mm²,,53,m,,,,Confirm first
+Cable and containment,RS-485 shielded twisted pair,,82,m,,,,Survey
+Cable and containment,Conduit or cable tray with fixings,Type and size to suit the area,256,m,,,,Confirm first
+Cable and containment,Cable gland,Size to suit the cable,26,No.,,,,Allowance
+Cable and containment,Engraved or printed tag label,,38,No.,,,,Allowance
+Network,Network outlet and patch lead for panel,Cat 6,1,Set,,,,Allowance
+Network,RS-485 end-of-line resistor,120 ohm,2,No.,,,,Allowance
+Software,Digital twin or monitoring platform licence,At least 30 data points,1,Lot,,,,Confirm first
+Services,Installation and wiring,,1,Lot,,,,Allowance
+Services,"Programming, point testing and handover",,1,Lot,,,,Allowance

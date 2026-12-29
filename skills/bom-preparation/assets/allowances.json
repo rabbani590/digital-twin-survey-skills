@@ -1,0 +1,52 @@
+{
+  "about": "Accessories added to the BOM as allowances. Edit to match local practice. 'match' and 'unless' are regular expressions tested, ignoring case, on a new device's description and spec. The first qty is per device; 'phases' means one per phase. {dn} and {ct} are filled from the survey. 'confirm': true marks the line Confirm first.",
+  "per_device": [
+    {
+      "systems": ["electrical"], "match": "\\bCTs?\\b|current transformer", "unless": "CTs? included|with CTs|direct connected",
+      "items": [
+        {"category": "Meters and field accessories", "description": "Current transformer", "spec": "{ct}, class 1 or better, split core where the supply cannot be shut down", "qty": "phases", "unit": "No.", "confirm": true, "note": "Check whether the meter price already includes CTs. A qualified electrician must confirm the ratio and busbar or cable size."},
+        {"category": "Meters and field accessories", "description": "CT shorting terminal block and fused voltage tap", "spec": "To suit the meter", "qty": 1, "unit": "Set", "note": "Fitting needs a planned shutdown or an approved live-work method."}
+      ]
+    },
+    {
+      "systems": ["water"], "match": "water meter|flow ?meter", "unless": "clamp[- ]?on|existing",
+      "items": [
+        {"category": "Meters and field accessories", "description": "Isolation valve for inline meter", "spec": "{dn}", "qty": 2, "unit": "No.", "note": "Omit if valves already exist on both sides of the meter position."},
+        {"category": "Meters and field accessories", "description": "Strainer and pipe fittings for inline meter", "spec": "{dn}", "qty": 1, "unit": "Set", "note": "Allow the straight pipe lengths the meter maker asks for."}
+      ]
+    },
+    {
+      "systems": ["water", "hvac"], "match": "(?<!differential )pressure (transmitter|sensor|transducer)", "unless": "duct|room",
+      "items": [
+        {"category": "Meters and field accessories", "description": "Instrument isolation valve and pipe tapping", "spec": "Thread size to suit the transmitter", "qty": 1, "unit": "Set", "note": "Omit if a spare gauge tapping with a valve exists."}
+      ]
+    },
+    {
+      "systems": ["hvac", "water"], "match": "(pipe|immersion|chilled water|hot water) temperature",
+      "items": [
+        {"category": "Meters and field accessories", "description": "Thermowell", "spec": "Length to suit pipe {dn}", "qty": 1, "unit": "No.", "note": "Not needed for a strap-on sensor."}
+      ]
+    },
+    {
+      "systems": ["hvac"], "match": "differential pressure|duct (static )?pressure", "unless": "liquid|water",
+      "items": [
+        {"category": "Meters and field accessories", "description": "Duct pressure probe and tubing kit", "spec": "Two probes with flexible tube", "qty": 1, "unit": "Set", "note": "Often supplied with the instrument."}
+      ]
+    },
+    {
+      "systems": ["hvac"], "match": "valve actuator",
+      "items": [
+        {"category": "Meters and field accessories", "description": "Actuator to valve mounting kit", "spec": "To suit the existing valve make, stroke and closing force", "qty": 1, "unit": "Set", "confirm": true, "note": "The valve make and size must be recorded before the actuator is ordered."}
+      ]
+    }
+  ],
+  "per_new_panel": [
+    {"category": "Panels and control", "description": "Power supply, 24 V DC", "spec": "Size for the connected load plus 25%", "qty": 1, "unit": "No.", "note": "May be part of the panel price."},
+    {"category": "Panels and control", "description": "Incoming breaker and surge protection", "spec": "To suit the panel supply", "qty": 1, "unit": "Set", "note": "May be part of the panel price."}
+  ],
+  "network": {
+    "lan": {"description": "Network outlet and patch lead for panel", "spec": "Cat 6", "unit": "Set", "note": "Site IT must approve the port and address."},
+    "wifi": {"description": "Industrial Wi-Fi client for panel", "spec": "To suit the site network", "unit": "No.", "note": "Check signal at the panel. Site IT must approve."},
+    "cellular": {"description": "Industrial 4G/5G router with antenna", "spec": "Dual SIM preferred", "unit": "No.", "note": "Check signal at the panel. SIM and data plan are not included."}
+  }
+}
