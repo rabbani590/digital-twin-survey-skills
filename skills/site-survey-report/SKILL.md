@@ -85,6 +85,8 @@ When someone asks "what did we miss?" or sends notes during the visit:
    python3 <skill folder>/scripts/survey_report.py survey.json site-survey-report.docx
    ```
 
+   Add `--pdf` to save a PDF beside it. This needs LibreOffice.
+
    This needs `python-docx`, and `pillow` when there are photos. Open the result and check it before you hand it over. A `company-profile.json` beside the survey adds the company's logo, document number and colour.
 7. **Hand over** the report and `survey.json`. Tell the user the high priority findings and the open gaps.
 

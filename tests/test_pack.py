@@ -147,6 +147,8 @@ class Pack(unittest.TestCase):
                 run("bom-preparation/scripts/bom.py", filled, self.out / "bom.xlsx", "--io", self.out / "io.xlsx")
                 run("digital-twin-3d/scripts/build_3d_page.py", filled, "-o", self.out / "t.html")
                 run("solution-document/scripts/solution_document.py", filled, self.out / "s.docx")
+                run("technical-specification/scripts/specification.py", filled, self.out / "spec.docx", "--bom", self.out / "bom.xlsx")
+                self.assertIn("no end date", run("implementation-plan/scripts/implementation_plan.py", filled, self.out / "plan.docx"))
 
 
 if __name__ == "__main__":
