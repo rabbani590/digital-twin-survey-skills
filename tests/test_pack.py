@@ -212,6 +212,14 @@ class Pack(unittest.TestCase):
                 run("technical-specification/scripts/specification.py", filled, self.out / "spec.docx", "--bom", self.out / "bom.xlsx")
                 self.assertIn("no end date", run("implementation-plan/scripts/implementation_plan.py", filled, self.out / "plan.docx"))
 
+    def test_engineering_samples_are_up_to_date(self):
+        r = subprocess.run([sys.executable, str(ROOT / "tests" / "make_samples.py"), str(self.out / "samples")], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        kept, made = ROOT / "examples" / "engineering", self.out / "samples"
+        names = lambda folder: sorted(f.relative_to(folder).as_posix() for f in folder.rglob("*") if f.is_file())
+        self.assertEqual(names(kept), names(made))
+        self.assertEqual((kept / "survey.json").read_text(encoding="utf-8"), (made / "survey.json").read_text(encoding="utf-8"))
+
 
 if __name__ == "__main__":
     unittest.main()

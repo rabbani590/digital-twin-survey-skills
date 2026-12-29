@@ -322,6 +322,24 @@ The checklists cover these types. Other sites get general questions.
 - For ROI, give 12 months of energy and water bills, the maintenance cost and the quotation.
 - Correct mistakes in the chat, not in the Excel file, so that every document changes with it.
 
+### Sample files
+
+Everything in [examples](examples) comes from one made-up clinic. The survey report, IO summary, BOM, 3D page and proposal are in the main folder. The engineering samples are in [examples/engineering](examples/engineering), made from [its own copy of the survey](examples/engineering/survey.json) with invented measurements, bills and answers:
+
+| Skill | Sample |
+|---|---|
+| Document reader | [Two documents that disagree](examples/engineering/document-reader/source), the [register of values](examples/engineering/document-reader/register.xlsx) and the [survey made from them](examples/engineering/document-reader/survey.json) |
+| Engineering calculations | [Workbook](examples/engineering/calculations.xlsx) |
+| Calculation check | [Second calculation](examples/engineering/calculation-check.xlsx) |
+| Evidence score | [Scores](examples/engineering/evidence-scores.xlsx) |
+| Engineering design | [Five drafts](examples/engineering/engineering-design) |
+| Testing and handover | [Schedule, procedures, a partly filled test record and its report](examples/engineering/testing-handover) |
+| Protocol test | [Connection list](examples/engineering/protocol-test-connection-list.xlsx), with nothing filled in and no device read |
+| Security of the control network | [Answers](examples/engineering/security-answers.xlsx) and [report](examples/engineering/security-assessment.docx) |
+| Engineering hours | [Log](examples/engineering/hours-log.xlsx) and [report](examples/engineering/hours-report.xlsx) |
+
+The test results, hours and answers are invented to show the layout. Don't use them as typical values.
+
 ### Run the scripts yourself
 
 These commands use the made-up clinic in [examples](examples):
@@ -368,12 +386,13 @@ Changes in each version are in [CHANGELOG.md](CHANGELOG.md).
 
 Corrections from people who do this work are welcome, above all for the checklists in `skills/site-survey-report/references` and the point templates in `skills/io-summary/references`. Use made-up data in examples.
 
-Files in `shared/` are copied into the skills, and all skills are packed into the install file. After a change, run:
+Files in `shared/` are copied into the skills, and all skills are packed into the install file. `make_samples.py` makes the engineering samples again. After a change, run:
 
 ```bash
 python3 tests/sync_shared.py
 python3 skills/site-survey-report/scripts/make_form.py --web docs
 python3 tests/build_plugin.py
+python3 tests/make_samples.py
 python3 -m unittest discover -s tests
 ```
 

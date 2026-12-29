@@ -1,0 +1,136 @@
+{
+ "project": {
+  "name": "Example Clinic, from documents",
+  "sources": [
+   "pump-list.xlsx"
+  ]
+ },
+ "design": {},
+ "floors": [],
+ "zones": [],
+ "assets": [
+  {
+   "tag": "P-01",
+   "name": "Booster pump 1",
+   "value_sources": {
+    "name": {
+     "file": "pump-list.xlsx",
+     "place": "Pumps row 2",
+     "method": "table",
+     "confidence": "high",
+     "checked": false
+    },
+    "engineering.rated_flow_m3h": {
+     "file": "pump-list.xlsx",
+     "place": "Pumps row 2",
+     "method": "table",
+     "confidence": "high",
+     "checked": false,
+     "as_written": "233 lpm"
+    },
+    "engineering.motor_kw": {
+     "file": "pump-list.xlsx",
+     "place": "Pumps row 2",
+     "method": "table",
+     "confidence": "high",
+     "checked": false,
+     "as_written": "7.5 hp"
+    },
+    "type": {
+     "file": "user",
+     "place": "",
+     "method": "told",
+     "confidence": "high",
+     "checked": false
+    },
+    "system": {
+     "file": "user",
+     "place": "",
+     "method": "told",
+     "confidence": "high",
+     "checked": false
+    }
+   },
+   "engineering": {
+    "rated_flow_m3h": 13.98,
+    "motor_kw": 5.59275
+   },
+   "type": "pump",
+   "system": "water"
+  },
+  {
+   "tag": "P-02",
+   "name": "Booster pump 2",
+   "value_sources": {
+    "name": {
+     "file": "pump-list.xlsx",
+     "place": "Pumps row 3",
+     "method": "table",
+     "confidence": "high",
+     "checked": false
+    },
+    "make": {
+     "file": "pump-list.xlsx",
+     "place": "Pumps row 3",
+     "method": "table",
+     "confidence": "high",
+     "checked": false
+    },
+    "engineering.rated_flow_m3h": {
+     "file": "pump-list.xlsx",
+     "place": "Pumps row 3",
+     "method": "table",
+     "confidence": "high",
+     "checked": false,
+     "as_written": "233 lpm"
+    },
+    "engineering.motor_kw": {
+     "file": "pump-list.xlsx",
+     "place": "Pumps row 3",
+     "method": "table",
+     "confidence": "high",
+     "checked": false,
+     "as_written": "7.5 hp"
+    },
+    "type": {
+     "file": "user",
+     "place": "",
+     "method": "told",
+     "confidence": "high",
+     "checked": false
+    },
+    "system": {
+     "file": "user",
+     "place": "",
+     "method": "told",
+     "confidence": "high",
+     "checked": false
+    }
+   },
+   "make": "Example Pumps",
+   "engineering": {
+    "rated_flow_m3h": 13.98,
+    "motor_kw": 5.59275
+   },
+   "type": "pump",
+   "system": "water"
+  }
+ ],
+ "panels": [],
+ "devices": [],
+ "points": [],
+ "findings": [],
+ "gaps": [
+  {
+   "item": "P-01 make: the documents disagree: 'Example Pumps' (pump-list.xlsx, Pumps row 2) and 'Sample Flow' (site-notes.docx, paragraph 2)",
+   "why_it_matters": "No value was used",
+   "action": "Find out which document is right",
+   "owner": "Surveyor"
+  }
+ ],
+ "boundaries": [],
+ "network_nodes": [],
+ "decisions": [],
+ "risks": [],
+ "consumption": []
+}
