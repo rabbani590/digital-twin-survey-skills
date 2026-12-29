@@ -60,7 +60,7 @@ Use these only when the source says so. Every one is optional.
 | `network_zone` | Panels with the same zone share one network connection |
 | `gateway_count` | The number of gateways, when the client or a radio survey has settled it |
 | `address` | On a device: its bus address or IP address, as seen on site. Leave it out when nobody read it. Never record a password |
-| `power_w` | On a device: its power use in watts, from the nameplate or the datasheet |
+| `power_w` | On a device: its power use in watts, from the nameplate or the datasheet. Watts of a mains device or an electrical meter stay out of the 24 V panel supply, unless its `spec` says 24 V |
 | `register` | On a `COMM` point: its register, object or topic, from the maker's list |
 | `poll_seconds` | In `design`: seconds between two readings sent to the platform, when the client has agreed it |
 | `engineering` | On an asset: numbers for calculations. See the list below |

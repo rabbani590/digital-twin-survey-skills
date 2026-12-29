@@ -1,6 +1,7 @@
 """Run: python3 -m unittest discover -s tests   (from the skill folder). All sites and figures are invented."""
 import json
 import pathlib
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -80,6 +81,38 @@ class Engineering(unittest.TestCase):
         self.assertEqual(state(protocol="BACnet/IP"), "Not listed")
         self.assertEqual(state(protocol="Modbus"), "To confirm")
 
+    def test_uneven_trunks(self):
+        self.assertEqual(en.busiest([100, 1, 1], 2), 100)  # one meter cannot be split over two trunks
+        self.assertEqual(en.busiest([2] * 40, 2), 40)
+        devices = [dev(f"M{i}") for i in range(30)]
+        points = [{"tag": f"M0.{i}", "device": "M0", "signal": "COMM"} for i in range(100)] + [{"tag": f"M{i}.V", "device": f"M{i}", "signal": "COMM"} for i in range(1, 30)]
+        row, = en.networks(survey(devices, points))
+        self.assertEqual((row["trunks"], row["busiest_points"], row["read_seconds"]), (2, 100, 7.8))
+
+    def test_one_ip_address_on_two_protocols(self):
+        rows = en.networks(survey([dev("A", "Modbus TCP", address="192.0.2.5"), dev("B", "BACnet/IP", address="192.0.2.5"), dev("C", "OPC UA", address="192.0.2.6")]))
+        self.assertEqual([c for r in rows for c in r["checks"]], ["A, B have the same network address. Correct only when one gateway serves them all"])
+
+    def test_two_protocols_on_one_device_are_reported(self):
+        row, = en.networks(survey([dev("A", "Modbus RTU, BACnet/IP")]))
+        self.assertEqual((row["protocol"], len(row["checks"])), ("Modbus RTU", 1))
+        self.assertIn("Record only the one", row["checks"][0])
+
+    def test_converter_counts_once_for_the_controller(self):
+        d = survey([dev("M1"), dev("M2"), dev("M3"), dev("BR", "LoRaWAN", description="Modbus to LoRaWAN bridge", reads=["M1", "M2", "M3"])])
+        need, = en.gateways(d)
+        self.assertEqual((need["devices"], need["direct_devices"]), (4, 1))
+        self.assertEqual(en.frame_limits({"max_devices": 1}, need), [])
+
+    def test_meter_with_two_readers_is_reported(self):
+        d = survey([dev("M1"), dev("X", "LoRaWAN", reads=["M1"]), dev("Y", "LoRaWAN", reads=["M1"])])
+        self.assertTrue(any("M1: read by X and Y" in w for w in sc.check(d)[1]))
+
+    def test_mains_load_stays_off_the_panel_supply(self):
+        self.assertEqual(en.load_of(dev("A", spec="230 V AC", power_w=15))[0], 0)
+        self.assertEqual(en.load_of(dev("A", description="Energy meter", system="electrical", power_w=5))[0], 0)
+        self.assertEqual(en.load_of(dev("A", description="Energy meter", spec="24 V DC supply", power_w=5))[0], 5)
+
     def test_loads_are_never_guessed(self):
         load = lambda **kw: en.load_of(dev("A", None, **kw))
         self.assertIsNone(load()[0])
@@ -96,7 +129,8 @@ class Engineering(unittest.TestCase):
     def book(self, data):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
-        source, out = pathlib.Path(tmp.name, "s.json"), pathlib.Path(tmp.name, "io.xlsx")
+        source = pathlib.Path(tmp.name, "s.json")
+        out = self.out = pathlib.Path(tmp.name, "io.xlsx")
         source.write_text(json.dumps(data), encoding="utf-8")
         r = subprocess.run([sys.executable, str(SCRIPTS / "io_summary.py"), str(source), str(out)], capture_output=True, text=True)
         self.assertEqual(r.returncode, 0, r.stderr)
@@ -112,7 +146,14 @@ class Engineering(unittest.TestCase):
         self.assertEqual(wb["Comm Map"].max_row, 6003)
         self.assertEqual(sum(r[3] for r in wb["Network"].iter_rows(min_row=2, values_only=True)), 6000)
         self.assertEqual(wb["Gateway Sizing"]["B4"].value, 5)
-        self.assertIn("ROUNDUP", wb["Gateway Sizing"]["D10"].value)
+        self.assertEqual(wb["Gateway Sizing"]["D10"].value.replace(" ", ""), "=ROUNDUP(ROUND(C10*(1+$B$3/100),6),0)")
+        if not (shutil.which("soffice") or shutil.which("libreoffice")):
+            self.skipTest("LibreOffice is not installed, so the formula results were not checked")
+        got = openpyxl.load_workbook(self.out, data_only=True)["Gateway Sizing"]
+        self.assertEqual(got["D10"].value, 360)  # 100 meters x 3 values x 1.2
+        row = next(r for r in got.iter_rows(min_row=30, values_only=True) if str(r[0]).startswith("GW-1,"))
+        self.assertEqual(row[1:4], (300, 4, 75))
+        self.assertAlmostEqual(row[4], 75 * (24 * 11 / 9600 + .05), places=6)
 
     def test_survey_without_network_devices(self):
         wb = self.book(survey([dev("A", None)], [{"tag": "A.P", "device": "A", "signal": "DI"}]))

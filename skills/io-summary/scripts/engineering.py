@@ -77,6 +77,15 @@ def connected(data):
     return [d for d in data["devices"] if d["tag"] not in old and not sc.not_a_device(d) and sc.in_base(d)]
 
 
+def busiest(values, trunk_count):
+    """The largest total on one trunk when the devices are shared as evenly as possible. The survey does not say which trunk a device is on, so the real one can be higher."""
+    loads = [[0, 0] for _ in range(max(1, trunk_count))]
+    for v in sorted(values, reverse=True):
+        spot = min((x for x in loads if x[1] < TRUNK_DEVICES), default=loads[0])
+        spot[0], spot[1] = spot[0] + v, spot[1] + 1
+    return max(x[0] for x in loads)
+
+
 def networks(data, spare=None):
     """One row per bus, network or radio group: who hosts it, what is on it, what it needs, and what is wrong with it."""
     spare = sc.spare_percent(data) if spare is None else spare
@@ -94,7 +103,7 @@ def networks(data, spare=None):
         panel = d.get("panel") or (reader or {}).get("panel") or "UNASSIGNED"
         # Each converter has its own bus. Pulse counters share one row, because a pulse needs no bus
         groups.setdefault((panel, reader["tag"] if reader and protocol != "Pulse" else None, protocol or "Not recorded"), []).append(d)
-    rows = []
+    rows, hosts = [], {}
     for (panel, reader, protocol), ds in sorted(groups.items(), key=str):
         kind, tags = kind_of(protocol), [d["tag"] for d in ds]
         if protocol == "Pulse":
@@ -105,11 +114,17 @@ def networks(data, spare=None):
         known = [d["cable"]["length_m"] for d in ds if sc.is_num((d.get("cable") or {}).get("length_m"))]
         missing = [d["tag"] for d in ds if not sc.is_num((d.get("cable") or {}).get("length_m"))]
         row = {"panel": panel, "read_through": reader, "protocol": protocol, "kind": kind, "devices": tags, "points": points, "trunks": n,
+               "busiest_points": busiest([comm.get(t, 0) for t in tags], n or 1),
                "length_m": sum(known) if known and kind in ("serial", "bus") else None, "length_missing": missing if kind in ("serial", "bus") else [],
-               "read_seconds": poll_seconds(protocol, points, n or 1), "checks": []}
+               "read_seconds": None, "checks": []}
+        row["read_seconds"] = poll_seconds(protocol, row["busiest_points"])
         say = row["checks"].append
-        if protocol in TRUNK_METRES and row["length_m"] and row["length_m"] / n > TRUNK_METRES[protocol]:
-            say(f"{row['length_m']:g} m of cable on {n} trunk(s) is above {TRUNK_METRES[protocol]} m each. Add a trunk or a repeater")
+        for d in ds:
+            named = protocols_in(d.get("protocol"))
+            if len(named) > 1 and protocol == named[0]:
+                say(f"{d['tag']} lists {', '.join(named)}. {protocol} is used here. Record only the one that will be connected")
+        if protocol in TRUNK_METRES and row["length_m"] and busiest(known, n) > TRUNK_METRES[protocol]:
+            say(f"{row['length_m']:g} m of cable on {n} trunk(s) is above {TRUNK_METRES[protocol]} m on at least one of them. Add a trunk or a repeater")
         if protocol in ADDRESSES:
             low, high = ADDRESSES[protocol]
             seen = {}
@@ -128,18 +143,17 @@ def networks(data, spare=None):
             far = [d["tag"] for d in ds if ((d.get("cable") or {}).get("length_m") or 0) > ETHERNET_METRES]
             if far:
                 say(f"copper Ethernet run above {ETHERNET_METRES} m: {sc.compress_tags(far)}. Use fibre or a switch on the way")
-            same = {}
             for d in ds:
-                if d.get("address"):
-                    same.setdefault(str(d["address"]).strip().lower(), []).append(d["tag"])
-            for a, t in same.items():
-                if len(t) > 1 and protocol != "MQTT":
-                    say(f"{sc.compress_tags(t)} have the same network address. Correct only when one gateway serves them all")
+                if d.get("address") and protocol != "MQTT":  # an MQTT address is the broker's
+                    hosts.setdefault((panel, str(d["address"]).strip().lower()), []).append((d["tag"], row))
         if kind == "unclear":
             say(f"{protocol}. Read it from the nameplate or manual, because it decides the port and the cable")
         if protocol == "Not recorded":
             say("signals are read over a network, but no protocol is recorded")
         rows.append(row)
+    for same in hosts.values():  # an IP address belongs to one device, whatever protocol it speaks
+        if len(same) > 1:
+            same[0][1]["checks"].append(f"{sc.compress_tags(sorted(t for t, _ in same))} have the same network address. Correct only when one gateway serves them all")
     return rows
 
 
@@ -175,11 +189,13 @@ def supports(panel, protocol, extra=()):
 def gateways(data, spare=None, rows=None, frames=None):
     """One row per panel that carries network devices: points, ports, protocols, and which of them the panel is known to support."""
     spare = sc.spare_percent(data) if spare is None else spare
-    panels, out = sc.index(data["panels"]), {}
+    panels, behind, neighbours, out = sc.index(data["panels"]), sc.read_by(data), {}, {}
     for r in networks(data, spare) if rows is None else rows:
-        g = out.setdefault(r["panel"], {"panel": r["panel"], "devices": 0, "points": 0, "points_with_spare": 0, "serial_ports": 0, "ip_devices": 0, "radio_devices": 0,
+        g = out.setdefault(r["panel"], {"panel": r["panel"], "devices": 0, "direct_devices": 0, "points": 0, "points_with_spare": 0, "serial_ports": 0, "ip_devices": 0, "radio_devices": 0,
                                         "protocols": {}, "read_seconds": None})
         g["points"] += r["points"]
+        # A converter counts once for the panel, not once for each meter behind it
+        neighbours.setdefault(r["panel"], set()).update(behind[t]["tag"] if t in behind else t for t in r["devices"])
         if r["protocol"] == "Pulse":
             continue
         g["devices"] += len(r["devices"])
@@ -193,6 +209,7 @@ def gateways(data, spare=None, rows=None, frames=None):
         if r["protocol"] != "Not recorded":
             g["protocols"][r["protocol"]] = supports(panels.get(r["panel"], {}), r["protocol"], (frames or {}).get(r["panel"], ()))
     for g in out.values():
+        g["direct_devices"] = len(neighbours[g["panel"]])
         g["points_with_spare"] = math.ceil(round(g["points"] * (1 + spare / 100), 6))
     return list(out.values())
 
@@ -200,30 +217,73 @@ def gateways(data, spare=None, rows=None, frames=None):
 def frame_limits(frame, need):
     """Why a company controller cannot carry these network devices, from the figures that the company settings give."""
     out = []
-    for key, have, word in (("serial_ports", need["serial_ports"], "RS-485 ports"), ("max_devices", need["devices"], "network devices"), ("max_comm_points", need["points_with_spare"], "network points")):
+    for key, have, word in (("serial_ports", need["serial_ports"], "RS-485 ports"), ("max_devices", need["direct_devices"], "network devices"), ("max_comm_points", need["points_with_spare"], "network points")):
         if sc.is_num(frame.get(key)) and have > frame[key]:
             out.append(f"{have} {word} needed, {frame[key]} available")
-    named = [n for p in frame.get("protocols") or [] for n in protocols_in(p)]
-    lost = [p for p in need["protocols"] if named and p not in named and kind_of(p) in ("serial", "ip", "bus")]
+    named = offered(frame.get("protocols"))
+    lost = [p for p in need["protocols"] if named and p not in named and not maybe(p, named) and kind_of(p) in ("serial", "ip", "bus")]
     return out + ([f"no {', '.join(lost)}"] if lost else [])
+
+
+def frame_unknowns(frame, need):
+    """What the company settings do not say about a controller that must carry these network devices."""
+    out = [word for key, have, word in (("serial_ports", need["serial_ports"], "RS-485 ports"), ("max_devices", need["direct_devices"], "device limit"), ("max_comm_points", need["points"], "network point limit"))
+           if have and not sc.is_num(frame.get(key))]
+    named = offered(frame.get("protocols"))
+    if need["protocols"] and not named or any(p not in named and (maybe(p, named) or kind_of(p) in ("radio", "other")) for p in need["protocols"]):
+        out.append("protocols")
+    return out
+
+
+def offered(names):
+    """The protocols of a datasheet list. A name that is not known here stays as written, so a spelling mistake never reads as 'nothing listed'."""
+    return [n for p in names or [] for n in protocols_in(p) or [str(p)]]
+
+
+def maybe(protocol, named):
+    """True when one side names only the family, such as 'Modbus', and the other may be the same."""
+    family = lambda p: re.split(r"[ /,]", p)[0]
+    return any(family(n) == family(protocol) and ("not stated" in n or "not stated" in protocol) for n in named)
+
+
+def compare(model, sizes, protocols):
+    """(what fits, what does not, what is still open) between a model of the settings and the recorded pipe sizes and protocols."""
+    good, bad, ask = [], [], []
+    if sizes and model.get("dn"):
+        low, high = model["dn"]
+        (good if all(low <= s <= high for s in sizes) else bad).append(f"DN{', DN'.join(f'{s:g}' for s in sizes)} against DN{low:g} to DN{high:g}")
+    elif sizes or model.get("dn"):
+        ask.append("pipe size")
+    have = offered(model.get("protocols"))
+    lost = [p for p in protocols if have and p not in have and not maybe(p, have)]
+    if lost:
+        bad.append(f"{', '.join(lost)} is not offered, only {', '.join(have)}")
+    elif protocols and all(p in have for p in protocols):
+        good.append(", ".join(protocols))
+    elif protocols or have:
+        ask.append("protocol")
+    return good, bad, ask
 
 
 PASSIVE = r"\bpt\s?100\b|\bpt\s?1000\b|\bntc\b|thermistor|dry contact|volt-?free|(float|level|flow|pressure|door|limit|current) switch|\breed\b"
 
 
-def load_of(d, models=()):
+def load_of(d, models=(), pipe_dn=None):
     """(watts or None, where the figure comes from) for the 24 V supply of the panel. None in watts and a reason when it is not fed from there."""
     text = f"{sc.own_text(d)} {d.get('notes') or ''}"
     if d.get("status") != "new":
         return 0, "Existing, has its own supply"
+    low_volt = re.search(r"\b24\s?v", text, re.I)
+    if (sc.is_electrical(d) or re.search(r"\b(110|120|220|230|240|400|415)\s?v\b|mains", text, re.I)) and not low_volt:
+        return 0, "Mains or measuring supply. Not fed from the panel"  # also when the survey gives its watts
     if sc.is_num(d.get("power_w")):
         return d["power_w"], "Given in the survey"
     if is_wireless(d) or re.search(r"battery|self[- ]powered", text, re.I):
         return 0, "Wireless or battery. Not fed from the panel"
-    if sc.is_electrical(d) or re.search(r"\b(110|120|220|230|240|400|415)\s?v\b|mains", text, re.I):
-        return 0, "Mains or measuring supply. Not fed from the panel"
+    dn = next(iter(sc.pipe_sizes(sc.own_text(d))), None) or pipe_dn
+    sizes, protocols = [float(dn)] if dn else [], [p for p in [protocol_of(d)] if p]
     for m in models:
-        if sc.is_num(m.get("power_w")) and re.search(str(m["match"]), sc.own_text(d), re.I):
+        if sc.is_num(m.get("power_w")) and re.search(str(m["match"]), sc.own_text(d), re.I) and not compare(m, sizes, protocols)[1]:
             return m["power_w"], f"{m['make']} {m['model']}: {m['source']}"
     if re.search(r"loop[- ]powered|(2|two)[- ]wire", text, re.I):
         return round(VOLTS * LOOP_MA / 1000, 2), f"Calculated: {VOLTS} V x {LOOP_MA} mA"
@@ -239,11 +299,12 @@ def wire_size(cable_type):
 
 def power(data, models=()):
     """One row per new device that is connected to a panel."""
-    behind, rows = sc.read_by(data), []
+    behind, assets, rows = sc.read_by(data), sc.index(data["assets"]), []
     for d in connected(data):
         if d.get("status") != "new":
             continue
-        watts, why = load_of(d, models)
+        pipe = assets.get(d.get("asset"), {}).get("pipe_dn_mm")
+        watts, why = load_of(d, models, pipe if sc.is_num(pipe) else None)
         cable = d.get("cable") or {}
         size = wire_size(cable.get("type"))
         own_run = kind_of(protocol_of(d)) not in ("serial", "bus")  # on a bus the current of all devices shares one cable
@@ -288,6 +349,48 @@ def nodes(data):
     return [n for n in data.get("network_nodes") or [] if isinstance(n, dict) and n.get("status") == "new" and sc.in_base(n)]
 
 
+def is_bridge_box(panel):
+    """A wireless bridge or interface box passes data to a gateway. It needs no internet connection of its own."""
+    text = f"{panel.get('name')} {panel.get('spec')}"
+    return bool(re.search(sc.BRIDGE + r"|i/?o box|\bnode\b", text, re.I)) and not re.search(r"gateway", text, re.I)
+
+
+def needed(data, spare=None):
+    """Gateways and converters that the devices need and the survey does not list. The BOM and the drawings both read this, so they agree.
+
+    Each row: item, quantity, given (the number comes from the survey), panel (for a protocol converter), protocol, to, devices.
+    """
+    old, floors, zones = sc.replaced(data), sc.index(data["floors"], "id"), sc.index(data["zones"], "id")
+    devices = [d for d in data["devices"] if d["tag"] not in old and not sc.not_a_device(d)]
+    floor = lambda x: zones.get(x.get("zone"), {}).get("floor")
+    named = [f"{n.get('kind')} {n.get('name')} {n.get('spec')} {n.get('protocol')}" for n in data.get("network_nodes") or [] if sc.in_base(n) and n.get("status") in ("new", "existing")]
+    covers = lambda rx: any(re.search(rx, t, re.I) for t in named)
+    out = []
+
+    def add(item, quantity, users, **more):
+        out.append({"item": item, "quantity": quantity, "given": False, "panel": None, "protocol": None, "to": None, "devices": [t["tag"] for t in users], **more})
+    enocean = [d for d in devices if protocol_of(d) == "EnOcean"]
+    if enocean and not covers("enocean") and not any("enocean" in f"{p.get('name')} {p.get('spec')} {p.get('protocol')}".lower() for p in data["panels"]):
+        add("EnOcean gateway", len({floor(d) for d in enocean}), enocean, protocol="EnOcean")
+    behind, panels = sc.read_by(data), sc.index(data["panels"])
+    for g in gateways(data, spare):
+        for proto in [p for p, state in g["protocols"].items() if state == "Not listed" and kind_of(p) in ("serial", "ip", "bus") and p != "M-Bus"]:
+            users = [d for d in devices if sc.in_base(d) and d["tag"] not in behind and (d.get("panel") or "UNASSIGNED") == g["panel"] and protocol_of(d) == proto]
+            add("Protocol converter", 1, users, panel=g["panel"], protocol=proto, to=", ".join(protocols_in(panels[g["panel"]].get("protocol"))))
+    for key, item in (("lora", "LoRaWAN gateway"), ("m-bus", "M-Bus level converter")):
+        users = [d for d in devices if key in f"{d.get('protocol')} {d.get('spec') if sc.carries_others(d) else ''}".lower()]
+        if key == "lora":
+            users += [p for p in data["panels"] if is_bridge_box(p) and "lora" in f"{p.get('name')} {p.get('spec')} {p.get('protocol')}".lower()]
+            listed = any(re.search(r"lora.*gateway", f"{p.get('name')} {p.get('spec')}", re.I) for p in data["panels"])
+        else:  # a meter behind a listed M-Bus converter or master is already served
+            users = [d for d in users if not re.search(r"m-?bus", sc.own_text(behind.get(d["tag"], {})), re.I) and not (d.get("reads") and re.search(r"m-?bus", sc.own_text(d), re.I))]
+            listed = False
+        if users and not listed and not covers("lora" if key == "lora" else r"m-?bus"):
+            given = data["design"].get("gateway_count") if key == "lora" else None
+            add(item, given or len({floors.get(floor(t), {}).get("building") for t in users}), users, given=bool(given), protocol="LoRaWAN" if key == "lora" else "M-Bus")
+    return out
+
+
 def main():
     if len(sys.argv) != 2 or sys.argv[1].startswith("-"):
         sys.exit(__doc__)
@@ -296,7 +399,7 @@ def main():
     if errors:
         sys.exit("\n".join(errors))
     rows = networks(data)
-    print(json.dumps({"networks": rows, "gateways": gateways(data, rows=rows), "power": power(data), "cables": cables(data)}, indent=1, ensure_ascii=False))
+    print(json.dumps({"networks": rows, "gateways": gateways(data, rows=rows), "power": power(data), "cables": cables(data), "needed": needed(data)}, indent=1, ensure_ascii=False))
 
 
 if __name__ == "__main__":

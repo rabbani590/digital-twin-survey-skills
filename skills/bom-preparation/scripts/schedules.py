@@ -62,19 +62,8 @@ def candidates(ds, line, models, dn_of):
     for m in models:
         if not re.search(str(m["match"]), f"{line['description']} {line['spec']}", re.I):
             continue
-        good, bad, ask = [], [], []
-        sizes = sorted({int(x) for d in ds for x in re.findall(r"\d+", dn_of(d))})
-        if sizes and m.get("dn"):
-            (bad if any(not m["dn"][0] <= s <= m["dn"][1] for s in sizes) else good).append(f"DN{', DN'.join(map(str, sizes))} against DN{m['dn'][0]:g} to DN{m['dn'][1]:g}")
-        elif sizes or m.get("dn"):
-            ask.append("pipe size")
-        wanted = list(dict.fromkeys(p for d in ds for p in [en.protocol_of(d)] if p))
-        have = [n for p in m.get("protocols") or [] for n in en.protocols_in(p)]
-        if wanted and have:
-            lost = [p for p in wanted if p not in have]
-            (bad if lost else good).append(", ".join(lost or wanted) + (" is not offered" if lost else ""))
-        elif wanted:
-            ask.append("protocol")
+        sizes = sorted({float(x) for d in ds for x in re.findall(r"DN(\d+(?:\.\d+)?)", dn_of(d))})
+        good, bad, ask = en.compare(m, sizes, list(dict.fromkeys(p for d in ds for p in [en.protocol_of(d)] if p)))
         said = [f"Does not fit: {'; '.join(bad)}"] if bad else [f"Fits: {'; '.join(good)}"] if good else []
         said += [f"Compare: {', '.join(ask + ['range, accuracy and approvals'])}"] if not bad else []
         out.append((m, ". ".join(said), not bad))
