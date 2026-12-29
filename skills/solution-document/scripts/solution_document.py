@@ -14,6 +14,7 @@ import pathlib
 import re
 import sys
 
+import architecture
 import content
 import roi
 import house_style
@@ -23,6 +24,7 @@ NAMES = {"electrical": "Electricity", "water": "Water", "hvac": "HVAC", "air_qua
 ORDER = {"high": 0, "medium": 1, "low": 2}
 # These words appear in many site names, so they only decide when nothing else matches.
 WEAK = {"building", "plant", "commercial", "industr", "factory", "campus", "tower", "engineering", "market", "training", "utility"}
+MOST_DRAWINGS = 6
 PROFILES = pathlib.Path(__file__).resolve().parent.parent / "references" / "site-profiles.json"
 
 
@@ -86,6 +88,7 @@ def main():
     warnings = sc.report_checks(data)
     look = house_style.load(a.survey, a.profile, data["project"], "solution")
     old = sc.replaced(data)
+    system = architecture.build(data)  # before the options are taken out, because the drawing marks them
     options = [d for d in data["devices"] if not sc.in_base(d) and not sc.not_a_device(d)]
     data = sc.without_options(data)
     everything = data["devices"]
@@ -352,6 +355,25 @@ def main():
         para("The local controls at the equipment always have the last word. Life-safety equipment, such as fire pumps, smoke fans, lifts and medical gas, is only monitored. So is airfield lighting.")
         if any(not all(row) for row in rows):
             internal.append("Control rules are missing. Ask how each item is run, who may override it and what it must do when the link fails, and write it in design.control_rules.")
+
+    try:
+        drawn = architecture.drawings(system, look["colour"])
+    except ImportError:
+        drawn = []
+        internal.append("The architecture drawings are missing, because Pillow is not installed. Run: pip install pillow")
+    if drawn:
+        doc.add_heading("System architecture", 1)
+        para("Drawn from the survey. Dashed boxes are optional, or still to be confirmed before the design is released.").paragraph_format.keep_with_next = True
+        for i, (_, canvas, what) in enumerate(drawn[:MOST_DRAWINGS]):
+            image, (w, h) = canvas.png()
+            p = para(what, lead=f"{canvas.title}.")
+            p.paragraph_format.keep_with_next = True
+            scale = min(17 / w, 19.5 / h)
+            doc.add_picture(image, width=Cm(w * scale))
+            doc.inline_shapes[-1]._inline.docPr.set("descr", f"{canvas.title}. {what}")
+        if len(drawn) > MOST_DRAWINGS:
+            internal.append(f"The solution document shows {MOST_DRAWINGS} of {len(drawn)} architecture drawings. The system-architecture skill makes all of them.")
+        internal += [f"Architecture: {x}" for x in system["confirm"]]
 
     doc.add_heading("What is not included", 1)
     lines = [str(x) for x in pr.get("exclusions") or []]

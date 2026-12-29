@@ -243,6 +243,19 @@ class Solution(unittest.TestCase):
                                ({"site_type": "other", "site_subtype": "Power plant or substation"}, "power")):
             self.assertIn(label, sd.profile(project)[1]["label"], project)
 
+    def test_architecture_drawings(self):
+        from docx import Document
+        self.build(survey={"panels": [{"tag": "GW-01", "status": "new"}],
+                           "devices": [{"tag": "T-1", "description": "Room sensor", "status": "new", "panel": "GW-01"},
+                                       {"tag": "T-2", "description": "Spare sensor", "status": "new", "panel": "GW-01", "scope": "optional"}]})
+        doc = Document(self.dir / "o.docx")
+        self.assertIn("System architecture", [p.text for p in doc.paragraphs])
+        self.assertEqual(len(doc.inline_shapes), 3)
+        self.assertTrue(all(s._inline.docPr.get("descr") for s in doc.inline_shapes))
+        self.assertIn("Architecture: Platform", (self.dir / "o-internal.md").read_text(encoding="utf-8"))
+        self.build()  # nothing to connect, so no empty chapter
+        self.assertNotIn("System architecture", [p.text for p in Document(self.dir / "o.docx").paragraphs])
+
 
 if __name__ == "__main__":
     unittest.main()

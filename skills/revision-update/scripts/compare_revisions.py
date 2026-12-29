@@ -15,12 +15,12 @@ import house_style
 import survey_common as sc
 
 NAMES = {"floors": "Floors", "zones": "Rooms", "assets": "Equipment", "panels": "Panels", "devices": "Sensors and meters", "points": "Signals",
-         "findings": "Findings", "gaps": "Open points", "boundaries": "Energy and water boundaries"}
-KEY = {"floors": "id", "zones": "id", "boundaries": "id", "assets": "tag", "panels": "tag", "devices": "tag", "points": "tag"}
+         "findings": "Findings", "gaps": "Open points", "boundaries": "Energy and water boundaries", "network_nodes": "Network"}
+KEY = {"floors": "id", "zones": "id", "boundaries": "id", "assets": "tag", "panels": "tag", "devices": "tag", "points": "tag", "network_nodes": "tag"}
 REPORT, IO, BOM, PAGE, SOLUTION = "Survey report", "IO summary", "BOM", "3D page", "Solution document"
 TOUCHES = {"floors": {REPORT, PAGE}, "zones": {REPORT, PAGE}, "assets": {REPORT, IO, BOM, PAGE, SOLUTION}, "panels": {REPORT, IO, BOM, PAGE, SOLUTION},
            "devices": {REPORT, IO, BOM, PAGE, SOLUTION}, "points": {REPORT, IO, BOM, PAGE, SOLUTION}, "findings": {REPORT, PAGE, SOLUTION},
-           "gaps": {REPORT, BOM, PAGE, SOLUTION}, "boundaries": {REPORT}, "design": {REPORT, IO, BOM}, "project": {REPORT, IO, BOM, PAGE, SOLUTION}}
+           "gaps": {REPORT, BOM, PAGE, SOLUTION}, "boundaries": {REPORT}, "network_nodes": {SOLUTION}, "design": {REPORT, IO, BOM}, "project": {REPORT, IO, BOM, PAGE, SOLUTION}}
 PRIVATE = {"notes", "make", "model", "assumed"}  # left out of a list for the client
 LABEL = {"spec": "specification", "breaker_a": "breaker (A)", "pipe_dn_mm": "pipe size (DN)", "length_m": "length (m)", "width_m": "width (m)", "height_m": "height (m)",
          "zone": "room", "monitor": "to be connected", "size_m": "size (m)", "fed_by": "supplied by", "airflow_m3h": "airflow (m³/h)", "photos": "photos"}
