@@ -6,6 +6,9 @@ import sys
 root = pathlib.Path(__file__).resolve().parent.parent
 stale = []
 XLSX = ("io-summary", "bom-preparation")
+SIZES = (*XLSX, "technical-specification", "implementation-plan")  # skills that read the engineering results
+WORD = ("technical-specification", "implementation-plan")
+PDF = ("site-survey-report", "solution-document", *WORD)
 DRAWS = ("system-architecture", "solution-document")
 NO_STYLE = ("final-check", "photo-reader")  # skills that make no styled document
 NO_SURVEY = ("company-setup", "final-check")  # skills that never read a survey
@@ -14,7 +17,15 @@ for skill in sorted((root / "skills").iterdir()):
     if skill.name not in NO_SURVEY:
         files += [("survey_common.py", "scripts"), ("survey-format.md", "references")]
     if skill.name in XLSX:
-        files += [("xlsx_common.py", "scripts"), ("engineering.py", "scripts")]
+        files.append(("xlsx_common.py", "scripts"))
+    if skill.name in SIZES:
+        files.append(("engineering.py", "scripts"))
+    if skill.name in WORD:
+        files.append(("word_common.py", "scripts"))
+    if skill.name == "technical-specification" and (root / "shared" / "indian-standards.json").exists():
+        files.append(("indian-standards.json", "references"))
+    if skill.name in PDF:
+        files.append(("pdf_out.py", "scripts"))
     if skill.name in DRAWS:
         files.append(("architecture.py", "scripts"))
     for src, dst in files:
