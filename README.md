@@ -30,21 +30,126 @@ cp -r skills/* ~/.claude/skills/
 pip install -r requirements.txt
 ```
 
-To use them in one project only, copy them to `.claude/skills/` in that project. In the Claude apps, zip a single skill folder and add it as a custom skill in the settings.
+To use them in one project only, copy them to `.claude/skills/` in that project.
+
+For the Claude apps:
+
+1. Turn on code execution and file creation under Settings > Capabilities. On Team and Enterprise plans, an owner sets this for the organization.
+2. Zip one skill folder, such as `skills/io-summary`. Keep the folder name, and make one zip for each skill.
+3. Open Plugins in the sidebar, choose Add, then Upload plugin, and pick the zip. If your sidebar shows Customize instead, go to Customize > Skills and use the + button.
+
+The menus can change, so see [Claude's help page](https://support.claude.com/en/articles/12512180-use-skills-in-claude) if they look different.
 
 The scripts need Python 3.9 or later. The Excel skills use `openpyxl` and the two Word skills use `python-docx`, with `pillow` for photos. LibreOffice is optional: it lets file previews show the results of Excel formulas.
 
 ## Use
 
-Ask in your own words, for example:
+You don't need special commands. Ask in your own words and attach what you have: notes, photos, drawings, PDF or Excel files. Claude picks the skill from words like these:
 
-- "Give me a survey checklist for a dairy plant. We want to monitor energy and water."
+| Skill | Words that call it |
+|---|---|
+| Site survey report | site survey, survey checklist, survey report |
+| IO summary | IO summary, IO list, IO count, point list, BMS points, controller sizing |
+| BOM preparation | BOM, BOQ, material list, parts list, what to buy |
+| 3D page | 3D digital twin page, 3D view, 3D site model |
+| Solution document | solution document, proposal, business case, ROI, payback, savings |
+
+If Claude doesn't use a skill, name it: "Use the io-summary skill." In Claude Code you can also type `/io-summary`, `/bom-preparation` and so on.
+
+### Best order
+
+Work in one chat, in this order. Each step uses the survey data from the steps before it.
+
+1. Survey checklist, before the visit
+2. Survey report, after the visit
+3. IO summary
+4. BOM
+5. 3D page
+6. Solution document with ROI
+
+You can also start at any step. If there is no survey file yet, Claude makes one from your notes.
+
+### Before the visit
+
+- "Give me a site survey checklist for a dairy plant. We want to monitor energy and water."
+- "Make a checklist for a hospital: electrical, water, HVAC, air quality and medical gas."
+- "I am visiting a hotel tomorrow. What should I look at and photograph?"
+- "Prepare one checklist for a campus with offices, a restaurant and a parking structure."
+- "Which site types do you have a checklist for?"
+
+### Survey report
+
 - "Here are my survey notes and photos. Write the site survey report."
-- "Make the IO summary and BOM from this survey."
-- "Build the 3D page for this site."
-- "Write the solution document with ROI. Here are our energy bills and the quotation."
+- "Turn this Excel equipment list into a survey report for a textile factory."
+- "Write the report from this PDF, and list everything that is still missing."
+- "Check this survey for contradictions, wrong totals and meters counted twice."
+- "Add a metering schedule with the purpose and priority of each meter."
+- "Show the water flow from the source to each area."
+- "This site has three buildings and a chiller plant. Give each plant its own chapter."
 
-You can also run the scripts yourself on the made-up clinic in [examples](examples):
+### IO summary
+
+- "Make the IO summary from this survey."
+- "Here is the equipment list. Which BMS points do we need?"
+- "How many AI, AO, DI and DO does each panel have, and how many modules do we need with 20% spare?"
+- "We only want to monitor. Leave out all start, stop and valve commands."
+- "Include start and stop commands for the pumps."
+- "The client wants pH, TDS and turbidity on the RO water. Add those points."
+- "Also give me the IO list as CSV."
+
+### BOM
+
+- "Prepare the BOM from this survey and IO summary."
+- "What do we need to buy for this site?"
+- "Make a price request list that I can send to suppliers."
+- "Here are the supplier prices. Put them in the BOM."
+- "Make a copy for the client without prices and makes."
+- "Keep the optional air quality sensors apart from the base offer."
+- "Which items must we not order yet, and why?"
+- "We always use these makes, 25 mm conduit and 100 m cable drums. Save that for the next jobs."
+- "Fill in the man-hours with our own hours per meter."
+
+### 3D page
+
+- "Build the 3D digital twin page for this site."
+- "Make a 3D view of the plant room from this floor plan with dimensions."
+- "Show the main building and the utility block side by side."
+- "Put the readings from this CSV on the 3D page."
+
+### Solution document and ROI
+
+- "Write the solution document with ROI. Here are our energy bills and the quotation."
+- "Write the proposal without ROI. We don't have the costs yet."
+- "What is the payback if the project costs 12 lakh and the energy bill is 60 lakh a year?"
+- "We have the bills but no quotation. What is the most this project may cost?"
+- "Use the priced BOM as the project cost."
+- "Explain how the savings will be measured after installation."
+- "Which assumption changes the ROI most?"
+
+### Everything together
+
+- "Here are my notes and photos from an office tower. Make the survey report, IO summary, BOM, 3D page and solution document."
+- "The client changed the scope: no air quality sensors. Update all the documents."
+
+### Sites
+
+The checklists cover these types. Other sites get general questions.
+
+- **Industry:** food and beverage, dairy and cold storage, pharmaceutical, textile, paper and printing, steel and foundry, cement, chemical and paint, oil and gas storage, mining, automotive and machine shop, electronics, plastics, power plant or substation, water or wastewater plant, warehouse, farm and greenhouse
+- **Buildings:** hospital, clinic, laboratory, care home, office, data centre, school or university, government building, museum or library, apartments, hotel, mall or store, restaurant, sports centre or pool, theatre or place of worship, airport or station, parking, mixed-use campus
+
+### Tips for better results
+
+- Name the site type, the systems, and what the client wants to find out.
+- Say whether the system may only read, or may also control equipment.
+- Give pipe sizes, breaker ratings, cable lengths and floor heights when you have them. What is missing is listed as a gap.
+- Photograph nameplates and existing meters up close, from the outside only. Never open a live panel for a photo.
+- For ROI, give 12 months of energy and water bills, the maintenance cost and the quotation.
+- Correct mistakes in the chat, not in the Excel file, so that every document changes with it.
+
+### Run the scripts yourself
+
+These commands use the made-up clinic in [examples](examples):
 
 ```bash
 python3 skills/site-survey-report/scripts/survey_report.py examples/survey.json report.docx
