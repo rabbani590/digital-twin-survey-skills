@@ -1,0 +1,7 @@
+Made-up site: Example Bottling Plant, visit 12 Feb. one floor, 6 m high
+
+Hall is L shape. from the south-west corner: 30 m along the front, right side goes back 10 m, then 12 m to the left, then back another 8 m, then to the left wall. left wall 18 m
+Utility room fills the missing corner (12 x 8 m)
+Utility: chiller 4 x 2 x 2.2 m, centre at 24, 14. booster pump, didn't measure where
+Hall: filling machine near the middle, not measured. main panel MDB-1 on the left wall, 2.4 m wide 0.6 deep 2.1 high, centre 0.3, 9
+energy meter EM-1 already on MDB-1, modbus, kW. pressure transmitter PT-1 on the pump, new, 0-10 bar

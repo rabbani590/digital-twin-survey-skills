@@ -1,12 +1,18 @@
 #!/usr/bin/env python3
 """Add standard monitoring points where the survey has equipment but no signals.
 
-Usage: python3 suggest_points.py survey.json survey-with-points.json [--include-control] [--panel DDC-01]
+Usage: python3 suggest_points.py survey.json survey-with-points.json [--include-control] [--panel DDC-01] [--all-equipment]
 
 Everything added is marked "assumed": true and listed in the survey gaps. The
-input file is never changed. Assets that already have a device are left alone.
+input file is never changed. Assets that already have a device are left alone,
+and assets marked "monitor": false never get points.
+
+When the survey already lists devices, or marks an asset "monitor": true, the
+scope is taken as decided: only those devices and assets are filled, and the
+other equipment is printed as suggestions. Use --all-equipment to fill it too.
 """
 import argparse
+import difflib
 import json
 import os
 import pathlib
@@ -20,7 +26,15 @@ TEMPLATES = pathlib.Path(__file__).resolve().parent.parent / "references" / "poi
 GENERIC = {"pump": {"water": "water_pump", "hvac": "chilled_water_pump"},
            "fan": {"hvac": "exhaust_fan", "air_quality": "exhaust_fan"},
            "tank": {"water": "water_tank"}}
+# Names that fit more than one template. The person has to say which.
+AMBIGUOUS = {"boiler": ("steam boiler", "hot water boiler"), "compressor": ("air compressor", "refrigeration compressor"),
+             "meter": ("energy meter", "water meter", "gas meter"), "flow meter": ("water flow meter", "gas flow meter"),
+             "panel": ("main LT panel", "distribution board"), "sensor": ("temperature humidity sensor", "indoor air quality sensor")}
+RATING = r"\b\d+(\.\d+)?\s*(kva|kw|kwp|kwh|mva|hp|tr|ton|tons|cfm|m3h|m3|lpm|lph|kld|kl|ltr|litre|litres|liter|liters|l|a|amp|amps|v|kv|bar)\b"
+INTERFACE = r"interface|controller|gateway|starter|alarm|status|signal|card|module"
 ACRONYMS = {"lt", "ats", "ups", "ahu", "fcu", "vrf", "ac", "vfd", "btu", "iaq", "co", "co2", "crac", "pdu", "ev"}
+NETWORKS = (("Modbus TCP", r"modbus[ -]*tcp"), ("Modbus RTU", r"modbus(?![ -]*tcp)"), ("BACnet/IP", r"bacnet[ /-]*ip"),
+            ("BACnet MS/TP", r"bacnet[ /-]*ms"), ("M-Bus", r"\bm-bus"), ("LoRaWAN", r"lora"))
 NO_BUS = {"none", "no", "hardwired", "pulse", "analog", "analogue", "4 20 ma", "dry contact", "volt free contact"}
 
 
@@ -29,7 +43,10 @@ def label_for(key):
 
 
 def norm(text):
-    text = re.sub(r"[^a-z0-9]+", " ", str(text or "").lower()).strip()
+    """Bare equipment name: no brackets, ratings, punctuation or trailing number."""
+    text = re.sub(r"\([^)]*\)", " ", str(text or "").lower()).replace("m³", "m3").replace(",", "")
+    text = re.sub(RATING, " ", text)
+    text = re.sub(r"[^a-z0-9]+", " ", text).strip()
     return re.sub(r"( (no|nr|number))?( \d+[a-z]?)+$", "", text)
 
 
@@ -55,9 +72,47 @@ def find_type(names, system, *texts):
     return None
 
 
+def hint(names, *texts):
+    """Suggest names for an unmatched item. Never applied without a person choosing."""
+    for text in texts:
+        n = norm(text)
+        if n in AMBIGUOUS:
+            return "Could be: " + ", ".join(AMBIGUOUS[n])
+    for text in texts:
+        close = difflib.get_close_matches(norm(text), names, 3, 0.75)
+        if close:
+            return "Did you mean: " + ", ".join(close)
+    return "Add its points by hand"
+
+
+def reject_quantities(data):
+    """One entry is one item. A quantity field would be ignored and the count would be too low."""
+    for kind in ("assets", "devices"):
+        for row in data[kind]:
+            for field in ("quantity", "qty", "count", "nos"):
+                if field in row:
+                    sys.exit(f"{kind} {row.get('tag')}: '{field}' is not part of the format. Give each item its own entry, "
+                             "or start from a list with list_to_survey.py.")
+
+
+def interface(device):
+    """The recorded protocol, or what the spec says when only one kind of output is named."""
+    if device.get("protocol"):
+        return device["protocol"]
+    spec = str(device.get("spec") or "")
+    found = [name for name, rx in NETWORKS if re.search(rx, spec, re.I)]
+    wired = re.search(r"4\s*-\s*20|0\s*-\s*10\s*v|pulse|contact|relay", spec, re.I)
+    if wired and not found:
+        return "none"
+    return found[0] if len(found) == 1 and not wired else None
+
+
 def pick(template, protocol, control):
     """Return (hardwired points, bus points, protocol, protocol was assumed)."""
     wired, bus, assumed = list(template.get("wired", [])), [], False
+    if protocol and not template.get("bus") and template.get("is_device") and norm(protocol) not in NO_BUS:
+        # A wireless or bus version of a sensor that is normally wired: same values, read over the network
+        return [], [dict(p, signal="COMM") for p in wired if p["kind"] != "control"], protocol, False
     if template.get("bus"):
         if not protocol:
             protocol, assumed = template["default_protocol"], True
@@ -75,11 +130,13 @@ def main():
     ap.add_argument("survey")
     ap.add_argument("output")
     ap.add_argument("--include-control", action="store_true", help="also add start/stop and valve commands (DO, AO)")
+    ap.add_argument("--all-equipment", action="store_true", help="fill every asset, except those marked monitor: false")
     ap.add_argument("--panel", help="panel for the added devices (default: the only panel, if there is just one)")
     a = ap.parse_args()
     if os.path.realpath(a.survey) == os.path.realpath(a.output):
         ap.error("write to a new file, so the original survey stays as recorded")
     data = sc.load(a.survey)
+    reject_quantities(data)
     if sc.check(data)[0]:
         sc.report_checks(data)
     panels = [p["tag"] for p in data["panels"]]
@@ -92,7 +149,11 @@ def main():
     point_tags = {p["tag"] for p in data["points"]}
     with_points = {p["device"] for p in data["points"]}
     with_devices = {d.get("asset") for d in data["devices"]}
-    added, unmatched = [], []
+    added, unmatched, suggested = [], [], []
+    assets = sc.index(data["assets"])
+    declined = {a_["tag"] for a_ in data["assets"] if a_.get("monitor") is False}
+    decided = bool(data["devices"]) or any(x.get("monitor") is True for x in data["assets"])
+    new_devices = []
 
     def unique(tag, used):
         n, new = 2, tag
@@ -119,6 +180,7 @@ def main():
             d["protocol"] = protocol
         d["notes"] = "Added from standard practice, not seen on site"
         data["devices"].append(d)
+        new_devices.append(d["tag"])
         return add_points(d["tag"], points)
 
     def record(tag, key, count, protocol, assumed, note):
@@ -133,26 +195,49 @@ def main():
                              "why_it_matters": "They come from standard practice, so the IO count may change",
                              "action": action, "owner": "Surveyor"})
 
-    # 1. Sensors and meters that were surveyed without their signals
+    # 1. Sensors, meters and interfaces that were surveyed without their signals
     for d in list(data["devices"]):
         if d["tag"] in with_points:
             continue
-        key = find_type(names, d.get("system"), d.get("description"))
-        if not key or not types[key].get("is_device"):
-            unmatched.append((d["tag"], d.get("description", "")))
+        asset, text = assets.get(d.get("asset")), d.get("description")
+        if d.get("asset") in declined:
             continue
-        wired, bus, protocol, assumed = pick(types[key], d.get("protocol"), a.include_control)
-        if protocol and assumed:
+        found = interface(d)
+        key = find_type(names, d.get("system"), text)
+        if key and types[key].get("is_device"):
+            wired, bus, protocol, assumed = pick(types[key], found, a.include_control)
+            spec = str(d.get("spec") or "")
+            if re.search(r"4\s*-\s*20|0\s*-\s*10\s*v", spec, re.I) and not re.search(r"contact|relay|switch|alarm", spec, re.I):
+                # The spec names only an analog output, so do not invent alarm contacts
+                wired = [p for p in wired if p["signal"] == "AI"] or wired
+        else:
+            # An interface to a machine carries that machine's own signals, not those of separate field sensors
+            key = asset and re.search(INTERFACE, str(text), re.I) and find_type(
+                names, asset.get("system"), asset.get("name"), asset.get("type"))
+            if not key:
+                unmatched.append((d["tag"], text or "", hint(names, text)))
+                continue
+            if not found and re.search(r"alarm|contact|starter|relay", str(text), re.I):
+                found = "none"
+            wired, bus, protocol, assumed = pick(types[key], found, a.include_control)
+            wired = [] if bus else [p for p in wired if not p.get("own_device")]
+            if not wired and not bus:
+                unmatched.append((d["tag"], text or "", "Add its points by hand"))
+                continue
+        if protocol and not d.get("protocol"):
             d["protocol"] = protocol
         record(d["tag"], key, add_points(d["tag"], wired + bus), protocol, assumed, types[key].get("note"))
 
     # 2. Equipment with no devices at all
     for asset in data["assets"]:
-        if asset["tag"] in with_devices:
+        if asset["tag"] in with_devices or asset["tag"] in declined:
+            continue
+        if decided and asset.get("monitor") is not True and not a.all_equipment:
+            suggested.append(f"{asset['tag']} ({asset.get('name', '')})")
             continue
         key = find_type(names, asset.get("system"), asset.get("name"), asset.get("type"))
         if not key:
-            unmatched.append((asset["tag"], asset.get("name", "")))
+            unmatched.append((asset["tag"], asset.get("name", ""), hint(names, asset.get("name"), asset.get("type"))))
             continue
         t, tag = types[key], asset["tag"]
         system = asset.get("system") or t["system"]
@@ -176,6 +261,15 @@ def main():
                                 protocol, bus, "unknown", protocol)
         record(tag, key, n, protocol, assumed, t.get("note"))
 
+    question = ""
+    if new_devices and not panel:
+        options = ", ".join(f"{p['tag']} ({p.get('name') or 'no name'})" for p in data["panels"])
+        question = f"QUESTION: which panel should the {len(new_devices)} added devices connect to? " + (
+            f"Choices: {options}. Run again with --panel TAG, or set 'panel' on each device." if options
+            else "The survey has no panel. Add one to 'panels' and run again.")
+        data["gaps"].append({"item": f"Panel for {len(new_devices)} added devices", "owner": "Client",
+                             "why_it_matters": "Modules are counted per panel, so the module count is not final",
+                             "action": "Choose between " + options if options else "Choose a panel location"})
     if added:
         text = "Points marked as assumed come from standard practice for the equipment type and were not surveyed."
         notes = data["design"].setdefault("assumptions", [])
@@ -189,10 +283,15 @@ def main():
     out.write_text(json.dumps(data, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
     for tag, key, n in added:
         print(f"{tag}: {n} assumed points ({key})")
-    for tag, name in unmatched:
-        print(f"{tag}: no standard points for '{name}'. Add its points by hand.")
-    if added and not panel:
-        print("No panel was assigned. Use --panel, or add 'panel' to each new device.")
+    for tag, name, help_text in unmatched:
+        print(f"{tag}: no standard points for '{name}'. {help_text}.")
+    if declined:
+        print(f"Left out because monitor is false: {', '.join(sorted(declined))}")
+    if suggested:
+        print(f"Not filled, because the client has not asked for them: {', '.join(suggested)}")
+        print("To include one, set its 'monitor' to true. To include all, use --all-equipment.")
+    if new_devices and not panel:
+        print(question)
     print(f"Wrote {out}: {sum(x[2] for x in added)} points added to {len(added)} item(s), {len(unmatched)} not matched")
 
 

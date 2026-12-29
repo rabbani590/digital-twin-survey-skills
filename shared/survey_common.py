@@ -118,6 +118,9 @@ def check(data):
         for k in ("pipe_dn_mm", "breaker_a", "phases", "airflow_m3h"):
             number("asset", a, k, 0)
         ref("asset", a, "fed_by", assets | panels)
+    for i, f in enumerate(data["findings"]):
+        if f.get("urgent") not in (None, True, False):
+            errors.append(f"findings[{i}]: urgent must be true or false")
     for name in ("assets", "findings"):
         for i, row in enumerate(data[name]):
             photos = row.get("photos")

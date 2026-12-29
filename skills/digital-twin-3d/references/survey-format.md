@@ -20,7 +20,7 @@ Rules:
 | `panels[]` | Control or gateway panels: `tag`, `name`, `zone`, `x`, `y`, `z`, `status`, `spare_space`, `power_available`, `notes` |
 | `devices[]` | Sensors, meters, actuators, interfaces: `tag`, `description`, `spec`, `system`, `asset`, `zone`, `x`, `y`, `z`, `status`, `panel`, `protocol`, `cable` |
 | `points[]` | Signals: `tag`, `device`, `description`, `signal`, `unit`, `range`, `reading` (value seen during the survey), `assumed` (true when the point was added from standard practice, not from the survey) |
-| `findings[]` | `system`, `location`, `observation`, `evidence`, `priority` (high, medium, low), `recommendation`, `photos` |
+| `findings[]` | `system`, `location`, `observation`, `evidence`, `priority` (high, medium, low), `urgent` (true or false), `recommendation`, `photos` |
 | `gaps[]` | `item`, `why_it_matters`, `action`, `owner` |
 
 Values with a fixed list:
@@ -32,6 +32,8 @@ Values with a fixed list:
 `cable` is `{"type": "2-core shielded 1.0 mm²", "length_m": 35, "existing": false}`. Use the measured route length, not the straight line. For a daisy-chained bus, give each device only the length from the previous device.
 
 `polygon` is a list of at least three `[x, y]` corners in site coordinates, in order around the room. When present, it is used instead of `x`, `y`, `length_m` and `width_m`.
+
+A `high` finding counts as urgent, to act on now, with or without the project. Set `urgent` to `false` when it only blocks the design, such as a disputed breaker rating.
 
 `monitor` is the client's decision about an asset. `true` means it should be connected to the twin. `false` means it is only recorded, because the client doesn't need it or it must not be connected. Leave it out when nobody has decided. No skill may add sensors, signals or cost for an asset marked `false`.
 

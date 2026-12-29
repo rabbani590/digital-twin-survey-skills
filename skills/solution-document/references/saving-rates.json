@@ -1,0 +1,201 @@
+{
+ "energy": {
+  "hospital": {
+   "low": 2.5,
+   "base": 5,
+   "high": 10,
+   "basis": "published",
+   "source": "Berkeley Lab, Building Commissioning Costs and Savings, Table 3: median 5% in 88 inpatient hospital projects",
+   "url": "https://escholarship.org/content/qt59f632fx/qt59f632fx.pdf",
+   "covers": "whole-site energy"
+  },
+  "pharma_lab": {
+   "low": 3.5,
+   "base": 7,
+   "high": 12,
+   "basis": "published",
+   "source": "Berkeley Lab, Building Commissioning Costs and Savings, Table 3: median 14% in 28 laboratory projects, capped at 7%",
+   "url": "https://escholarship.org/content/qt59f632fx/qt59f632fx.pdf",
+   "covers": "whole-site energy"
+  },
+  "food_cold": {
+   "low": 2,
+   "base": 4,
+   "high": 10,
+   "basis": "published",
+   "source": "US DOE, Superior Energy Performance costs and benefits: 3.8 points in year 1 and 10.1 points in quarters 5 and 6, nine factories",
+   "url": "https://www.energy.gov/sites/default/files/2014/07/f17/sep_costbenefits_paper13.pdf",
+   "covers": "whole-site energy, with an energy management programme"
+  },
+  "continuous_process": {
+   "low": 2,
+   "base": 4,
+   "high": 10,
+   "basis": "published",
+   "source": "US DOE, Superior Energy Performance costs and benefits: 3.8 points in year 1 and 10.1 points in quarters 5 and 6, nine factories",
+   "url": "https://www.energy.gov/sites/default/files/2014/07/f17/sep_costbenefits_paper13.pdf",
+   "covers": "whole-site energy, with an energy management programme"
+  },
+  "textile": {
+   "low": 2,
+   "base": 4,
+   "high": 10,
+   "basis": "published",
+   "source": "US DOE, Superior Energy Performance costs and benefits: 3.8 points in year 1 and 10.1 points in quarters 5 and 6, nine factories",
+   "url": "https://www.energy.gov/sites/default/files/2014/07/f17/sep_costbenefits_paper13.pdf",
+   "covers": "whole-site energy, with an energy management programme"
+  },
+  "manufacturing": {
+   "low": 2,
+   "base": 4,
+   "high": 10,
+   "basis": "published",
+   "source": "US DOE, Superior Energy Performance costs and benefits: 3.8 points in year 1 and 10.1 points in quarters 5 and 6, nine factories",
+   "url": "https://www.energy.gov/sites/default/files/2014/07/f17/sep_costbenefits_paper13.pdf",
+   "covers": "whole-site energy, with an energy management programme"
+  },
+  "data_centre": {
+   "low": 3,
+   "base": 6,
+   "high": 12,
+   "basis": "published",
+   "source": "Berkeley Lab, Building Commissioning Costs and Savings, Table 8: median 6.4%, middle half 3.4% to 12.4%, all building types",
+   "url": "https://escholarship.org/content/qt59f632fx/qt59f632fx.pdf",
+   "covers": "whole-site energy"
+  },
+  "utility_water": {
+   "low": 4,
+   "base": 8,
+   "high": 15,
+   "basis": "published",
+   "source": "US EPA, energy efficiency for water utilities: 15% to 30% with efficiency practices. Base is about half the lower end, because equipment changes are not included",
+   "url": "https://www.epa.gov/sustainable-water-infrastructure/energy-efficiency-water-utilities",
+   "covers": "whole-site energy"
+  },
+  "power": {
+   "low": 3,
+   "base": 6,
+   "high": 12,
+   "basis": "assumed",
+   "source": "No study found for this site type. Uses the median for all commercial buildings",
+   "url": "https://escholarship.org/content/qt59f632fx/qt59f632fx.pdf",
+   "covers": "whole-site energy"
+  },
+  "hotel": {
+   "low": 1.5,
+   "base": 3,
+   "high": 6,
+   "basis": "published",
+   "source": "Berkeley Lab, Building Commissioning Costs and Savings, Table 3: median 3% in 24 lodging projects",
+   "url": "https://escholarship.org/content/qt59f632fx/qt59f632fx.pdf",
+   "covers": "whole-site energy"
+  },
+  "retail": {
+   "low": 3,
+   "base": 6,
+   "high": 12,
+   "basis": "published",
+   "source": "Berkeley Lab, Building Commissioning Costs and Savings, Table 8: median 6.4%, middle half 3.4% to 12.4%, all building types",
+   "url": "https://escholarship.org/content/qt59f632fx/qt59f632fx.pdf",
+   "covers": "whole-site energy"
+  },
+  "education": {
+   "low": 3.5,
+   "base": 7,
+   "high": 12,
+   "basis": "published",
+   "source": "Berkeley Lab, Building Commissioning Costs and Savings, Table 3: median 9% in 142 school and university projects, capped at 7%",
+   "url": "https://escholarship.org/content/qt59f632fx/qt59f632fx.pdf",
+   "covers": "whole-site energy"
+  },
+  "warehouse": {
+   "low": 3,
+   "base": 6,
+   "high": 12,
+   "basis": "published",
+   "source": "Berkeley Lab, Building Commissioning Costs and Savings, Table 8: median 6.4%, middle half 3.4% to 12.4%, all building types",
+   "url": "https://escholarship.org/content/qt59f632fx/qt59f632fx.pdf",
+   "covers": "whole-site energy"
+  },
+  "transport": {
+   "low": 3,
+   "base": 6,
+   "high": 12,
+   "basis": "assumed",
+   "source": "No study found for this site type. Uses the median for all commercial buildings",
+   "url": "https://escholarship.org/content/qt59f632fx/qt59f632fx.pdf",
+   "covers": "whole-site energy"
+  },
+  "residential": {
+   "low": 3,
+   "base": 6,
+   "high": 12,
+   "basis": "assumed",
+   "source": "No study found for this site type. Uses the median for all commercial buildings",
+   "url": "https://escholarship.org/content/qt59f632fx/qt59f632fx.pdf",
+   "covers": "whole-site energy"
+  },
+  "public": {
+   "low": 3,
+   "base": 6,
+   "high": 12,
+   "basis": "published",
+   "source": "Berkeley Lab, Building Commissioning Costs and Savings, Table 8: median 6.4%, middle half 3.4% to 12.4%, all building types",
+   "url": "https://escholarship.org/content/qt59f632fx/qt59f632fx.pdf",
+   "covers": "whole-site energy"
+  },
+  "farm": {
+   "low": 3,
+   "base": 6,
+   "high": 12,
+   "basis": "assumed",
+   "source": "No study found for this site type. Uses the median for all commercial buildings",
+   "url": "https://escholarship.org/content/qt59f632fx/qt59f632fx.pdf",
+   "covers": "whole-site energy"
+  },
+  "real_estate": {
+   "low": 3.0,
+   "base": 6,
+   "high": 12,
+   "basis": "published",
+   "source": "Berkeley Lab, Building Commissioning Costs and Savings, Table 3: median 6% in 105 office projects",
+   "url": "https://escholarship.org/content/qt59f632fx/qt59f632fx.pdf",
+   "covers": "whole-site energy"
+  },
+  "general": {
+   "low": 3,
+   "base": 6,
+   "high": 12,
+   "basis": "assumed",
+   "source": "No study found for this site type. Uses the median for all commercial buildings",
+   "url": "https://escholarship.org/content/qt59f632fx/qt59f632fx.pdf",
+   "covers": "whole-site energy"
+  }
+ },
+ "compressed_air": {
+  "applies_to": [
+   "pharma_lab",
+   "food_cold",
+   "continuous_process",
+   "textile",
+   "manufacturing"
+  ],
+  "name": "Compressed air electricity",
+  "low": 5,
+  "base": 10,
+  "high": 20,
+  "basis": "published",
+  "source": "NREL, Minimize Compressed Air Leaks: leaks can waste 20% to 30% of output, and 5% to 10% is a typical target",
+  "url": "https://nrel.gov/docs/fy01osti/28008.pdf",
+  "covers": "electricity of the air compressors only"
+ },
+ "maintenance": {
+  "low": 0,
+  "base": 8,
+  "high": 12,
+  "basis": "published",
+  "source": "PNNL: predictive maintenance saves 8% to 12% over preventive. The zero low case is a cautious assumption",
+  "url": "https://www.pnnl.gov/projects/om-best-practices/maintenance-approaches",
+  "covers": "yearly maintenance spend"
+ }
+}

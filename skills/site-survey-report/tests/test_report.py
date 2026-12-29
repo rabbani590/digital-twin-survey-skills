@@ -47,7 +47,7 @@ class Report(unittest.TestCase):
         self.survey["findings"] = [{"priority": "low", "observation": "small"}, {"priority": "high", "observation": "danger"}]
         self.build()
         t = text(self.dir / "r.docx")
-        self.assertIn("Act on these first", t)
+        self.assertIn("Act on these now", t)
         self.assertLess(t.index("danger"), t.index("small"))
 
     def test_photo_loses_location_and_bad_paths_are_refused(self):

@@ -69,7 +69,7 @@ def check(d, survey_is_example):
             field = "baseline" if key == "savings" else "amount"
             v = r.get(field)
             if v is None:
-                missing.append(f"{name}: yearly cost today" if key == "savings" else f"{name}: amount")
+                missing.append(f"{name}: yearly cost today" if key == "savings" else f"{name}: cost")
             elif not is_num(v) or v < 0:
                 errors.append(f"{name}: '{field}' must be a number, zero or more")
             bases = [("basis", r.get("basis"))]
@@ -108,11 +108,11 @@ def check(d, survey_is_example):
     return errors, missing
 
 
-def result(d, case, capital_factor=1.0, saving_factor=1.0):
+def result(d, case):
     """Cash flow for one case. Payback is in years, or None within the period."""
-    capital = sum(r["amount"] for r in d["capital"]) * capital_factor
+    capital = sum(r["amount"] for r in d["capital"])
     running = sum(r["amount"] for r in d["running"])
-    gross = sum(r["baseline"] * r["percent"][case] / 100 for r in d["savings"]) * saving_factor
+    gross = sum(r["baseline"] * r["percent"][case] / 100 for r in d["savings"])
     flows = [-capital] + [gross * (d["first_year_percent"] / 100 if y == 1 else 1) - running for y in range(1, d["period_years"] + 1)]
     cumulative, total = [], 0
     for x in flows:
@@ -129,3 +129,45 @@ def result(d, case, capital_factor=1.0, saving_factor=1.0):
     npv = None if rate is None else sum(x / (1 + rate / 100) ** y for y, x in enumerate(flows))
     return dict(capital=capital, running=running, gross=gross, net=gross - running, cumulative=cumulative,
                 payback=payback, roi=total / capital * 100, npv=npv)
+
+
+def scaled(d, group, i, factor):
+    """A copy of the inputs with one figure multiplied by factor."""
+    rows = [dict(r) for r in d[group]]
+    field = "baseline" if group == "savings" else "amount"
+    rows[i][field] = rows[i][field] * factor
+    return {**d, group: rows}
+
+
+def sensitivity(d, step=0.2):
+    """Every non-zero figure moved by the same share, largest effect on the net gain first.
+
+    `limit` is the value at which the base case only just breaks even over the period.
+    A saving's yearly cost and its percent have the same effect, so they share a row.
+    """
+    centre = result(d, "base")["cumulative"][-1]
+    out = []
+    for group in ("capital", "running", "savings"):
+        for i, r in enumerate(d[group]):
+            value = r["baseline"] if group == "savings" else r["amount"]
+            if not value or (group == "savings" and not r["percent"]["base"]):
+                continue
+            up, down = result(scaled(d, group, i, 1 + step), "base"), result(scaled(d, group, i, 1 - step), "base")
+            worse, better = (down, up) if group == "savings" else (up, down)
+            slope = (up["cumulative"][-1] - down["cumulative"][-1]) / (2 * step)  # the total is linear in each figure
+            factor = 1 - centre / slope if slope else None
+            out.append(dict(name=r["name"], group=group, value=value, percent=r["percent"]["base"] if group == "savings" else None,
+                            worse=worse, better=better, limit=factor if factor is not None and factor >= 0 else None))
+    return sorted(out, key=lambda x: x["worse"]["cumulative"][-1])
+
+
+def budget_ready(d):
+    """True when savings and running cost are complete, so a budget limit can be worked out without a project cost."""
+    return bool(d.get("savings") and d.get("running")) and all(r.get("amount") is not None for r in d["running"]) and all(
+        r.get("baseline") is not None and isinstance(r.get("percent"), dict) and all(r["percent"].get(c) is not None for c in CASES) for r in d["savings"])
+
+
+def budget(d, case, years):
+    """Highest project cost that is repaid within `years`."""
+    flows = result({**d, "capital": [{"amount": 1}]}, case)
+    return max(0, flows["cumulative"][years] + 1)

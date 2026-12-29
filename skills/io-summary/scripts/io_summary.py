@@ -6,14 +6,32 @@ Usage: python3 io_summary.py survey.json io-summary.xlsx [--csv io-list.csv]
 import argparse
 import csv
 import pathlib
+import re
 
 import survey_common as sc
+from suggest_points import reject_quantities
 from xlsx_common import INPUT, Font, Formula, Workbook, page, put, save, table
 
 LIST_HEAD = ["Point tag", "Point", "Device", "Device description", "System", "Asset", "Zone", "Panel", "Signal",
              "Unit", "Range", "Protocol", "Device status", "Assumed"]
 RS485_DEVICES = 31  # one RS-485 trunk: 32 unit loads, including the controller
 SERIAL = ("modbus rtu", "bacnet ms/tp", "bacnet mstp")
+
+
+def grouped(warnings):
+    """One line per kind of warning, so that 40 missing cables do not hide the rest."""
+    groups = {}
+    for w in warnings:
+        m = re.fullmatch(r"(?:(device|asset|panel|point) )?([^:]+): (.*)", w)
+        kind, tag, text = m.groups() if m else ("", "", w)
+        groups.setdefault(text, []).append((f"{kind or ''} {tag}".strip(), tag))
+    out = []
+    for text, items in groups.items():
+        if len(items) < 3:
+            out += [f"{full}: {text}" if full else text for full, _ in items]
+        else:
+            out.append(f"{len(items)} items: {text} ({', '.join(t for _, t in items)})")
+    return out
 
 
 def count_block(ws, row, title, field_col, values, end):
@@ -41,6 +59,7 @@ def main():
     ap.add_argument("--csv", help="also write the IO list as CSV")
     a = ap.parse_args()
     data = sc.load(a.survey)
+    reject_quantities(data)
     warnings = sc.report_checks(data)
     if not data["points"]:
         raise SystemExit("The survey has no points, so there is nothing to summarise. Run suggest_points.py first.")
@@ -59,9 +78,15 @@ def main():
         if p["signal"] in ("AI", "AO") and not p.get("range"):
             warnings.append(f"point {p['tag']}: analog signal with no range")
     monitored = {d.get("asset") for d in data["devices"] if any(p["device"] == d["tag"] for p in data["points"])}
+    left_out = []
     for asset in data["assets"]:
-        if asset["tag"] not in monitored:
-            warnings.append(f"asset {asset['tag']} ({asset.get('name', '')}): no points, so it is not in the IO count")
+        if asset.get("monitor") is False:
+            left_out.append(asset["tag"])
+            if asset["tag"] in monitored:
+                warnings.append(f"asset {asset['tag']}: marked as not monitored, but it has points in the count")
+        elif asset["tag"] not in monitored:
+            warnings.append(f"asset {asset['tag']}: no points, so not in the IO count")
+    warnings = grouped(warnings)
     assumed = sum(r[13] == "yes" for r in listed)
     end = len(listed) + 1
 
@@ -128,7 +153,16 @@ def main():
 
     ws = wb.create_sheet("Checks")
     notes = [["Open", w] for w in warnings]
-    notes += [["Survey gap", f"{g.get('item', '')}: {g.get('action', '')}"] for g in data["gaps"]]
+    if left_out:
+        notes.append(["Out of scope", f"Marked as not monitored, so not counted: {', '.join(left_out)}"])
+    assumed_by_action = {}
+    for g in data["gaps"]:
+        m = re.fullmatch(r"(\d+) assumed points on (.*)", str(g.get("item", "")))
+        if m:
+            assumed_by_action.setdefault(g.get("action", ""), []).append(f"{m[2]}: {m[1]}")
+        else:
+            notes.append(["Survey gap", f"{g.get('item', '')}: {g.get('action', '')}"])
+    notes += [["Assumed points", f"{action}. Applies to {'; '.join(items)}"] for action, items in assumed_by_action.items()]
     notes += [["Assumption", str(t)] for t in data["design"].get("assumptions") or []]
     table(ws, 1, ["Type", "Detail"], notes or [["None", "No open checks"]], [16, 100])
     page(ws)

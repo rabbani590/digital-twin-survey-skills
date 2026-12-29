@@ -1,0 +1,476 @@
+{
+ "project": {
+  "name": "Example dairy plant survey",
+  "site": "Example Dairy (made-up site)",
+  "site_type": "manufacturing",
+  "site_subtype": "Dairy",
+  "survey_date": "2026-02-10",
+  "example": true,
+  "summary": "Made-up factory used to test the 3D page."
+ },
+ "floors": [
+  {
+   "id": "G",
+   "name": "Ground floor",
+   "elevation_m": 0,
+   "height_m": 6
+  },
+  {
+   "id": "M",
+   "name": "Mezzanine",
+   "elevation_m": 6,
+   "height_m": 4
+  }
+ ],
+ "zones": [
+  {
+   "id": "PROD",
+   "floor": "G",
+   "name": "Production hall",
+   "polygon": [
+    [
+     0,
+     0
+    ],
+    [
+     34,
+     0
+    ],
+    [
+     34,
+     12
+    ],
+    [
+     22,
+     12
+    ],
+    [
+     22,
+     20
+    ],
+    [
+     0,
+     20
+    ]
+   ]
+  },
+  {
+   "id": "UTIL",
+   "floor": "G",
+   "name": "Utility room",
+   "x": 22,
+   "y": 12,
+   "length_m": 12,
+   "width_m": 8
+  },
+  {
+   "id": "ELEC",
+   "floor": "G",
+   "name": "Electrical room",
+   "x": 34,
+   "y": 0,
+   "length_m": 6,
+   "width_m": 9
+  },
+  {
+   "id": "ETP",
+   "floor": "G",
+   "name": "Water treatment",
+   "x": 34,
+   "y": 9,
+   "length_m": 10,
+   "width_m": 11
+  },
+  {
+   "id": "OFF",
+   "floor": "M",
+   "name": "Control room",
+   "polygon": [
+    [
+     22,
+     12
+    ],
+    [
+     34,
+     12
+    ],
+    [
+     34,
+     20
+    ],
+    [
+     28,
+     20
+    ],
+    [
+     22,
+     16
+    ]
+   ]
+  }
+ ],
+ "assets": [
+  {
+   "tag": "TR-01",
+   "name": "Transformer",
+   "system": "electrical",
+   "type": "transformer",
+   "zone": "ELEC",
+   "x": 37,
+   "y": 6.5,
+   "z": 0,
+   "size_m": [
+    2.4,
+    1.6,
+    2.2
+   ]
+  },
+  {
+   "tag": "MCC-01",
+   "name": "Motor control centre",
+   "system": "electrical",
+   "type": "mcc",
+   "zone": "ELEC",
+   "fed_by": "TR-01",
+   "x": 36.8,
+   "y": 1,
+   "z": 0,
+   "size_m": [
+    4.8,
+    0.7,
+    2.2
+   ]
+  },
+  {
+   "tag": "DG-01",
+   "name": "Standby generator",
+   "system": "electrical",
+   "type": "generator",
+   "zone": "ETP",
+   "x": 40,
+   "y": 18,
+   "z": 0,
+   "size_m": [
+    4.5,
+    1.6,
+    2.3
+   ]
+  },
+  {
+   "tag": "BLR-01",
+   "name": "Steam boiler",
+   "system": "other",
+   "type": "boiler",
+   "zone": "UTIL",
+   "x": 25,
+   "y": 17.5,
+   "z": 0,
+   "size_m": [
+    3.6,
+    1.8,
+    2.4
+   ]
+  },
+  {
+   "tag": "AC-01",
+   "name": "Air compressor",
+   "system": "other",
+   "type": "compressor",
+   "zone": "UTIL",
+   "fed_by": "MCC-01",
+   "x": 25,
+   "y": 13.6,
+   "z": 0,
+   "size_m": [
+    2,
+    0.9,
+    1.6
+   ]
+  },
+  {
+   "tag": "CH-01",
+   "name": "Chiller",
+   "system": "hvac",
+   "type": "chiller",
+   "zone": "UTIL",
+   "fed_by": "MCC-01",
+   "x": 30.5,
+   "y": 16,
+   "z": 0,
+   "size_m": [
+    4.5,
+    2,
+    2.4
+   ]
+  },
+  {
+   "tag": "PHE-01",
+   "name": "Pasteuriser heat exchanger",
+   "system": "other",
+   "type": "heat exchanger",
+   "zone": "PROD",
+   "x": 19,
+   "y": 16,
+   "z": 0,
+   "size_m": [
+    1.8,
+    0.8,
+    1.7
+   ]
+  },
+  {
+   "tag": "TK-01",
+   "name": "Raw milk tank 1",
+   "system": "other",
+   "type": "tank",
+   "zone": "PROD",
+   "x": 4,
+   "y": 16.5,
+   "z": 0,
+   "size_m": [
+    3,
+    3,
+    4.5
+   ]
+  },
+  {
+   "tag": "TK-02",
+   "name": "Raw milk tank 2",
+   "system": "other",
+   "type": "tank",
+   "zone": "PROD",
+   "x": 8.5,
+   "y": 16.5,
+   "z": 0,
+   "size_m": [
+    3,
+    3,
+    4.5
+   ]
+  },
+  {
+   "tag": "CV-10",
+   "name": "Filling line conveyor",
+   "system": "other",
+   "type": "conveyor",
+   "zone": "PROD",
+   "fed_by": "MCC-01",
+   "x": 18,
+   "y": 5,
+   "z": 0,
+   "size_m": [
+    14,
+    0.9,
+    1.1
+   ]
+  },
+  {
+   "tag": "FM-01",
+   "name": "Filling machine",
+   "system": "other",
+   "type": "machine",
+   "zone": "PROD",
+   "fed_by": "MCC-01",
+   "x": 7,
+   "y": 5,
+   "z": 0,
+   "size_m": [
+    3,
+    2,
+    2.4
+   ]
+  },
+  {
+   "tag": "RO-01",
+   "name": "RO unit",
+   "system": "water",
+   "type": "ro",
+   "zone": "ETP",
+   "x": 39,
+   "y": 12,
+   "z": 0,
+   "size_m": [
+    4,
+    1.1,
+    2
+   ]
+  },
+  {
+   "tag": "P-01",
+   "name": "Feed pump",
+   "system": "water",
+   "type": "pump",
+   "zone": "ETP",
+   "fed_by": "MCC-01",
+   "x": 36,
+   "y": 15,
+   "z": 0,
+   "size_m": [
+    0.7,
+    1.4,
+    1
+   ]
+  },
+  {
+   "tag": "WT-01",
+   "name": "Fire water tank",
+   "system": "water",
+   "type": "tank",
+   "zone": "ETP",
+   "x": 41.8,
+   "y": 14.8,
+   "z": 0,
+   "size_m": [
+    3,
+    4,
+    2.5
+   ]
+  },
+  {
+   "tag": "EF-01",
+   "name": "Exhaust fan",
+   "system": "air_quality",
+   "type": "fan",
+   "zone": "PROD",
+   "x": 32,
+   "y": 10.6,
+   "z": 4.2,
+   "size_m": [
+    1,
+    1,
+    1.1
+   ]
+  }
+ ],
+ "panels": [
+  {
+   "tag": "GW-01",
+   "name": "Gateway panel",
+   "zone": "OFF",
+   "status": "new"
+  }
+ ],
+ "devices": [
+  {
+   "tag": "EM-01",
+   "description": "Energy meter",
+   "system": "electrical",
+   "zone": "ELEC",
+   "status": "existing",
+   "asset": "MCC-01",
+   "panel": "GW-01",
+   "protocol": "Modbus RTU",
+   "x": 36,
+   "y": 1.4,
+   "z": 1.6
+  },
+  {
+   "tag": "PT-01",
+   "description": "Steam pressure transmitter",
+   "system": "other",
+   "zone": "UTIL",
+   "status": "new",
+   "asset": "BLR-01",
+   "panel": "GW-01",
+   "x": 25,
+   "y": 17.5,
+   "z": 2.5
+  },
+  {
+   "tag": "LT-01",
+   "description": "Tank level transmitter",
+   "system": "other",
+   "zone": "PROD",
+   "status": "new",
+   "asset": "TK-01",
+   "panel": "GW-01"
+  },
+  {
+   "tag": "FT-01",
+   "description": "RO flow meter",
+   "system": "water",
+   "zone": "ETP",
+   "status": "unknown",
+   "asset": "RO-01",
+   "panel": "GW-01"
+  },
+  {
+   "tag": "IAQ-01",
+   "description": "Hall air quality sensor",
+   "system": "air_quality",
+   "zone": "PROD",
+   "status": "new",
+   "panel": "GW-01",
+   "protocol": "Modbus RTU",
+   "x": 33.8,
+   "y": 6,
+   "z": 1.8
+  }
+ ],
+ "points": [
+  {
+   "tag": "EM-01.KW",
+   "device": "EM-01",
+   "description": "Active power",
+   "signal": "COMM",
+   "unit": "kW",
+   "range": ""
+  },
+  {
+   "tag": "EM-01.KWH",
+   "device": "EM-01",
+   "description": "Active energy",
+   "signal": "COMM",
+   "unit": "kWh",
+   "range": ""
+  },
+  {
+   "tag": "PT-01.P",
+   "device": "PT-01",
+   "description": "Steam pressure",
+   "signal": "AI",
+   "unit": "bar",
+   "range": "0-16"
+  },
+  {
+   "tag": "LT-01.L",
+   "device": "LT-01",
+   "description": "Milk level",
+   "signal": "AI",
+   "unit": "%",
+   "range": "0-100"
+  },
+  {
+   "tag": "FT-01.F",
+   "device": "FT-01",
+   "description": "Permeate flow",
+   "signal": "AI",
+   "unit": "m³/h",
+   "range": "0-20"
+  },
+  {
+   "tag": "IAQ-01.CO2",
+   "device": "IAQ-01",
+   "description": "CO2",
+   "signal": "COMM",
+   "unit": "ppm",
+   "range": "0-5000"
+  },
+  {
+   "tag": "IAQ-01.T",
+   "device": "IAQ-01",
+   "description": "Temperature",
+   "signal": "COMM",
+   "unit": "°C",
+   "range": "0-50"
+  },
+  {
+   "tag": "IAQ-01.RH",
+   "device": "IAQ-01",
+   "description": "Relative humidity",
+   "signal": "COMM",
+   "unit": "%",
+   "range": "0-100"
+  }
+ ]
+}

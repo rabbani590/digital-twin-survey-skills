@@ -8,10 +8,10 @@ Claude skills that turn a building or plant survey into the documents a digital 
 
 | Skill | What you get |
 |---|---|
-| [site-survey-report](skills/site-survey-report) | A checklist before the visit for 35 industries and building types, and a Word report after it |
-| [io-summary](skills/io-summary) | An Excel IO list with totals by panel, spare capacity and module counts |
-| [bom-preparation](skills/bom-preparation) | An Excel bill of materials that shows where each quantity came from, and a price request list |
-| [digital-twin-3d](skills/digital-twin-3d) | One offline HTML page with a 3D view of rooms, equipment and sensors |
+| [site-survey-report](skills/site-survey-report) | A printable checklist before the visit for 35 industries and building types, and a Word report with photos after it |
+| [io-summary](skills/io-summary) | An Excel IO list with totals by panel, spare capacity and module counts, with standard points for 71 equipment types |
+| [bom-preparation](skills/bom-preparation) | An Excel bill of materials that shows where each quantity came from, and a price request list. Your company's makes and settings can be saved |
+| [digital-twin-3d](skills/digital-twin-3d) | One offline HTML page with a 3D view of rooms, equipment and sensors, with optional readings |
 | [solution-document](skills/solution-document) | A Word proposal for the client with an ROI story: cost, savings and payback in a low, base and high case |
 
 All of them read the same `survey.json`, so the outputs agree with each other. You don't need to write that file: give Claude your notes, photos or spreadsheets and it creates the file. The format is described in [shared/survey-format.md](shared/survey-format.md).
@@ -30,7 +30,7 @@ pip install -r requirements.txt
 
 To use them in one project only, copy them to `.claude/skills/` in that project. In the Claude apps, zip a single skill folder and add it as a custom skill in the settings.
 
-The scripts need Python 3.9 or later. The Excel skills use `openpyxl` and the two Word skills use `python-docx`. LibreOffice is optional: it lets file previews show the results of Excel formulas.
+The scripts need Python 3.9 or later. The Excel skills use `openpyxl` and the two Word skills use `python-docx`, with `pillow` for photos. LibreOffice is optional: it lets file previews show the results of Excel formulas.
 
 ## Use
 
@@ -47,7 +47,7 @@ You can also run the scripts yourself on the made-up clinic in [examples](exampl
 ```bash
 python3 skills/site-survey-report/scripts/survey_report.py examples/survey.json report.docx
 python3 skills/io-summary/scripts/io_summary.py examples/survey.json io-summary.xlsx
-python3 skills/bom-preparation/scripts/bom.py examples/survey.json bom.xlsx --rfq rfq.csv
+python3 skills/bom-preparation/scripts/bom.py examples/survey.json bom.xlsx --rfq rfq.xlsx
 python3 skills/digital-twin-3d/scripts/build_3d_page.py examples/survey.json -o twin.html
 python3 skills/solution-document/scripts/solution_document.py examples/survey.json solution.docx --roi examples/roi-inputs.json
 ```
@@ -55,7 +55,8 @@ python3 skills/solution-document/scripts/solution_document.py examples/survey.js
 ## Limits
 
 - The results are for the survey stage. A qualified engineer should check them before anyone orders, wires or switches anything.
-- The checklists, standard points and accessory rules come from general practice. They are not a code or standard, and local rules come first.
+- Many checklist items, standard points and accessory rules cite a public source, listed in each skill's `references` folder. The rest are general practice and are not cited. Most sources are from the United States. Local rules come first.
+- The skills have been tried only on made-up surveys, including three written as rough notes in [tests/trials](tests/trials). No engineer has reviewed them yet, and they have not been used on a real site.
 - Missing data is listed as a gap. Prices stay blank until you supply them, and no ROI is shown without real cost figures.
 - ROI results are estimates, not a guarantee. The figures in the example are made up.
 - The 3D page shows the survey. It has no live data and is not a CAD or BIM model.
@@ -72,7 +73,7 @@ python3 tests/sync_shared.py
 python3 -m unittest discover -s tests
 ```
 
-`io-summary`, `bom-preparation` and `solution-document` also have their own tests, run the same way from inside their folders.
+Each skill also has its own tests. Run the second command from inside its folder.
 
 ## License
 

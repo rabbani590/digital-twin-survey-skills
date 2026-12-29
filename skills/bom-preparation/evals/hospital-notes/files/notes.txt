@@ -1,0 +1,13 @@
+(made-up site) City Care Hosp 120 bed - walk w/ maint. head, tue
+
+LT room gf - 2 incomers from transformer, 800A each 3ph. both have old analog meters only, no comms -> new dig meters modbus w/ CTs. panel ~10m n ~14m away (new DDC panel same room)
+DG set 500kva - controller has modbus port already, just pick up. cable 40m
+chiller plant basement: 2 chillers, both hv BACnet/IP card per maint guy, not checked. chw supply + return temp need, common header, 4-20mA. header is 200mm. 60m each to ddc
+chw pumps x3 (2w+1s) - on/trip from starter, contacts available. 55m each
+AHUs: 8 nos. each need SA temp, RA temp, filter DP switch. only AHU1 to 4 this phase!! 5-8 next yr budget. cable avg 45m per sensor to ddc
+OT 1,2 - room pressure + temp/RH  modbus sensor each room. infection ctrl must approve before drilling. daisy chain 70m then 10m
+isolation room pressure - dr. asked, not sure who pays
+OHT + UG tank level: UG 25m. OHT on terrace - cable route not seen, terrace locked
+water inlet: existing meter 80mm has pulse o/p, use it. 30m
+O2 manifold - do NOT touch
+LAN avlbl

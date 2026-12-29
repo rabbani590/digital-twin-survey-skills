@@ -7,14 +7,14 @@ description: Build a self-contained HTML page with an interactive 3D view of a s
 
 Turns `survey.json` into one HTML file that opens in any modern browser, works offline and can be sent with the site survey report. It needs Python 3 and nothing else.
 
-The page is a visual index of the survey: simple room blocks, equipment boxes and sensor markers. It is not a CAD or BIM model, and it shows no live data. Say this if the user seems to expect either.
+The page is a visual index of the survey: room outlines, recognisable equipment shapes and sensor markers. It is not a CAD or BIM model, and it has no live connection. Say this if the user seems to expect either.
 
 ## Steps
 
 1. **Get `survey.json`.** Use the file made by the `site-survey-report` skill if there is one. Otherwise build it from the user's notes, drawings or spreadsheets, following [references/survey-format.md](references/survey-format.md).
 2. **Add what the 3D view needs**, as far as the source shows it:
    - floors, with elevation and height
-   - rooms (`zones`), with corner position and size
+   - rooms (`zones`), with corner position and size, or a `polygon` of corners for a room that is not a rectangle
    - assets, panels and devices, each with a `zone`, and with `x`, `y`, `z` and `size_m` where known
    - `fed_by`, which draws the supply links
 
@@ -26,8 +26,28 @@ The page is a visual index of the survey: simple room blocks, equipment boxes an
    ```
 
    Fix each `ERROR` in `survey.json`. The script also prints which items are approximate and which are not drawn.
+   To show measured values, add `--readings readings.csv`. See "Readings" below.
 4. **Check the page.** Open it in a browser if you have one. Look at every floor, compare the room layout with the plan, and click a few items. If you can't open it, tell the user that you haven't seen it.
 5. **Hand over** the HTML file. Name the items with approximate positions and the measurements that would fix them.
+
+## Readings
+
+Readings are optional and come from a file, such as a BMS, logger or meter export. The page labels them "Loaded readings, not live". Never describe them as live or real-time.
+
+The CSV needs a header row with `tag` and `value`. `time` and `unit` are optional:
+
+```
+tag,value,time,unit
+PT-01.P,4.2,2026-01-16T10:00,bar
+```
+
+- `tag` is the tag of a signal in `points`, not of the device. The script lists tags it doesn't know. Fix those with the user, and don't guess a match.
+- Repeat a tag to show a trend. The page shows the last value by time. Use times such as `2026-01-16T10:00`, because other date styles are kept in file order.
+- A value outside the signal's `range` is marked. It usually means a sensor, wiring or scaling fault. It is not an alarm limit.
+- The limit is 50,000 rows. For more, ask for a shorter period or a longer interval.
+- If a device marked `new` has readings, it has been installed since the survey. Ask the user before changing its status.
+
+The reader can also load a newer CSV with the button on the page. That file stays on their computer and isn't saved into the page.
 
 ## Missing data
 
@@ -37,7 +57,9 @@ Never invent a coordinate, size or reading to make the page look complete. Leave
 |---|---|
 | Position of an item | Placed inside its room, or beside its equipment, with a dashed outline |
 | Size of equipment | A typical size for its type, with a dashed outline |
-| Position or size of a room | A 6 x 5 m room, or one beside the known rooms |
+| Known type of equipment | A plain box. Set `type` to a common word such as pump, ahu, chiller, tank or panel to get its shape |
+| Position or size of a room | A room with a dashed outline beside the measured rooms, 6 x 5 m if the size is missing too |
+| Every room on a floor | The outline of the nearest measured floor, dashed |
 | Floor height or elevation | 3.5 m high, stacked on the floor below |
 | Any link to a room | Listed on the page but not drawn |
 
@@ -47,6 +69,7 @@ Each case appears under "Survey gaps and assumptions" on the page. That list als
 
 - Choose a floor, spread the floors apart, and switch systems on or off
 - Tell existing devices (balls) from new ones (diamonds) and unconfirmed ones (pyramids)
+- Load readings, and see the last value and trend of each signal
 - Search by tag, name or room, and click an item for its details, signals, findings and connections
 - Save the current view, with its labels, as a PNG for the report
 
@@ -54,14 +77,15 @@ Floors start slightly apart so that lower floors are visible. Set the slider to 
 
 ## Limits
 
-- Rooms are rectangles. Split an L-shaped room into two zones.
+- Walls are straight. Follow a curved wall with several short sides.
+- Equipment shapes are generic and don't show the real make, or which side the doors are on. Only the overall size comes from the survey.
 - Supply links show what feeds what, not the real pipe or cable route.
-- The outline of each floor is drawn around its rooms. Separate buildings need separate floor entries.
+- The faint pad under each floor only frames its rooms. It is not the building outline. Separate buildings need separate floor entries.
 
 ## Before sharing
 
-All survey text is inside the HTML file, including client name, surveyor, notes and gaps. For wider sharing, build the page from a copy of `survey.json` with private details removed.
+All survey text is inside the HTML file, including client name, surveyor, notes gaps and any readings. For wider sharing, build the page from a copy of `survey.json` with private details removed.
 
 ## Changing the page
 
-Layout and colours are in `assets/viewer.template.html`. System names, colours and default sizes are at the top of `scripts/build_3d_page.py`. `assets/three.bundle.min.js` is Three.js 0.188.0 (MIT, see `assets/three-LICENSE.txt`); [references/rebuild-three.md](references/rebuild-three.md) says how to rebuild it.
+Layout and colours are in `assets/viewer.template.html`. System names, colours, equipment words and default sizes are at the top of `scripts/build_3d_page.py`. Run `python3 -m unittest discover -s tests` from the skill folder after a change. `assets/three.bundle.min.js` is Three.js 0.188.0 (MIT, see `assets/three-LICENSE.txt`); [references/rebuild-three.md](references/rebuild-three.md) says how to rebuild it.

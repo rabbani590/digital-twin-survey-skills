@@ -1,0 +1,9 @@
+MADE-UP. Lakeview Business Tower G+6, client = owner, not tenants
+- main LT panel ground: 1 incomer 1250A, meter existing has RS485 but display broken, owner to say replace or repair
+- floors 1 to 6: one tenant DB per floor, 125A 3ph. need sub meter each for billing. each floor ~8m to riser then up the riser, floor height 3.5. new panel in ground elec room, bottom of riser
+- basement parking: CO sensors 6 nos 4-20mA, 30 35 40 45 50 55 m
+- lobby + each office floor 1 IAQ sensor (co2 pm2.5 t rh) lorawan, 7 total
+- domestic water: inlet 50mm new meter pulse 20m. each floor water submeter? owner thinking
+- lift - not in scope
+- 4G only, no lan for us
+- riser doors locked by tenant fl 4, access w/ notice

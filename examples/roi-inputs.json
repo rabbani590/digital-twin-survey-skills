@@ -1,21 +1,54 @@
 {
  "currency": "INR",
- "display_unit": {"name": "lakh", "divide_by": 100000},
  "period_years": 5,
  "first_year_percent": 50,
  "discount_percent": 10,
  "capital": [
-  {"name": "Equipment, installation and software setup", "amount": 600000, "basis": "example", "source": "Made up for this example"}
+  {
+   "name": "Equipment, installation and software setup",
+   "amount": 600000,
+   "basis": "example",
+   "source": "Made up for this example"
+  }
  ],
  "running": [
-  {"name": "Hosting, licences and support", "amount": 80000, "basis": "example", "source": "Made up for this example"}
+  {
+   "name": "Hosting, licences and support",
+   "amount": 80000,
+   "basis": "example",
+   "source": "Made up for this example"
+  }
  ],
  "savings": [
-  {"name": "Energy", "baseline": 3000000, "basis": "example", "source": "Made up for this example",
-   "percent": {"low": 4, "base": 7, "high": 9}, "percent_basis": "published",
-   "percent_source": "US DOE and Berkeley Lab, Smart Energy Analytics Campaign"},
-  {"name": "Maintenance", "baseline": 1000000, "basis": "example", "source": "Made up for this example",
-   "percent": {"low": 0, "base": 8, "high": 12}, "percent_basis": "published",
-   "percent_source": "PNNL, predictive over preventive maintenance. The zero low case is a cautious assumption"}
- ]
+  {
+   "name": "Energy",
+   "baseline": 3000000,
+   "basis": "example",
+   "source": "Made up for this example",
+   "percent": {
+    "low": 2.5,
+    "base": 5,
+    "high": 10
+   },
+   "percent_basis": "published",
+   "percent_source": "Berkeley Lab, Building Commissioning Costs and Savings, Table 3: median 5% in 88 inpatient hospital projects (https://escholarship.org/content/qt59f632fx/qt59f632fx.pdf)"
+  },
+  {
+   "name": "Maintenance",
+   "baseline": 1000000,
+   "basis": "example",
+   "source": "Made up for this example",
+   "percent": {
+    "low": 0,
+    "base": 8,
+    "high": 12
+   },
+   "percent_basis": "published",
+   "percent_source": "PNNL: predictive maintenance saves 8% to 12% over preventive. The zero low case is a cautious assumption (https://www.pnnl.gov/projects/om-best-practices/maintenance-approaches)"
+  }
+ ],
+ "display_unit": {
+  "name": "lakh",
+  "divide_by": 100000
+ }
 }

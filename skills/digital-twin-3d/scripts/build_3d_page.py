@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Turn survey.json into one self-contained HTML page with a 3D view.
 
-Usage: python3 build_3d_page.py survey.json [-o digital-twin-3d.html]
+Usage: python3 build_3d_page.py survey.json [--readings readings.csv] [-o digital-twin-3d.html]
 Standard library only. The page works offline.
 """
 import argparse
+import csv
 import html
 import json
 import math
@@ -17,11 +18,24 @@ ASSETS = Path(__file__).resolve().parent.parent / "assets"
 SYSTEMS = [  # Okabe-Ito colours, chosen to stay distinct with colour blindness
     ("electrical", "Electrical", "#e69f00"), ("water", "Water", "#0072b2"), ("hvac", "HVAC", "#cc79a7"),
     ("air_quality", "Air quality", "#009e73"), ("controls", "Control panels", "#4b5563"), ("other", "Other", "#a7b0b9")]
-# Drawing sizes used only when size_m is missing: first keyword found in type or name wins.
-SIZES = [("ahu", (3, 1.6, 1.8)), ("air handling", (3, 1.6, 1.8)), ("chiller", (4, 1.8, 2.2)), ("cooling tower", (3, 3, 3)),
-         ("boiler", (2, 1.5, 2)), ("generator", (3.5, 1.4, 2)), ("transformer", (2, 1.5, 2)), ("tank", (2, 2, 2)),
-         ("compressor", (1.8, 1, 1.5)), ("ups", (0.8, 0.9, 1.8)), ("pump", (1, 0.5, 0.9)), ("fan", (0.9, 0.9, 0.9)),
-         ("panel", (1, 0.4, 2)), ("board", (1, 0.4, 2)), ("fcu", (1, 0.6, 0.3))]
+# (words in the type or name, shape drawn by the viewer, size used only when size_m is missing).
+# The first match wins and type is read before name, so a "pump panel" is a panel. Order matters.
+CATALOG = [
+    ("solar|pv|photovoltaic", "solar", (4, 2, 1.2)), ("transformer", "transformer", (2, 1.5, 2)),
+    ("generator|genset|dg", "generator", (3.5, 1.4, 2)), ("ups|inverter|battery", "ups", (0.8, 0.9, 1.8)),
+    ("panel|board|switchboard|switchgear|mdb|smdb|db|mcc|pcc|vfd|starter|cabinet|rack", "cabinet", (1, 0.4, 2)),
+    ("cooling tower", "cooling_tower", (3, 3, 3)), ("chiller|condensing unit|vrf outdoor|outdoor unit", "chiller", (4, 1.8, 2.2)),
+    ("heat exchanger|plate exchanger|phe", "exchanger", (1.4, 0.6, 1.4)),
+    ("ahu|fahu|doas|rtu|air handling|air handler|rooftop unit", "ahu", (3, 1.6, 1.8)),
+    ("fcu|fan coil|cassette|indoor unit|vav", "ceiling_unit", (1, 0.6, 0.3)),
+    ("filter|softener|ro|reverse osmosis|water treatment|dosing", "vessels", (2.4, 0.9, 1.8)),
+    ("boiler|calorifier|autoclave", "boiler", (2.4, 1.3, 1.8)), ("compressor", "compressor", (1.8, 0.8, 1.5)),
+    ("tank|cylinder|vessel|sump", "tank", (2, 2, 2)), ("pump|booster", "pump", (1, 0.5, 0.9)),
+    ("fan|blower|exhaust", "fan", (0.9, 0.9, 0.9)), ("conveyor", "conveyor", (4, 0.8, 1)),
+    ("machine|press|cnc|lathe|mixer|filler|extruder|washer", "machine", (2.2, 1.4, 1.8))]
+# Must match COLUMNS in assets/viewer.template.html, which reads the same files in the browser.
+READING_COLUMNS = (("tag", "point", "point_tag", "point tag"), ("value", "reading"), ("time", "timestamp", "datetime", "date_time"), ("unit", "units"))
+MAX_READINGS = 50000
 DEFAULT_SIZE, PANEL_SIZE = (1, 1, 1), (0.6, 0.25, 0.8)
 ROOM, FLOOR_H, DEVICE_Z = (6, 5), 3.5, 1.5
 
@@ -30,8 +44,72 @@ def has(row, *keys):
     return all(sc.is_num(row.get(k)) for k in keys)
 
 
-def words(row, *keys):
-    return " ".join(str(row.get(k) or "") for k in keys).lower()
+def equipment_shape(row):
+    """(shape, typical size) from the type, then the name. Unknown equipment is a plain box."""
+    for key in ("type", "name"):
+        text = re.sub(r"[_\-/]+", " ", str(row.get(key) or "").lower())
+        for pattern, shape, size in CATALOG:
+            if re.search(rf"\b(?:{pattern})(?:s|es)?\b", text):
+                return shape, size
+    return "box", DEFAULT_SIZE
+
+
+def polygon(zone):
+    """Clean room corners, or None. Stops on a polygon that cannot be drawn."""
+    pts = zone.get("polygon")
+    if pts is None:
+        return None
+    ok = isinstance(pts, list) and all(isinstance(q, (list, tuple)) and len(q) == 2 and all(sc.is_num(v) for v in q) for q in pts)
+    pts = [tuple(q) for q in pts] if ok else []
+    pts = [q for i, q in enumerate(pts) if q != pts[i - 1]]  # also drops a repeated closing corner
+    if len(pts) < 3:
+        raise SystemExit(f"zone {zone['id']}: polygon must be a list of 3 or more different [x, y] corners")
+    n, cross = len(pts), lambda o, a, b: (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
+    edges = [(pts[i], pts[(i + 1) % n]) for i in range(n)]
+    for i in range(n):
+        for j in range(i + 2, n):
+            (a, b), (c, d) = edges[i], edges[j]
+            if (i or j < n - 1) and cross(a, b, c) * cross(a, b, d) < 0 and cross(c, d, a) * cross(c, d, b) < 0:
+                raise SystemExit(f"zone {zone['id']}: polygon sides cross. List the corners in order around the room.")
+    if abs(sum(a[0] * b[1] - b[0] * a[1] for a, b in edges)) < 1e-6:
+        raise SystemExit(f"zone {zone['id']}: polygon has no area")
+    return pts
+
+
+def wall_distance(poly, x, y):
+    """Distance to the nearest wall: positive inside the room, negative outside."""
+    inside, best = False, math.inf
+    for i, (bx, by) in enumerate(poly):
+        ax, ay = poly[i - 1]
+        if (ay > y) != (by > y) and x < (bx - ax) * (y - ay) / (by - ay) + ax:
+            inside = not inside
+        dx, dy = bx - ax, by - ay
+        t = max(0, min(1, ((x - ax) * dx + (y - ay) * dy) / ((dx * dx + dy * dy) or 1)))
+        best = min(best, math.hypot(x - ax - t * dx, y - ay - t * dy))
+    return best if inside else -best
+
+
+def grid(x0, y0, x1, y1, n):
+    return [(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * j / n) for j in range(n + 1) for i in range(n + 1)]
+
+
+def read_csv(path):
+    """Rows of [point tag, value, time, unit] from a readings export."""
+    try:
+        text = Path(path).read_text(encoding="utf-8-sig")
+    except (OSError, UnicodeDecodeError) as e:
+        raise SystemExit(f"Cannot read {path}: {e}")
+    first = text.split("\n", 1)[0]
+    rows = [r for r in csv.reader(text.splitlines(), delimiter=max(",;\t", key=first.count)) if any(c.strip() for c in r)]
+    head = [c.strip().lower() for c in rows[0]] if rows else []
+    cols = [next((head.index(n) for n in names if n in head), None) for names in READING_COLUMNS]
+    if cols[0] is None or cols[1] is None:
+        raise SystemExit(f"{path}: the first row must name a 'tag' and a 'value' column. 'time' and 'unit' are optional.")
+    out = [[r[c].strip() if c is not None and c < len(r) else "" for c in cols] for r in rows[1:]]
+    out = [r for r in out if r[0] and r[1]]
+    if len(out) > MAX_READINGS:
+        raise SystemExit(f"{path}: {len(out)} readings is too many for one page (limit {MAX_READINGS}). Export a shorter period or a longer interval.")
+    return out
 
 
 def spread(candidates, taken):
@@ -39,7 +117,7 @@ def spread(candidates, taken):
     return max(candidates, key=lambda c: round(min((math.dist(c, t) for t in taken), default=0), 3))
 
 
-def build(data):
+def build(data, readings=None):
     notes = []
     floors, zones = layout(data, notes)
     zone_by = {z["id"]: z for z in zones}
@@ -61,17 +139,17 @@ def build(data):
         z = zone_by.get(zone)
         floor = z["floor"] if z else only_floor
         if has(r, "x", "y"):
-            if floor and z and not z["approx"] and not (z["x"] - .5 <= r["x"] <= z["x"] + z["w"] + .5 and z["y"] - .5 <= r["y"] <= z["y"] + z["d"] + .5):
+            if floor and z and not z["approx"] and wall_distance(z["poly"], r["x"], r["y"]) < -.5:
                 notes.append(f"{r['tag']}: surveyed position is outside {z['name']}. Check x and y, or the zone.")
             return floor, r["x"], r["y"], []
         if not z:
             return None, 0, 0, []
-        mx, my = min(margin[0], z["w"] / 2), min(margin[1], z["d"] / 2)
-        grid = [(z["x"] + mx + (z["w"] - 2 * mx) * i / 6, z["y"] + my + (z["d"] - 2 * my) * j / 6) for j in range(7) for i in range(7)]
-        # Start from the middle so a lone item lands in the centre of the room.
-        mid = (z["x"] + z["w"] / 2, z["y"] + z["d"] / 2)
-        grid.sort(key=lambda c: math.dist(c, mid))
-        x, y = spread(grid, placed.setdefault(zone, []))
+        # Spots where the item clears the walls, or the roomiest spots if it is too big for that.
+        spots = [(wall_distance(z["poly"], *c), c) for c in [(z["cx"], z["cy"])] + grid(z["x"], z["y"], z["x"] + z["w"], z["y"] + z["d"], 14)]
+        clear = min(margin, max(s for s, _ in spots))
+        # Start from the label point so a lone item lands in the middle of the room.
+        free = sorted((c for s, c in spots if s >= clear - 1e-9), key=lambda c: math.dist(c, (z["cx"], z["cy"])))
+        x, y = spread(free, placed.setdefault(zone, []))
         placed[zone].append((x, y))
         return floor, x, y, ["position"]
 
@@ -84,21 +162,22 @@ def build(data):
 
     for r, is_panel in [(a, False) for a in data["assets"]] + [(p, True) for p in data["panels"]]:
         size = r.get("size_m")
-        kind = words(r, "type", "name")
-        guess = PANEL_SIZE if is_panel else next((s for k, s in SIZES if re.search(rf"\b{k}", kind)), DEFAULT_SIZE)
+        shape, guess = ("cabinet", PANEL_SIZE) if is_panel else equipment_shape(r)
         w, d, h = size or guess
-        floor, x, y, reasons = locate(r, r.get("zone"), (w / 2 + .2, d / 2 + .2))
+        floor, x, y, reasons = locate(r, r.get("zone"), max(w, d) / 2 + .2)
         if not size and not is_panel:
             reasons.append("size")
         z = r.get("z")
         if z is None:
-            z = 1.2 if is_panel else 0
+            ceiling = next((f["h"] for f in floors if f["id"] == floor), FLOOR_H)
+            z = 1.2 if is_panel else max(0, ceiling - h - .3) if shape == "ceiling_unit" else 0
             reasons.append("height above floor")
         item = {"id": r["tag"], "name": r.get("name") or "", "type": r.get("type") or ("control panel" if is_panel else ""),
                 "system": "controls" if is_panel else r.get("system") or "other", "floor": floor, "zone": r.get("zone"),
-                "x": x, "y": y, "z": z, "w": w, "d": d, "h": h, "round": "tank" in kind and abs(w - d) < .3 * max(w, d),
+                "x": x, "y": y, "z": z, "w": w, "d": d, "h": h, "shape": "tank_box" if shape == "tank" and abs(w - d) > .3 * max(w, d) else shape,
                 "fed_by": r.get("fed_by"), "status": r.get("status") if is_panel else None,
-                "details": pairs(r, "rating", "make", "model", "condition", "notes")}
+                "details": pairs(r, "rating", "make", "model", "condition", "notes")
+                + ([["Monitoring", "Recorded only, not to be connected"]] if r.get("monitor") is False else [])}
         finish(item, r, reasons)
         equipment.append(item)
 
@@ -115,12 +194,14 @@ def build(data):
             w, d = parent["w"] / 2 + .15, parent["d"] / 2 + .15
             ring = [(parent["x"] + sx * w * a, parent["y"] + sy * d * b) for sx, sy, a, b in
                     [(0, -1, 0, 1), (1, 0, 1, 0), (0, 1, 0, 1), (-1, 0, 1, 0), (1, -1, .6, 1), (-1, -1, .6, 1), (1, 1, .6, 1), (-1, 1, .6, 1)]]
+            if zone in zone_by:  # equipment against a wall: keep its devices on the room side
+                ring = [c for c in ring if wall_distance(zone_by[zone]["poly"], *c) > 0] or ring
             near = [(q["x"], q["y"]) for q in data["devices"] if q.get("asset") == parent["id"] and has(q, "x", "y")]
             x, y = spread(ring, near + around.setdefault(parent["id"], []))
             around[parent["id"]].append((x, y))
             floor, reasons = parent["floor"], ["position"]
         else:
-            floor, x, y, reasons = locate(r, zone, (.3, .3))
+            floor, x, y, reasons = locate(r, zone, .3)
         z = r.get("z")
         if z is None:
             z = parent["z"] + parent["h"] * .7 if drawn_parent else DEVICE_Z
@@ -141,41 +222,78 @@ def build(data):
     label = str(p.get("site_type") or "").replace("_", " ").capitalize()
     return {
         "site": {"name": str(p.get("name") or p.get("site") or "Site survey"), "summary": str(p.get("summary") or ""),
-                 "meta": [str(v) for v in (p.get("site"), label, p.get("site_subtype"), p.get("survey_date"), p.get("surveyor")) if v]
+                 "meta": [str(v) for v in (p.get("site"), label, p.get("site_subtype") if str(p.get("site_subtype")).lower() != label.lower() else None, p.get("survey_date"), p.get("surveyor")) if v]
                  + (["Made-up example data"] if p.get("example") else [])},
         "systems": [{"id": i, "name": n, "color": c} for i, n, c in SYSTEMS if i in used],
-        "floors": floors, "zones": zones, "equipment": equipment, "points": points, "findings": findings, "notes": notes}
+        "floors": floors, "zones": zones, "equipment": equipment, "points": points, "findings": findings, "notes": notes, "readings": readings}
 
 
 def pairs(row, *keys):
     return [[k.capitalize(), str(row[k])] for k in keys if row.get(k) not in (None, "")]
 
 
+def room(z, floor, poly, approx):
+    xs, ys = [q[0] for q in poly], [q[1] for q in poly]
+    x, y, w, d = min(xs), min(ys), max(xs) - min(xs), max(ys) - min(ys)
+    # Label point: the centre, or the spot farthest from the walls when the shape leaves the centre outside or cramped.
+    centre = (x + w / 2, y + d / 2)
+    if wall_distance(poly, *centre) < min(w, d) * .25:
+        centre = max(grid(x, y, x + w, y + d, 20), key=lambda c: round(wall_distance(poly, *c), 3))
+    return {"id": z["id"], "floor": floor, "name": z.get("name") or z["id"], "x": x, "y": y, "w": w, "d": d,
+            "poly": poly, "cx": centre[0], "cy": centre[1], "approx": approx}
+
+
 def layout(data, notes):
     """Fill in missing floor heights and room shapes for the drawing."""
-    zones = []
+    zones, by_floor, unmeasured = [], [], []
     for f in data["floors"]:
-        rows = [z for z in data["zones"] if z["floor"] == f["id"]]
-        known = [z for z in rows if has(z, "x", "y") and z.get("length_m") and z.get("width_m")]
-        cursor = max((z["x"] + z["length_m"] for z in known), default=-1) + 1
-        base = min((z["y"] for z in known), default=0)
-        for z in rows:
-            approx = z not in known
+        rows = [(z, polygon(z)) for z in data["zones"] if z["floor"] == f["id"]]
+        here = []
+        by_floor.append(here)
+        for z, poly in rows:
+            if not poly and has(z, "x", "y") and z.get("length_m") and z.get("width_m"):
+                x, y, w, d = z["x"], z["y"], z["length_m"], z["width_m"]
+                poly = [(x, y), (x + w, y), (x + w, y + d), (x, y + d)]
+            if poly:
+                here.append(room(z, f["id"], poly, False))
+        cursor = max((z["x"] + z["w"] for z in here), default=-1) + 1
+        base = min((z["y"] for z in here), default=0)
+        for i, a in enumerate(here):
+            for b in here[i + 1:]:
+                x0, y0 = max(a["x"], b["x"]), max(a["y"], b["y"])
+                x1, y1 = min(a["x"] + a["w"], b["x"] + b["w"]), min(a["y"] + a["d"], b["y"] + b["d"])
+                if x1 - x0 > .3 and y1 - y0 > .3 and any(
+                        wall_distance(a["poly"], *c) > .15 and wall_distance(b["poly"], *c) > .15 for c in grid(x0, y0, x1, y1, 20)):
+                    notes.append(f"{a['name']} and {b['name']} overlap on the plan. Check their positions and sizes.")
+        known = {z["id"] for z in here}
+        missing = [z for z, _ in rows if z["id"] not in known]
+        if missing and not here and not any(has(z, "x", "y") or z.get("length_m") or z.get("width_m") for z in missing):
+            unmeasured.append((len(by_floor) - 1, f, missing))  # nothing measured on this floor
+            continue
+        for z in missing:
             w, d = z.get("length_m") or ROOM[0], z.get("width_m") or ROOM[1]
             if has(z, "x", "y"):
                 x, y = z["x"], z["y"]
             else:
                 x, y = cursor, base
                 cursor += w
-            if approx:
-                notes.append(f"{z.get('name') or z['id']}: room position or size not in the survey, so the drawing shows an approximate room.")
-            zones.append({"id": z["id"], "floor": f["id"], "name": z.get("name") or z["id"], "x": x, "y": y, "w": w, "d": d, "approx": approx})
-        for i, a in enumerate(known):
-            for b in known[i + 1:]:
-                ox = min(a["x"] + a["length_m"], b["x"] + b["length_m"]) - max(a["x"], b["x"])
-                oy = min(a["y"] + a["width_m"], b["y"] + b["width_m"]) - max(a["y"], b["y"])
-                if ox > .3 and oy > .3:
-                    notes.append(f"{a.get('name') or a['id']} and {b.get('name') or b['id']} overlap on the plan. Check their positions and sizes.")
+            here.append(room(z, f["id"], [(x, y), (x + w, y), (x + w, y + d), (x, y + d)], True))
+            notes.append(f"{here[-1]['name']}: room position or size not in the survey, so the drawing shows an approximate room.")
+    measured = [(i, rooms) for i, rooms in enumerate(by_floor) if any(not z["approx"] for z in rooms)]
+    for i, f, missing in unmeasured:
+        # Split the outline of the nearest measured floor, so a tower does not shrink to a stack of small boxes.
+        _, base = min(measured, key=lambda m: abs(m[0] - i), default=(0, None))
+        base = [z for z in base or [] if not z["approx"]]
+        x, y = min((z["x"] for z in base), default=0), min((z["y"] for z in base), default=0)
+        w = (max(z["x"] + z["w"] for z in base) - x) / len(missing) if base else ROOM[0]
+        d = max(z["y"] + z["d"] for z in base) - y if base else ROOM[1]
+        for n, z in enumerate(missing):
+            x0 = x + n * w
+            by_floor[i].append(room(z, f["id"], [(x0, y), (x0 + w, y), (x0 + w, y + d), (x0, y + d)], True))
+        notes.append(f"{f.get('name') or f['id']}: no room was measured on this floor, so the drawing shows "
+                     + ("the outline of the nearest measured floor." if base else "approximate rooms."))
+    for rooms in by_floor:
+        zones += rooms
 
     def outline(fid):
         zs = [z for z in zones if z["floor"] == fid] or zones
@@ -210,12 +328,21 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("survey")
     ap.add_argument("-o", "--output", default="digital-twin-3d.html")
+    ap.add_argument("--readings", help="CSV with tag, value and optional time and unit columns")
     args = ap.parse_args()
     data = sc.load(args.survey)
     sc.report_checks(data)
     if not data["floors"]:
         raise SystemExit("survey.json has no floors. Add at least one floor, and a zone for each room with equipment.")
-    model = build(data)
+    readings = None
+    if args.readings:
+        rows, known = read_csv(args.readings), {p["tag"] for p in data["points"]}
+        readings = {"file": Path(args.readings).name, "rows": [r for r in rows if r[0] in known]}
+        unknown = sorted({r[0] for r in rows} - known)
+        print(f"Readings: {len(readings['rows'])} rows for {len({r[0] for r in readings['rows']})} of {len(known)} points")
+        if unknown:
+            print("Readings skipped, tag not in the survey:", ", ".join(unknown))
+    model = build(data, readings)
     Path(args.output).write_text(render(model), encoding="utf-8")
     items = model["equipment"] + model["points"]
     print(f"Wrote {args.output}: {len(model['floors'])} floors, {len(model['zones'])} rooms, {len(model['equipment'])} equipment and panels, "

@@ -58,7 +58,7 @@ class Pack(unittest.TestCase):
     def test_solution_document(self):
         text = run("solution-document/scripts/solution_document.py", SURVEY, self.out / "s.docx",
                    "--roi", ROOT / "examples" / "roi-inputs.json")
-        self.assertIn("payback 3.5 years", text)
+        self.assertIn("payback 4.8 years", text)
         text = run("solution-document/scripts/solution_document.py", SURVEY, self.out / "n.docx")
         self.assertIn("ROI not calculated", text)
 
@@ -67,6 +67,25 @@ class Pack(unittest.TestCase):
         run("digital-twin-3d/scripts/build_3d_page.py", SURVEY, "-o", page)
         html = page.read_text(encoding="utf-8")
         self.assertNotRegex(html, r"<(script|link|img)[^>]+(src|href)=[\"']https?:")
+
+    def test_messy_trials(self):
+        """Rough notes to all five outputs: scope stays as asked and private details stay out."""
+        import json
+        for site, private in (("textile-factory", ()), ("hotel", ("hotel123",)), ("hospital", ("J. Sample",))):
+            with self.subTest(site=site):
+                source = ROOT / "tests" / "trials" / site / "survey.json"
+                raw = source.read_text(encoding="utf-8")
+                for word in private:
+                    self.assertNotIn(word, raw)
+                before, filled = json.loads(raw), self.out / f"{site}.json"
+                run("io-summary/scripts/suggest_points.py", source, filled)
+                after = json.loads(filled.read_text(encoding="utf-8"))
+                self.assertEqual(len(before["devices"]), len(after["devices"]))
+                run("site-survey-report/scripts/survey_report.py", source, self.out / "r.docx")
+                run("io-summary/scripts/io_summary.py", filled, self.out / "io.xlsx")
+                run("bom-preparation/scripts/bom.py", filled, self.out / "bom.xlsx", "--io", self.out / "io.xlsx")
+                run("digital-twin-3d/scripts/build_3d_page.py", filled, "-o", self.out / "t.html")
+                run("solution-document/scripts/solution_document.py", filled, self.out / "s.docx")
 
 
 if __name__ == "__main__":

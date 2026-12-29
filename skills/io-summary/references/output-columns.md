@@ -30,3 +30,7 @@ Spare percentage in B1. Header in row 4, one row per panel and signal type: Pane
 ## Sheet "Network"
 
 Header in row 1, one row per panel and protocol: Panel, Protocol, Devices, Points, RS-485 trunks (blank for other networks), Device tags.
+
+## Sheet "Checks"
+
+Type and Detail. Types are Open (missing or unclear survey data), Out of scope (assets marked `monitor: false`), Survey gap, Assumed points and Assumption. Similar checks are grouped into one line.

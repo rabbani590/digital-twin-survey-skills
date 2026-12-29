@@ -17,7 +17,12 @@
   ],
   "measure": "Energy per m² or per occupied bed",
   "not_counted": "Fewer disruptions in patient areas and easier audit records",
-  "story": "the facility team sees air handling, water and power on one screen, so a fault is found before a ward calls"
+  "story": "the facility team sees air handling, water and power on one screen, so a fault is found before a ward calls",
+  "story_needs": [
+   "hvac",
+   "water",
+   "electrical"
+  ]
  },
  "pharma_lab": {
   "match": [
@@ -36,7 +41,10 @@
   ],
   "measure": "Energy per m² of controlled space",
   "not_counted": "Batches or experiments protected and quicker deviation reviews",
-  "story": "the team sees a drift in room conditions early and can trace it to one unit"
+  "story": "the team sees a drift in room conditions early and can trace it to one unit",
+  "story_needs": [
+   "hvac"
+  ]
  },
  "food_cold": {
   "match": [
@@ -58,7 +66,10 @@
   ],
   "measure": "Energy and water per tonne produced or stored",
   "not_counted": "Stock loss avoided and less time on temperature logs",
-  "story": "the team is told when a cold room drifts and can see which compressor is working too hard"
+  "story": "the team is told when a cold room drifts and can see which compressor is working too hard",
+  "story_needs": [
+   "hvac"
+  ]
  },
  "continuous_process": {
   "match": [
@@ -88,7 +99,10 @@
   ],
   "measure": "Energy per tonne produced",
   "not_counted": "Lost production hours avoided",
-  "story": "operators see energy per tonne by area and spot the unit that has moved away from normal"
+  "story": "operators see energy per tonne by area and spot the unit that has moved away from normal",
+  "story_needs": [
+   "electrical"
+  ]
  },
  "textile": {
   "match": [
@@ -107,7 +121,10 @@
   ],
   "measure": "Energy and water per kg of product",
   "not_counted": "Fewer quality losses from poor humidity control",
-  "story": "supervisors compare energy by shift and see which machine group stayed on"
+  "story": "supervisors compare energy by shift and see which machine group stayed on",
+  "story_needs": [
+   "electrical"
+  ]
  },
  "manufacturing": {
   "match": [
@@ -134,7 +151,10 @@
   ],
   "measure": "Energy per unit produced",
   "not_counted": "Lost production hours avoided",
-  "story": "the team sees what each area uses, including at night and on days with no production"
+  "story": "the team sees what each area uses, including at night and on days with no production",
+  "story_needs": [
+   "electrical"
+  ]
  },
  "data_centre": {
   "match": [
@@ -150,7 +170,11 @@
   ],
   "measure": "Power usage effectiveness (PUE)",
   "not_counted": "Outages avoided and capacity released",
-  "story": "the team sees cooling and IT load together and can raise set points safely"
+  "story": "the team sees cooling and IT load together and can raise set points safely",
+  "story_needs": [
+   "hvac",
+   "electrical"
+  ]
  },
  "utility_water": {
   "match": [
@@ -171,7 +195,11 @@
   ],
   "measure": "Energy per m³ pumped or treated",
   "not_counted": "Overflow, penalties and site visits avoided",
-  "story": "operators see the energy used for each cubic metre and which pump has slipped"
+  "story": "operators see the energy used for each cubic metre and which pump has slipped",
+  "story_needs": [
+   "water",
+   "electrical"
+  ]
  },
  "power": {
   "match": [
@@ -189,7 +217,10 @@
   ],
   "measure": "Auxiliary energy as a share of energy handled",
   "not_counted": "Outages and site visits avoided",
-  "story": "operators see the condition of remote equipment and the energy the site itself uses"
+  "story": "operators see the condition of remote equipment and the energy the site itself uses",
+  "story_needs": [
+   "electrical"
+  ]
  },
  "hotel": {
   "match": [
@@ -208,7 +239,11 @@
   ],
   "measure": "Energy and water per occupied room",
   "not_counted": "Better guest comfort and fewer complaints",
-  "story": "engineering matches cooling and hot water to real occupancy"
+  "story": "engineering matches cooling and water use to real occupancy",
+  "story_needs": [
+   "hvac",
+   "water"
+  ]
  },
  "retail": {
   "match": [
@@ -228,7 +263,10 @@
   ],
   "measure": "Energy per m² of trading area",
   "not_counted": "Tenant charges that can be shown and explained",
-  "story": "the team matches running hours to opening hours and can show each tenant their use"
+  "story": "the team matches running hours to opening hours and can show each tenant their use",
+  "story_needs": [
+   "electrical"
+  ]
  },
  "education": {
   "match": [
@@ -247,7 +285,10 @@
   ],
   "measure": "Energy per m² or per student",
   "not_counted": "Better air in classrooms and data for teaching",
-  "story": "the campus team compares buildings and switches off what no class is using"
+  "story": "the campus team compares buildings and switches off what no class is using",
+  "story_needs": [
+   "electrical"
+  ]
  },
  "warehouse": {
   "match": [
@@ -264,7 +305,10 @@
   ],
   "measure": "Energy per m² or per pallet handled",
   "not_counted": "Stock damage avoided",
-  "story": "the team sees peaks from charging and loads that run in empty areas"
+  "story": "the team sees peaks from charging and loads that run in empty areas",
+  "story_needs": [
+   "electrical"
+  ]
  },
  "transport": {
   "match": [
@@ -285,7 +329,11 @@
   ],
   "measure": "Energy per m² or per passenger",
   "not_counted": "Fewer public disruptions",
-  "story": "one control desk sees the state of equipment across the whole site"
+  "story": "one control desk sees the state of equipment across the whole site",
+  "story_needs": [
+   "electrical",
+   "hvac"
+  ]
  },
  "residential": {
   "match": [
@@ -304,7 +352,11 @@
   ],
   "measure": "Common-area energy and water per home",
   "not_counted": "Fewer complaints and clearer shared bills",
-  "story": "the manager sees a leak or pump fault first and can explain the shared bill"
+  "story": "the manager sees a leak or pump fault first and can explain the shared bill",
+  "story_needs": [
+   "water",
+   "electrical"
+  ]
  },
  "public": {
   "match": [
@@ -330,7 +382,10 @@
   ],
   "measure": "Energy per m² or per event",
   "not_counted": "Better visitor comfort",
-  "story": "the team prepares the hall for each event and stops the plant when it ends"
+  "story": "the team prepares the hall for each event and stops the plant when it ends",
+  "story_needs": [
+   "hvac"
+  ]
  },
  "farm": {
   "match": [
@@ -348,7 +403,10 @@
   ],
   "measure": "Energy and water per kg of yield",
   "not_counted": "Crop or livestock losses avoided",
-  "story": "the grower is told when climate or water moves out of range"
+  "story": "the grower is told when climate or water moves out of range",
+  "story_needs": [
+   "water"
+  ]
  },
  "real_estate": {
   "match": [
@@ -369,7 +427,11 @@
   ],
   "measure": "Energy per m²",
   "not_counted": "Tenant comfort and bills that can be explained",
-  "story": "the team sees which floor runs at night and corrects the schedule"
+  "story": "the team sees which floor runs at night and corrects the schedule",
+  "story_needs": [
+   "electrical",
+   "hvac"
+  ]
  },
  "general": {
   "match": [],
@@ -381,6 +443,7 @@
   ],
   "measure": "Energy and water per m² or per unit of output",
   "not_counted": "Avoided breakdowns and easier reporting",
-  "story": "the team sees all systems in one place and acts on what has changed"
+  "story": "the team sees the connected systems in one place and acts on what has changed",
+  "story_needs": []
  }
 }

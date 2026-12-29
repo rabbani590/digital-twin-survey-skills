@@ -15,7 +15,7 @@ def run(script, *args):
     return subprocess.run([sys.executable, str(SCRIPTS / script), *map(str, args)], capture_output=True, text=True)
 
 
-class IoSummary(unittest.TestCase):
+class Base(unittest.TestCase):
     def setUp(self):
         t = tempfile.TemporaryDirectory()
         self.addCleanup(t.cleanup)
@@ -32,6 +32,8 @@ class IoSummary(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stderr)
         return json.loads(out.read_text(encoding="utf-8")), r.stdout
 
+
+class IoSummary(Base):
     def test_every_template_builds(self):
         types = json.loads((SCRIPTS.parent / "references/point-templates.json").read_text(encoding="utf-8"))["equipment_types"]
         for key, t in types.items():
@@ -63,7 +65,7 @@ class IoSummary(unittest.TestCase):
         path = self.survey(assets=[{"tag": "P", "name": "Pump", "system": "water"}, {"tag": "L", "name": "Weighbridge"}],
                            devices=[{"tag": "D", "asset": "P"}],
                            points=[{"tag": "D.1", "device": "D", "signal": "DI"}])
-        data, text = self.suggest(path)
+        data, text = self.suggest(path, "--all-equipment")
         self.assertEqual(len(data["points"]), 1)
         self.assertIn("L: no standard points", text)
 
@@ -80,6 +82,89 @@ class IoSummary(unittest.TestCase):
     def test_broken_link_stops(self):
         path = self.survey(points=[{"tag": "P", "device": "missing", "signal": "AI"}])
         self.assertNotEqual(run("io_summary.py", path, self.dir / "x.xlsx").returncode, 0)
+
+
+class Scope(Base):
+    TRIALS = pathlib.Path(__file__).resolve().parent / "trials"
+
+    def test_trials_fill_only_what_was_asked_for(self):
+        for name in ("hospital", "hotel", "textile-factory"):
+            before = json.loads((self.TRIALS / f"{name}.json").read_text(encoding="utf-8"))
+            data, text = self.suggest(self.TRIALS / f"{name}.json")
+            with self.subTest(name):
+                self.assertEqual({d["tag"] for d in data["devices"]}, {d["tag"] for d in before["devices"]})
+                self.assertEqual({p["device"] for p in data["points"]}, {d["tag"] for d in before["devices"]})
+                self.assertIn("0 not matched", text)
+                self.assertIn("Not filled", text)
+                r = run("io_summary.py", self.dir / "out.json", self.dir / "x.xlsx")
+                self.assertEqual(r.returncode, 0, r.stderr)
+
+    def test_all_equipment_still_respects_monitor_false(self):
+        for name in ("hospital", "hotel", "textile-factory"):
+            data, _ = self.suggest(self.TRIALS / f"{name}.json", "--all-equipment")
+            declined = {a["tag"] for a in data["assets"] if a.get("monitor") is False}
+            self.assertTrue(declined)
+            self.assertFalse(declined & {d.get("asset") for d in data["devices"]})
+
+    def test_monitor_true_is_filled(self):
+        data, text = self.suggest(self.survey(assets=[
+            {"tag": "A", "name": "AHU", "monitor": True}, {"tag": "B", "name": "AHU"}, {"tag": "C", "name": "AHU", "monitor": False}]))
+        self.assertEqual({d["asset"] for d in data["devices"]}, {"A"})
+        self.assertIn("B (AHU)", text)
+
+    def test_several_panels_ask_a_question(self):
+        path = self.survey(assets=[{"tag": "A", "name": "AHU"}], panels=[{"tag": "P1"}, {"tag": "P2"}])
+        self.assertIn("QUESTION: which panel", self.suggest(path)[1])
+        data, text = self.suggest(path, "--panel", "P2")
+        self.assertNotIn("QUESTION", text)
+        self.assertEqual({d["panel"] for d in data["devices"]}, {"P2"})
+
+    def test_device_output_follows_the_survey(self):
+        data, _ = self.suggest(self.survey(devices=[
+            {"tag": "W", "description": "Temperature humidity sensor", "protocol": "LoRaWAN"},
+            {"tag": "C", "description": "CO sensor", "spec": "4-20 mA"},
+            {"tag": "M", "description": "Energy meter", "spec": "pulse output"}]))
+        got = collections.Counter((p["device"], p["signal"]) for p in data["points"])
+        self.assertEqual(got, {("W", "COMM"): 2, ("C", "AI"): 1, ("M", "DI"): 1})
+
+    def test_ambiguous_and_misspelt_names_are_never_guessed(self):
+        data, text = self.suggest(self.survey(assets=[{"tag": "B", "name": "Boiler"}, {"tag": "C", "name": "Chillar"}]))
+        self.assertEqual(data["points"], [])
+        self.assertIn("Could be: steam boiler, hot water boiler", text)
+        self.assertIn("Did you mean: chiller", text)
+
+    def test_quantity_field_stops_instead_of_undercounting(self):
+        path = self.survey(assets=[{"tag": "A", "name": "AHU", "quantity": 5}])
+        r = run("suggest_points.py", path, self.dir / "o.json")
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("quantity", r.stderr)
+
+
+class EquipmentList(Base):
+    def convert(self, text):
+        path = self.dir / "list.csv"
+        path.write_text(text, encoding="utf-8")
+        out = self.dir / "from-list.json"
+        r = run("list_to_survey.py", path, out, "--project", "Test")
+        return r, json.loads(out.read_text(encoding="utf-8")) if out.exists() else None
+
+    def test_expands_and_flags_unclear_quantities(self):
+        r, data = self.convert("name,quantity,tag,floor,monitor,source\nAHU,3,,Roof,yes,ahu 3 nos\nAHU,1,AHU-02,,,\nCold room,3-4,,,no,3 or 4\n")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual([a["tag"] for a in data["assets"]], ["AHU-01", "AHU-03", "AHU-04", "AHU-02", "COLD-ROOM"])
+        self.assertIn("'3-4' in the notes", data["gaps"][0]["item"])
+        self.assertEqual([a.get("monitor") for a in data["assets"]], [True, True, True, None, False])
+
+    def test_refuses_to_overwrite_or_accept_a_rating_as_a_quantity(self):
+        self.assertNotEqual(self.convert("name,quantity\nTransformer,1000\n")[0].returncode, 0)
+        self.assertEqual(self.convert("name\nAHU\n")[0].returncode, 0)
+        self.assertNotEqual(self.convert("name\nAHU\n")[0].returncode, 0)
+
+    def test_every_template_names_its_evidence(self):
+        d = json.loads((SCRIPTS.parent / "references/point-templates.json").read_text(encoding="utf-8"))
+        for key, t in d["equipment_types"].items():
+            self.assertTrue(t["sources"] or t["practice_only"], key)
+            self.assertLessEqual(set(t["sources"]), set(d["sources"]))
 
 
 if __name__ == "__main__":

@@ -1,5 +1,131 @@
 {
- "version": 2,
+ "version": 3,
+ "sources": {
+  "DBO": {
+   "title": "Google Digital Buildings Ontology, typical fields of real building equipment (Apache 2.0, version of 2026-12-17)",
+   "url": "https://github.com/google/digitalbuildings"
+  },
+  "ALB": {
+   "title": "Government of Alberta, Guideline Specification for Energy Management Control Systems (2002), point schedules in section 15941",
+   "url": "https://www.alberta.ca/system/files/custom_downloaded_images/tr-emcsguideline-2002.pdf"
+  },
+  "SEA": {
+   "title": "Seattle Public Utilities, Design Standards appendix 10F, Typical SCADA signals by facility type",
+   "url": "https://seattle.gov/documents/Departments/SPU/construction-resources/standards-guidelines/DSG/2024/10FTypicalSCADAsignalsbyfacilitytype.pdf"
+  },
+  "NFPA20": {
+   "title": "NFPA 20 section 10.4.7 (2013), as described by J.F. Ahern Co.",
+   "url": "https://www.jfahern.com/blog/2018/02/05/electric-fire-pump-assemblies-controllers-alarms-and-signals-remote-controller"
+  },
+  "NFPA110": {
+   "title": "NFPA 110 safety indications, as listed by Winco",
+   "url": "https://www.wincogen.com/wp-content/uploads/PD/Spec_Sheets/Accessories/SP-251_NFPA-110.pdf"
+  },
+  "HCAI": {
+   "title": "California HCAI, Medical gas storage, piping, alarms and systems (2025)",
+   "url": "https://hcai.ca.gov/document/2025-medical-gas-storage-piping-alarms-systems/"
+  },
+  "RFC1628": {
+   "title": "IETF RFC 1628, UPS Management Information Base",
+   "url": "https://datatracker.ietf.org/doc/html/rfc1628"
+  },
+  "SUNSPEC": {
+   "title": "SunSpec Modbus inverter model 101",
+   "url": "https://docs.rs/crate/sunspec/0.8.0/source/models/json/model_101.json"
+  },
+  "FEMP": {
+   "title": "US DOE FEMP, Metering Best Practices, release 3.0 (2015)",
+   "url": "https://www.wbdg.org/FFC/DOE/NLCRIT/mbpg_2015.pdf"
+  },
+  "UW": {
+   "title": "University of Washington, dry-type medium voltage transformer specification, section 2.03",
+   "url": "https://facilities.uw.edu/files/media/uwf-ds-electrical-standard-specs-dry-type-medium-voltage-transformers.pdf"
+  },
+  "UCAL": {
+   "title": "University of Calgary, Building Automation System design standard 5.23 (2025)",
+   "url": "https://www.ucalgary.ca/live-uc-ucalgary-site/sites/default/files/teams/223/Design%20Standards/5.23%20Building%20Automation%20System%20Version%201.0%20December%202025.pdf"
+  },
+  "UBC": {
+   "title": "University of British Columbia, BMS technical guideline 25 05 00 (2025)",
+   "url": "https://technicalguidelines.ubc.ca/guidelines/250500-2025_BMS_UBCV.pdf"
+  },
+  "ACHR": {
+   "title": "ACHR News, VFD serial communications: which points should I use and why",
+   "url": "https://www.achrnews.com/articles/157683-vfd-serial-communications-which-points-should-i-use-and-why"
+  },
+  "EPAWQ": {
+   "title": "US EPA, Online water quality monitoring in distribution systems (2018)",
+   "url": "https://19january2021snapshot.epa.gov/sites/static/files/2018-05/documents/owqm-ds_guidance_042018.pdf"
+  },
+  "EPAFF": {
+   "title": "US EPA, Monitoring by control technique: fabric filters",
+   "url": "https://epa.gov/air-emissions-monitoring-knowledge-base/monitoring-control-technique-fabric-filters"
+  },
+  "EPAATG": {
+   "title": "US EPA, Automatic tank gauging systems for release detection (2000)",
+   "url": "https://www.mdeq.ms.gov/wp-content/uploads/2017/06/EPAatg.pdf"
+  },
+  "DOECA": {
+   "title": "US DOE, Improving Compressed Air System Performance sourcebook",
+   "url": "https://www.energy.gov/sites/default/files/2014/05/f16/compressed_air_sourcebook.pdf"
+  },
+  "DOEPH": {
+   "title": "US DOE, Improving Process Heating System Performance sourcebook, third edition",
+   "url": "https://www.energy.gov/sites/prod/files/2016/04/f30/Improving%20Process%20Heating%20System%20Performance%20A%20Sourcebook%20for%20Industry%20Third%20Edition_0.pdf"
+  },
+  "CEC": {
+   "title": "California Energy Code, enclosed parking garages, section 10.2",
+   "url": "https://energycodeace.com/content/102-enclosed-parking-garages"
+  },
+  "CURRY": {
+   "title": "Curry International Tuberculosis Center, airborne infection isolation rooms (2023)",
+   "url": "https://www.currytbcenter.ucsf.edu/sites/default/files/2023-12/IC_2023_AIIR_December_2023.pdf"
+  },
+  "PACKML": {
+   "title": "OPC 30050, PackML status and admin objects, section 6.3",
+   "url": "https://reference.opcfoundation.org/specs/OPC-30050/6.3"
+  },
+  "HUSS": {
+   "title": "Hussmann, D Rack installation and operation manual",
+   "url": "https://www.hussmann.com/ns/Technical-Documents/0427598_D_Rack_IO_EN.pdf"
+  },
+  "WHO": {
+   "title": "WHO, Temperature and humidity monitoring systems for fixed storage areas, supplement 6 (2015)",
+   "url": "https://log.logcluster.org/sites/default/files/2024-08/WHO%20-%20Supplement%2006%20-%20Temperature%20and%20Humidity%20Monitoring%20Systems%20for%20Fixed%20Storage%20Areas%20-%20May%202015.pdf"
+  },
+  "NVCRAC": {
+   "title": "NVIDIA DSX Exchange, CRAC points in the BMS event schema",
+   "url": "https://docs.nvidia.com/dsx-exchange/schema/bms-event-bus/operations/crac/crac-metadata"
+  },
+  "LIFT": {
+   "title": "Chipkin, BACnet Lift object reference",
+   "url": "https://docs.chipkin.com/protocols/bacnet/objects/lift/"
+  },
+  "OCPP": {
+   "title": "Bender, OCPP 1.6 implementation details for charge controllers",
+   "url": "https://www.bender.de/docs/charge-controller/OCPP/ocpp-implementation-details/"
+  },
+  "MAHC": {
+   "title": "US CDC, Model Aquatic Health Code extract on preventing pool chemical injuries",
+   "url": "https://cdc.gov/model-aquatic-health-code/media/pdfs/Mini-MAHC-CODE-Preventing-Pool-Chemical-Injuries-508.pdf"
+  },
+  "PENN": {
+   "title": "University of Pennsylvania EHRS, fume hood and laboratory exhaust specifications",
+   "url": "https://ehrs.upenn.edu/health-safety/lab-safety/lab-design-equipment/fume-hood-and-laboratory-exhaust-specifications"
+  },
+  "CDCST": {
+   "title": "US CDC, Steam sterilization guideline",
+   "url": "https://cdc.gov/infection-control/hcp/disinfection-sterilization/steam-sterilization.html"
+  },
+  "GMP": {
+   "title": "ECA Academy, EU GMP Annex 1 (2022) and the 5 µm particles",
+   "url": "https://gmp-compliance.org/gmp-news/the-eu-gmp-annex-1-2022-and-the-5-um-particles-in-grade-a-b"
+  },
+  "NSW": {
+   "title": "NSW Department of Primary Industries, computer control and sensors in greenhouses",
+   "url": "https://www.dpi.nsw.gov.au/agriculture/horticulture/greenhouse/structures-and-technology/computer-control"
+  }
+ },
  "equipment_types": {
   "energy_meter": {
    "system": "electrical",
@@ -12,7 +138,13 @@
     "sub meter",
     "electrical meter",
     "kwh meter",
-    "smart meter"
+    "smart meter",
+    "electric meter",
+    "energy meter lt",
+    "load manager",
+    "panel meter",
+    "three phase energy meter",
+    "digital energy meter"
    ],
    "default_protocol": "Modbus RTU",
    "bus": [
@@ -74,7 +206,12 @@
      "unit": "kWh"
     }
    ],
-   "is_device": true
+   "is_device": true,
+   "sources": [
+    "DBO",
+    "FEMP"
+   ],
+   "practice_only": []
   },
   "main_lt_panel": {
    "system": "electrical",
@@ -88,7 +225,9 @@
     "mdb",
     "msb",
     "main switchboard",
-    "main distribution panel"
+    "main distribution panel",
+    "main lt panel",
+    "ht panel"
    ],
    "default_protocol": "Modbus RTU",
    "wired": [
@@ -181,7 +320,12 @@
     }
    ],
    "note": "Bus points come from the panel's own multifunction meter. Check whether a meter is already fitted.",
-   "bus_device": "Multifunction energy meter"
+   "bus_device": "Multifunction energy meter",
+   "sources": [
+    "DBO",
+    "FEMP"
+   ],
+   "practice_only": []
   },
   "distribution_board": {
    "system": "electrical",
@@ -201,13 +345,18 @@
      "wiring": "volt-free contact",
      "kind": "monitor"
     }
-   ]
+   ],
+   "sources": [
+    "DBO"
+   ],
+   "practice_only": []
   },
   "transformer": {
    "system": "electrical",
    "aliases": [
     "dry type transformer",
-    "oil transformer"
+    "oil transformer",
+    "distribution transformer"
    ],
    "wired": [
     {
@@ -234,6 +383,12 @@
      "wiring": "volt-free contact",
      "kind": "monitor"
     }
+   ],
+   "sources": [
+    "UW"
+   ],
+   "practice_only": [
+    "OTT"
    ]
   },
   "diesel_generator": {
@@ -243,7 +398,10 @@
     "dg set",
     "generator",
     "genset",
-    "standby generator"
+    "standby generator",
+    "dg genset",
+    "emergency generator",
+    "diesel genset"
    ],
    "default_protocol": "Modbus RTU",
    "wired": [
@@ -320,6 +478,34 @@
      "wiring": "bus",
      "kind": "monitor",
      "unit": "V"
+    },
+    {
+     "point": "Not in auto alarm",
+     "code": "NIA",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor"
+    },
+    {
+     "point": "Fail to start alarm",
+     "code": "FTS",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor"
+    },
+    {
+     "point": "Low fuel alarm",
+     "code": "LFA",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor"
+    },
+    {
+     "point": "Battery charger fault",
+     "code": "BCF",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor"
     }
    ],
    "no_bus": [
@@ -336,8 +522,27 @@
      "signal": "DI",
      "wiring": "volt-free contact",
      "kind": "monitor"
+    },
+    {
+     "point": "Not in auto alarm",
+     "code": "NIA",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    },
+    {
+     "point": "Low fuel alarm",
+     "code": "LFA",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
     }
-   ]
+   ],
+   "sources": [
+    "NFPA110",
+    "DBO"
+   ],
+   "practice_only": []
   },
   "ats": {
    "system": "electrical",
@@ -368,6 +573,13 @@
      "wiring": "volt-free contact",
      "kind": "monitor"
     }
+   ],
+   "sources": [
+    "DBO",
+    "UCAL"
+   ],
+   "practice_only": [
+    "FLT"
    ]
   },
   "ups": {
@@ -421,6 +633,13 @@
      "wiring": "bus",
      "kind": "monitor",
      "unit": "min"
+    },
+    {
+     "point": "Low battery alarm",
+     "code": "LBA",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor"
     }
    ],
    "no_bus": [
@@ -444,15 +663,29 @@
      "signal": "DI",
      "wiring": "volt-free contact",
      "kind": "monitor"
+    },
+    {
+     "point": "Low battery alarm",
+     "code": "LBA",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
     }
-   ]
+   ],
+   "sources": [
+    "RFC1628"
+   ],
+   "practice_only": []
   },
   "solar_inverter": {
    "system": "electrical",
    "aliases": [
     "pv inverter",
     "solar pv",
-    "inverter"
+    "inverter",
+    "solar panel system",
+    "rooftop solar",
+    "solar plant"
    ],
    "default_protocol": "Modbus RTU",
    "bus": [
@@ -511,7 +744,11 @@
      "wiring": "volt-free contact",
      "kind": "monitor"
     }
-   ]
+   ],
+   "sources": [
+    "SUNSPEC"
+   ],
+   "practice_only": []
   },
   "capacitor_bank": {
    "system": "electrical",
@@ -553,6 +790,13 @@
      "wiring": "volt-free contact",
      "kind": "monitor"
     }
+   ],
+   "sources": [
+    "DBO"
+   ],
+   "practice_only": [
+    "STP",
+    "ALM"
    ]
   },
   "water_tank": {
@@ -567,7 +811,10 @@
     "raw water tank",
     "storage tank",
     "domestic water tank",
-    "fire water tank"
+    "fire water tank",
+    "domestic tank",
+    "roof tank",
+    "water storage tank"
    ],
    "wired": [
     {
@@ -596,6 +843,12 @@
      "kind": "monitor",
      "own_device": true
     }
+   ],
+   "sources": [
+    "SEA"
+   ],
+   "practice_only": [
+    "LSL"
    ]
   },
   "water_pump": {
@@ -605,9 +858,7 @@
     "domestic water pump",
     "booster pump",
     "hydropneumatic pump",
-    "borewell pump",
-    "sump pump",
-    "sewage pump"
+    "borewell pump"
    ],
    "wired": [
     {
@@ -648,7 +899,13 @@
      "range": "0-10",
      "own_device": true
     }
-   ]
+   ],
+   "sources": [
+    "SEA",
+    "ALB",
+    "DBO"
+   ],
+   "practice_only": []
   },
   "water_meter": {
    "system": "water",
@@ -688,7 +945,12 @@
     }
    ],
    "note": "Pulse is assumed when no protocol was surveyed, because most mechanical meters only offer a pulse output.",
-   "is_device": true
+   "is_device": true,
+   "sources": [
+    "DBO",
+    "FEMP"
+   ],
+   "practice_only": []
   },
   "water_treatment": {
    "system": "water",
@@ -702,7 +964,8 @@
     "water treatment plant",
     "sewage treatment plant",
     "effluent treatment plant",
-    "ro system"
+    "ro system",
+    "water softener"
    ],
    "wired": [
     {
@@ -749,6 +1012,15 @@
      "range": "0-2000",
      "own_device": true
     }
+   ],
+   "sources": [
+    "EPAWQ",
+    "DBO"
+   ],
+   "practice_only": [
+    "RUN",
+    "ALM",
+    "FLW"
    ]
   },
   "hot_water_system": {
@@ -795,14 +1067,19 @@
      "wiring": "volt-free contact",
      "kind": "monitor"
     }
-   ]
+   ],
+   "sources": [
+    "DBO"
+   ],
+   "practice_only": []
   },
   "fire_pump": {
    "system": "water",
    "aliases": [
-    "jockey pump",
     "fire hydrant pump",
-    "sprinkler pump"
+    "sprinkler pump",
+    "electric fire pump",
+    "main fire pump"
    ],
    "wired": [
     {
@@ -835,17 +1112,44 @@
      "unit": "bar",
      "range": "0-16",
      "own_device": true
+    },
+    {
+     "point": "Loss of phase alarm",
+     "code": "PHL",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    },
+    {
+     "point": "Phase reversal alarm",
+     "code": "PHR",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    },
+    {
+     "point": "On alternate supply status",
+     "code": "ALT",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
     }
    ],
-   "note": "Monitoring only. Never add a remote command to a fire pump from this skill; the fire system owns control.",
-   "read_only": true
+   "note": "Read only. The alternate supply signal applies only when the controller has two supplies. A diesel fire pump has different signals, so take them from its controller.",
+   "read_only": true,
+   "sources": [
+    "NFPA20"
+   ],
+   "practice_only": [
+    "TRP",
+    "AM",
+    "PRS"
+   ]
   },
   "steam_boiler": {
    "system": "other",
    "aliases": [
-    "boiler",
-    "hot water boiler",
-    "hot water generator"
+    "steam generator"
    ],
    "wired": [
     {
@@ -883,14 +1187,25 @@
      "own_device": true
     }
    ],
-   "note": "Confirm the pressure and fuel flow ranges from the nameplate."
+   "note": "Read only. Leave burner control and its safety circuit with the boiler maker. Confirm the pressure and fuel flow ranges from the nameplate.",
+   "read_only": true,
+   "sources": [
+    "DBO",
+    "UCAL"
+   ],
+   "practice_only": [
+    "FUL"
+   ]
   },
   "chiller": {
    "system": "hvac",
    "aliases": [
     "air cooled chiller",
     "water cooled chiller",
-    "ac chiller"
+    "ac chiller",
+    "screw chiller",
+    "centrifugal chiller",
+    "scroll chiller"
    ],
    "default_protocol": "BACnet MS/TP",
    "wired": [
@@ -993,7 +1308,12 @@
      "wiring": "volt-free contact",
      "kind": "monitor"
     }
-   ]
+   ],
+   "sources": [
+    "ALB",
+    "DBO"
+   ],
+   "practice_only": []
   },
   "chilled_water_pump": {
    "system": "hvac",
@@ -1047,7 +1367,12 @@
      "range": "0-6",
      "own_device": true
     }
-   ]
+   ],
+   "sources": [
+    "ALB",
+    "DBO"
+   ],
+   "practice_only": []
   },
   "cooling_tower": {
    "system": "hvac",
@@ -1104,6 +1429,13 @@
      "range": "0-100",
      "own_device": true
     }
+   ],
+   "sources": [
+    "ALB",
+    "DBO"
+   ],
+   "practice_only": [
+    "LVL"
    ]
   },
   "ahu": {
@@ -1115,7 +1447,8 @@
     "tfa",
     "doas",
     "fresh air handling unit",
-    "treated fresh air unit"
+    "treated fresh air unit",
+    "air handling units"
    ],
    "wired": [
     {
@@ -1203,8 +1536,30 @@
      "unit": "%",
      "range": "0-100",
      "own_device": true
+    },
+    {
+     "point": "Mixed air temperature",
+     "code": "MAT",
+     "signal": "AI",
+     "wiring": "4-20 mA",
+     "kind": "monitor",
+     "unit": "°C",
+     "range": "0-50",
+     "own_device": true
+    },
+    {
+     "point": "Fire or smoke shutdown status",
+     "code": "FSD",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
     }
-   ]
+   ],
+   "sources": [
+    "ALB",
+    "DBO"
+   ],
+   "practice_only": []
   },
   "fcu": {
    "system": "hvac",
@@ -1265,7 +1620,11 @@
     }
    ],
    "note": "Assumes a networked thermostat.",
-   "bus_device": "Networked thermostat"
+   "bus_device": "Networked thermostat",
+   "sources": [
+    "DBO"
+   ],
+   "practice_only": []
   },
   "vrf_outdoor": {
    "system": "hvac",
@@ -1320,7 +1679,14 @@
     }
    ],
    "note": "Needs the VRF maker's gateway. Indoor units add further points; list them as separate equipment.",
-   "bus_device": "VRF gateway"
+   "bus_device": "VRF gateway",
+   "sources": [],
+   "practice_only": [
+    "RUN",
+    "ALM",
+    "OAT",
+    "LOD"
+   ]
   },
   "split_ac": {
    "system": "hvac",
@@ -1331,7 +1697,12 @@
     "packaged unit",
     "ductable split",
     "rooftop unit",
-    "rtu unit"
+    "rtu unit",
+    "split ac unit",
+    "ac split",
+    "cassette unit",
+    "wall mounted ac",
+    "air conditioner"
    ],
    "wired": [
     {
@@ -1358,7 +1729,11 @@
      "range": "0-50",
      "own_device": true
     }
-   ]
+   ],
+   "sources": [
+    "ALB"
+   ],
+   "practice_only": []
   },
   "exhaust_fan": {
    "system": "hvac",
@@ -1368,7 +1743,8 @@
     "toilet exhaust fan",
     "kitchen exhaust fan",
     "smoke fan",
-    "jet fan"
+    "jet fan",
+    "exhaust blower"
    ],
    "wired": [
     {
@@ -1399,7 +1775,12 @@
      "wiring": "relay",
      "kind": "control"
     }
-   ]
+   ],
+   "sources": [
+    "ALB",
+    "DBO"
+   ],
+   "practice_only": []
   },
   "vfd": {
    "system": "hvac",
@@ -1448,6 +1829,29 @@
      "wiring": "bus",
      "kind": "monitor",
      "unit": "kW"
+    },
+    {
+     "point": "Hand/auto status",
+     "code": "AM",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor"
+    },
+    {
+     "point": "Energy",
+     "code": "KWH",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor",
+     "unit": "kWh"
+    },
+    {
+     "point": "Run hours",
+     "code": "HRS",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor",
+     "unit": "h"
     }
    ],
    "no_bus": [
@@ -1476,7 +1880,12 @@
      "unit": "%",
      "range": "0-100"
     }
-   ]
+   ],
+   "sources": [
+    "ACHR",
+    "UBC"
+   ],
+   "practice_only": []
   },
   "btu_meter": {
    "system": "hvac",
@@ -1538,13 +1947,20 @@
      "unit": "kWh"
     }
    ],
-   "is_device": true
+   "is_device": true,
+   "sources": [
+    "DBO"
+   ],
+   "practice_only": []
   },
   "air_compressor": {
    "system": "other",
    "aliases": [
     "compressor",
-    "compressed air system"
+    "compressed air system",
+    "screw compressor",
+    "screw air compressor",
+    "rotary screw compressor"
    ],
    "default_protocol": "Modbus RTU",
    "wired": [
@@ -1605,7 +2021,12 @@
      "wiring": "volt-free contact",
      "kind": "monitor"
     }
-   ]
+   ],
+   "sources": [
+    "DBO",
+    "DOECA"
+   ],
+   "practice_only": []
   },
   "iaq_sensor": {
    "system": "air_quality",
@@ -1697,13 +2118,16 @@
      "range": "0-2000"
     }
    ],
-   "is_device": true
+   "is_device": true,
+   "sources": [
+    "DBO"
+   ],
+   "practice_only": []
   },
   "temp_humidity_sensor": {
    "system": "air_quality",
    "aliases": [
     "temperature humidity sensor",
-    "room temperature sensor",
     "t/rh sensor",
     "rht sensor",
     "temperature and humidity sensor"
@@ -1728,14 +2152,20 @@
      "range": "0-100"
     }
    ],
-   "is_device": true
+   "is_device": true,
+   "sources": [
+    "DBO"
+   ],
+   "practice_only": []
   },
   "co_sensor": {
    "system": "air_quality",
    "aliases": [
     "carbon monoxide sensor",
     "parking co sensor",
-    "car park co sensor"
+    "car park co sensor",
+    "co detector",
+    "carbon monoxide detector"
    ],
    "wired": [
     {
@@ -1753,10 +2183,23 @@
      "signal": "DI",
      "wiring": "volt-free contact",
      "kind": "monitor"
+    },
+    {
+     "point": "Sensor fault",
+     "code": "FLT",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
     }
    ],
    "is_device": true,
-   "read_only": true
+   "read_only": true,
+   "sources": [
+    "CEC"
+   ],
+   "practice_only": [
+    "ALM"
+   ]
   },
   "co2_sensor": {
    "system": "air_quality",
@@ -1774,7 +2217,11 @@
      "range": "0-2000"
     }
    ],
-   "is_device": true
+   "is_device": true,
+   "sources": [
+    "DBO"
+   ],
+   "practice_only": []
   },
   "room_pressure_monitor": {
    "system": "air_quality",
@@ -1801,18 +2248,17 @@
      "signal": "DI",
      "wiring": "volt-free contact",
      "kind": "monitor"
-    },
-    {
-     "point": "Door status",
-     "code": "DR",
-     "signal": "DI",
-     "wiring": "volt-free contact",
-     "kind": "monitor"
     }
    ],
    "note": "Hospital isolation rooms and operating theatres, or factory clean rooms.",
    "is_device": true,
-   "read_only": true
+   "read_only": true,
+   "sources": [
+    "CURRY"
+   ],
+   "practice_only": [
+    "ALM"
+   ]
   },
   "stack_monitor": {
    "system": "air_quality",
@@ -1867,7 +2313,15 @@
      "range": "0-150"
     }
    ],
-   "is_device": true
+   "is_device": true,
+   "sources": [
+    "EPAFF"
+   ],
+   "practice_only": [
+    "SO2",
+    "NOX",
+    "CO"
+   ]
   },
   "outdoor_air_station": {
    "system": "air_quality",
@@ -1930,7 +2384,11 @@
      "range": "0-100"
     }
    ],
-   "is_device": true
+   "is_device": true,
+   "sources": [
+    "DBO"
+   ],
+   "practice_only": []
   },
   "medical_gas_system": {
    "system": "other",
@@ -1964,10 +2422,28 @@
      "signal": "DI",
      "wiring": "volt-free contact",
      "kind": "monitor"
+    },
+    {
+     "point": "Reserve in use",
+     "code": "RSV",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    },
+    {
+     "point": "Reserve supply low alarm",
+     "code": "RSL",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
     }
    ],
-   "note": "Repeat per gas. Monitoring only, and never a replacement for the certified medical gas alarm.",
-   "read_only": true
+   "note": "Repeat per gas. Read only, and never a replacement for the certified medical gas alarm. Reserve signals come from the source manifold, not from an area alarm panel.",
+   "read_only": true,
+   "sources": [
+    "HCAI"
+   ],
+   "practice_only": []
   },
   "air_dryer": {
    "system": "other",
@@ -2027,7 +2503,12 @@
      "range": "-80 to 20",
      "own_device": true
     }
-   ]
+   ],
+   "sources": [
+    "DBO",
+    "DOECA"
+   ],
+   "practice_only": []
   },
   "vacuum_pump": {
    "system": "other",
@@ -2095,7 +2576,15 @@
      "own_device": true
     }
    ],
-   "note": "For a hospital medical vacuum plant, use the type 'medical vacuum plant', which never adds commands."
+   "note": "For a hospital medical vacuum plant, use the type 'medical vacuum plant', which never adds commands.",
+   "sources": [
+    "UCAL"
+   ],
+   "practice_only": [
+    "ALM",
+    "VAC",
+    "HRS"
+   ]
   },
   "medical_vacuum_plant": {
    "system": "other",
@@ -2129,10 +2618,24 @@
      "signal": "DI",
      "wiring": "volt-free contact",
      "kind": "monitor"
+    },
+    {
+     "point": "High dew point alarm (medical air only)",
+     "code": "DEW",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
     }
    ],
    "note": "Monitoring only, and never a replacement for the certified medical gas alarm.",
-   "read_only": true
+   "read_only": true,
+   "sources": [
+    "HCAI",
+    "UCAL"
+   ],
+   "practice_only": [
+    "ALM"
+   ]
   },
   "dust_collector": {
    "system": "air_quality",
@@ -2182,7 +2685,12 @@
      "range": "0-2500",
      "own_device": true
     }
-   ]
+   ],
+   "sources": [
+    "EPAFF",
+    "DBO"
+   ],
+   "practice_only": []
   },
   "process_machine": {
    "system": "other",
@@ -2196,7 +2704,8 @@
     "press machine",
     "machine with plc",
     "plc machine",
-    "production line"
+    "production line",
+    "packing machine"
    ],
    "default_protocol": "Modbus TCP",
    "bus": [
@@ -2229,16 +2738,30 @@
      "kind": "monitor"
     },
     {
-     "point": "Cycle time",
-     "code": "CYC",
+     "point": "Fault code",
+     "code": "FLT",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor"
+    },
+    {
+     "point": "Machine speed",
+     "code": "SPD",
      "signal": "COMM",
      "wiring": "bus",
      "kind": "monitor",
-     "unit": "s"
+     "unit": "units/min"
     },
     {
-     "point": "Fault code",
-     "code": "FLT",
+     "point": "Reject count",
+     "code": "REJ",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor"
+    },
+    {
+     "point": "Stop reason",
+     "code": "RSN",
      "signal": "COMM",
      "wiring": "bus",
      "kind": "monitor"
@@ -2267,7 +2790,11 @@
      "kind": "monitor"
     }
    ],
-   "note": "Machine data depends on the PLC program. Ask the machine maker for the register list and permission to read it."
+   "note": "Machine data depends on the PLC program. Ask the machine maker for the register list and permission to read it.",
+   "sources": [
+    "PACKML"
+   ],
+   "practice_only": []
   },
   "motor": {
    "system": "other",
@@ -2322,7 +2849,12 @@
      "own_device": true
     }
    ],
-   "note": "Confirm the current range from the motor nameplate."
+   "note": "Confirm the current range from the motor nameplate.",
+   "sources": [
+    "SEA",
+    "DBO"
+   ],
+   "practice_only": []
   },
   "furnace_oven": {
    "system": "other",
@@ -2395,7 +2927,15 @@
     }
    ],
    "note": "Repeat the temperature for each heating zone. Leave burner control and its safety circuit with the furnace maker.",
-   "read_only": true
+   "read_only": true,
+   "sources": [
+    "DOEPH"
+   ],
+   "practice_only": [
+    "RUN",
+    "ALM",
+    "SP"
+   ]
   },
   "refrigeration_rack": {
    "system": "other",
@@ -2445,6 +2985,20 @@
      "wiring": "bus",
      "kind": "monitor",
      "unit": "kW"
+    },
+    {
+     "point": "Low liquid level alarm",
+     "code": "LLA",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor"
+    },
+    {
+     "point": "Oil failure alarm",
+     "code": "OIL",
+     "signal": "COMM",
+     "wiring": "bus",
+     "kind": "monitor"
     }
    ],
    "no_bus": [
@@ -2482,7 +3036,12 @@
      "range": "0-40",
      "own_device": true
     }
-   ]
+   ],
+   "sources": [
+    "HUSS",
+    "DBO"
+   ],
+   "practice_only": []
   },
   "cold_room": {
    "system": "other",
@@ -2493,7 +3052,8 @@
     "walk in freezer",
     "walk in cooler",
     "blast freezer",
-    "chiller room"
+    "chiller room",
+    "walk in chiller"
    ],
    "wired": [
     {
@@ -2527,8 +3087,27 @@
      "wiring": "volt-free contact",
      "kind": "monitor",
      "own_device": true
+    },
+    {
+     "point": "Low temperature alarm",
+     "code": "TAL",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    },
+    {
+     "point": "Power failure alarm",
+     "code": "PWR",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
     }
-   ]
+   ],
+   "sources": [
+    "WHO",
+    "DBO"
+   ],
+   "practice_only": []
   },
   "silo": {
    "system": "other",
@@ -2568,6 +3147,13 @@
      "kind": "monitor",
      "own_device": true
     }
+   ],
+   "sources": [
+    "DBO"
+   ],
+   "practice_only": [
+    "LSL",
+    "LSH"
    ]
   },
   "fuel_tank": {
@@ -2618,7 +3204,11 @@
     }
    ],
    "note": "Instruments near fuel may need hazardous-area approval. Confirm the zone with the site's safety team.",
-   "read_only": true
+   "read_only": true,
+   "sources": [
+    "EPAATG"
+   ],
+   "practice_only": []
   },
   "gas_flow_meter": {
    "system": "other",
@@ -2658,7 +3248,12 @@
     }
    ],
    "note": "Use the pulse output or port that the gas supplier allows, with the isolation barrier it requires.",
-   "is_device": true
+   "is_device": true,
+   "sources": [
+    "DBO",
+    "FEMP"
+   ],
+   "practice_only": []
   },
   "steam_flow_meter": {
    "system": "other",
@@ -2710,7 +3305,12 @@
      "unit": "kg"
     }
    ],
-   "is_device": true
+   "is_device": true,
+   "sources": [
+    "DBO",
+    "FEMP"
+   ],
+   "practice_only": []
   },
   "compressed_air_flow_meter": {
    "system": "other",
@@ -2755,7 +3355,12 @@
      "unit": "m³"
     }
    ],
-   "is_device": true
+   "is_device": true,
+   "sources": [
+    "DBO",
+    "DOECA"
+   ],
+   "practice_only": []
   },
   "effluent_quality": {
    "system": "water",
@@ -2832,7 +3437,11 @@
      "range": "0-20"
     }
    ],
-   "is_device": true
+   "is_device": true,
+   "sources": [
+    "EPAWQ"
+   ],
+   "practice_only": []
   },
   "gas_leak_detector": {
    "system": "air_quality",
@@ -2873,7 +3482,11 @@
    ],
    "note": "Monitoring only. The certified gas detection panel keeps control of alarms and shut-off.",
    "is_device": true,
-   "read_only": true
+   "read_only": true,
+   "sources": [
+    "DBO"
+   ],
+   "practice_only": []
   },
   "crac_unit": {
    "system": "hvac",
@@ -2960,6 +3573,12 @@
      "range": "0-50",
      "own_device": true
     }
+   ],
+   "sources": [
+    "NVCRAC"
+   ],
+   "practice_only": [
+    "SP"
    ]
   },
   "battery_bank": {
@@ -3031,7 +3650,11 @@
      "range": "0-60",
      "own_device": true
     }
-   ]
+   ],
+   "sources": [
+    "DBO"
+   ],
+   "practice_only": []
   },
   "rack_pdu": {
    "system": "electrical",
@@ -3090,7 +3713,14 @@
      "own_device": true
     }
    ],
-   "note": "Many rack units offer SNMP only. If so, record SNMP as the protocol and allow for a gateway."
+   "note": "Many rack units offer SNMP only. If so, record SNMP as the protocol and allow for a gateway.",
+   "sources": [],
+   "practice_only": [
+    "KW",
+    "KWH",
+    "IAV",
+    "TMP"
+   ]
   },
   "lift": {
    "system": "other",
@@ -3130,7 +3760,11 @@
     }
    ],
    "note": "Read only. Take volt-free contacts from the lift maker's interface; the lift contractor must make the connection.",
-   "read_only": true
+   "read_only": true,
+   "sources": [
+    "LIFT"
+   ],
+   "practice_only": []
   },
   "lighting_control_panel": {
    "system": "electrical",
@@ -3194,6 +3828,13 @@
      "wiring": "relay",
      "kind": "control"
     }
+   ],
+   "sources": [
+    "DBO"
+   ],
+   "practice_only": [
+    "ALM",
+    "AM"
    ]
   },
   "ev_charger": {
@@ -3254,7 +3895,11 @@
      "kind": "monitor"
     }
    ],
-   "note": "Many chargers report only to the operator's cloud using OCPP. Check for a local port."
+   "note": "Many chargers report only to the operator's cloud using OCPP. Check for a local port.",
+   "sources": [
+    "OCPP"
+   ],
+   "practice_only": []
   },
   "pool_plant": {
    "system": "water",
@@ -3316,9 +3961,28 @@
      "signal": "DO",
      "wiring": "relay",
      "kind": "control"
+    },
+    {
+     "point": "Circulation flow",
+     "code": "FLW",
+     "signal": "AI",
+     "wiring": "4-20 mA",
+     "kind": "monitor",
+     "unit": "m³/h",
+     "range": "0-100",
+     "own_device": true
     }
    ],
-   "note": "Leave chemical dosing with its own controller."
+   "note": "Leave chemical dosing with its own controller.",
+   "sources": [
+    "MAHC"
+   ],
+   "practice_only": [
+    "RUN",
+    "TRP",
+    "TMP",
+    "FLW"
+   ]
   },
   "water_leak_detector": {
    "system": "water",
@@ -3344,7 +4008,11 @@
      "kind": "monitor"
     }
    ],
-   "is_device": true
+   "is_device": true,
+   "sources": [
+    "DBO"
+   ],
+   "practice_only": []
   },
   "fume_hood": {
    "system": "air_quality",
@@ -3381,7 +4049,13 @@
     }
    ],
    "note": "Read only. The hood's own monitor and alarm protect the user.",
-   "read_only": true
+   "read_only": true,
+   "sources": [
+    "PENN"
+   ],
+   "practice_only": [
+    "RUN"
+   ]
   },
   "steriliser": {
    "system": "other",
@@ -3416,7 +4090,15 @@
     }
    ],
    "note": "Read only. Cycle release stays with the steriliser's validated records.",
-   "read_only": true
+   "read_only": true,
+   "sources": [
+    "CDCST"
+   ],
+   "practice_only": [
+    "RUN",
+    "CYC",
+    "TRP"
+   ]
   },
   "particle_counter": {
    "system": "air_quality",
@@ -3459,7 +4141,14 @@
      "kind": "monitor"
     }
    ],
-   "is_device": true
+   "is_device": true,
+   "sources": [
+    "GMP"
+   ],
+   "practice_only": [
+    "STS",
+    "ALM"
+   ]
   },
   "greenhouse_climate": {
    "system": "hvac",
@@ -3573,7 +4262,327 @@
      "range": "0-100",
      "own_device": true
     }
+   ],
+   "sources": [
+    "NSW"
+   ],
+   "practice_only": [
+    "RUN",
+    "ALM",
+    "SOI"
    ]
+  },
+  "jockey_pump": {
+   "system": "water",
+   "aliases": [
+    "fire jockey pump"
+   ],
+   "wired": [
+    {
+     "point": "Run status",
+     "code": "RUN",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    },
+    {
+     "point": "Fault status",
+     "code": "TRP",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    },
+    {
+     "point": "Header pressure",
+     "code": "PRS",
+     "signal": "AI",
+     "wiring": "4-20 mA",
+     "kind": "monitor",
+     "unit": "bar",
+     "range": "0-16",
+     "own_device": true
+    }
+   ],
+   "note": "Read only. The fire system owns control.",
+   "read_only": true,
+   "sources": [],
+   "practice_only": [
+    "RUN",
+    "TRP",
+    "PRS"
+   ]
+  },
+  "hot_water_boiler": {
+   "system": "other",
+   "aliases": [
+    "heating boiler",
+    "hot water generator",
+    "heating hot water boiler"
+   ],
+   "wired": [
+    {
+     "point": "Run status",
+     "code": "RUN",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    },
+    {
+     "point": "Flame failure or common alarm",
+     "code": "ALM",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    },
+    {
+     "point": "Supply water temperature",
+     "code": "TS",
+     "signal": "AI",
+     "wiring": "4-20 mA",
+     "kind": "monitor",
+     "unit": "°C",
+     "range": "0-120",
+     "own_device": true
+    },
+    {
+     "point": "Return water temperature",
+     "code": "TR",
+     "signal": "AI",
+     "wiring": "4-20 mA",
+     "kind": "monitor",
+     "unit": "°C",
+     "range": "0-120",
+     "own_device": true
+    }
+   ],
+   "note": "Read only. Leave burner control and its safety circuit with the boiler maker.",
+   "read_only": true,
+   "sources": [
+    "ALB",
+    "DBO"
+   ],
+   "practice_only": []
+  },
+  "sewage_pump": {
+   "system": "water",
+   "aliases": [
+    "sump pump",
+    "wastewater pump",
+    "drainage pump",
+    "dewatering pump",
+    "sewage lifting pump",
+    "submersible sewage pump",
+    "effluent pump",
+    "sewage pump"
+   ],
+   "wired": [
+    {
+     "point": "Run status",
+     "code": "RUN",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    },
+    {
+     "point": "Trip/fault status",
+     "code": "TRP",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    },
+    {
+     "point": "Auto/manual selector status",
+     "code": "AM",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    },
+    {
+     "point": "Start/stop command",
+     "code": "CMD",
+     "signal": "DO",
+     "wiring": "relay",
+     "kind": "control"
+    },
+    {
+     "point": "Sump level",
+     "code": "LVL",
+     "signal": "AI",
+     "wiring": "4-20 mA",
+     "kind": "monitor",
+     "unit": "m",
+     "range": "0-5",
+     "own_device": true
+    },
+    {
+     "point": "High level float alarm",
+     "code": "LSH",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor",
+     "own_device": true
+    }
+   ],
+   "sources": [
+    "SEA",
+    "ALB",
+    "DBO"
+   ],
+   "practice_only": []
+  },
+  "level_sensor": {
+   "system": "other",
+   "aliases": [
+    "level transmitter",
+    "tank level sensor",
+    "tank level transmitter",
+    "water level sensor",
+    "ultrasonic level sensor",
+    "level probe"
+   ],
+   "wired": [
+    {
+     "point": "Level",
+     "code": "LVL",
+     "signal": "AI",
+     "wiring": "4-20 mA",
+     "kind": "monitor",
+     "unit": "%",
+     "range": "0-100"
+    }
+   ],
+   "is_device": true,
+   "sources": [
+    "SEA",
+    "DBO"
+   ],
+   "practice_only": []
+  },
+  "temperature_sensor": {
+   "system": "other",
+   "aliases": [
+    "temperature transmitter",
+    "room temperature sensor",
+    "duct temperature sensor",
+    "pipe temperature sensor",
+    "fridge temperature sensor",
+    "freezer temperature sensor",
+    "refrigerator temperature sensor",
+    "water temperature sensor",
+    "temperature probe"
+   ],
+   "wired": [
+    {
+     "point": "Temperature",
+     "code": "TMP",
+     "signal": "AI",
+     "wiring": "4-20 mA",
+     "kind": "monitor",
+     "unit": "°C",
+     "range": "-40 to 60"
+    }
+   ],
+   "is_device": true,
+   "sources": [
+    "DBO"
+   ],
+   "practice_only": []
+  },
+  "pressure_sensor": {
+   "system": "other",
+   "aliases": [
+    "pressure transmitter",
+    "water pressure sensor",
+    "air pressure sensor",
+    "pipe pressure sensor"
+   ],
+   "wired": [
+    {
+     "point": "Pressure",
+     "code": "PRS",
+     "signal": "AI",
+     "wiring": "4-20 mA",
+     "kind": "monitor",
+     "unit": "bar",
+     "range": "0-10"
+    }
+   ],
+   "is_device": true,
+   "sources": [
+    "SEA"
+   ],
+   "practice_only": []
+  },
+  "run_status_sensor": {
+   "system": "other",
+   "aliases": [
+    "current switch",
+    "current sensing relay",
+    "motor status sensor",
+    "run status switch"
+   ],
+   "wired": [
+    {
+     "point": "Run status",
+     "code": "RUN",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    }
+   ],
+   "is_device": true,
+   "sources": [
+    "UCAL"
+   ],
+   "practice_only": []
+  },
+  "refrigerator": {
+   "system": "other",
+   "aliases": [
+    "fridge",
+    "pharmacy fridge",
+    "medicine fridge",
+    "vaccine fridge",
+    "vaccine refrigerator",
+    "medical refrigerator",
+    "laboratory fridge",
+    "blood bank refrigerator",
+    "lab freezer",
+    "ultra low freezer",
+    "deep freezer"
+   ],
+   "wired": [
+    {
+     "point": "Internal temperature",
+     "code": "TMP",
+     "signal": "AI",
+     "wiring": "4-20 mA",
+     "kind": "monitor",
+     "unit": "°C",
+     "range": "-40 to 40",
+     "own_device": true
+    },
+    {
+     "point": "High or low temperature alarm",
+     "code": "TAL",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor"
+    },
+    {
+     "point": "Door open status",
+     "code": "DR",
+     "signal": "DI",
+     "wiring": "volt-free contact",
+     "kind": "monitor",
+     "own_device": true
+    }
+   ],
+   "sources": [
+    "WHO",
+    "DBO"
+   ],
+   "practice_only": []
   }
  }
 }

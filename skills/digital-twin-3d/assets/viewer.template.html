@@ -45,6 +45,10 @@ label .n{margin-left:auto;color:var(--mute);font-variant-numeric:tabular-nums}
 #labels span{position:absolute;left:0;top:0;white-space:nowrap;font-size:12px;padding:1px 5px;border-radius:4px;background:rgba(255,255,255,.86);color:#33414e;will-change:transform}
 #labels span.sel{background:var(--ink);color:#fff}
 #bar{position:absolute;left:12px;top:12px;display:flex;gap:6px;flex-wrap:wrap;max-width:calc(100% - 24px)}
+#labels span.warn{background:#ffe0b8;color:#1c2733}
+#badge{position:absolute;left:12px;bottom:12px;background:#fff4d6;border:1px solid #e5cf94;border-radius:6px;padding:4px 9px;font-size:12px;max-width:calc(100% - 24px)}
+.val{background:#eef4f8;border-radius:5px;padding:4px 7px;margin-top:4px}.val.warn{background:#ffe0b8}
+.trend svg{display:block;width:100%;height:34px;margin-top:4px}.trend polyline{fill:none;stroke:var(--accent);stroke-width:1.5}
 #tip{position:absolute;pointer-events:none;background:var(--ink);color:#fff;padding:4px 8px;border-radius:5px;font-size:12px;max-width:260px;z-index:3}
 #info{position:absolute;right:12px;top:12px;width:300px;max-width:calc(100% - 24px);max-height:calc(100% - 24px);overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px;z-index:2}
 #info header{display:flex;gap:8px;align-items:flex-start;justify-content:space-between}
@@ -77,6 +81,10 @@ details summary{cursor:pointer;min-height:27px}
   </section>
   <section><h2>Systems</h2><div id="systems"></div></section>
   <section><h2>Show</h2><div id="layers"></div></section>
+  <section><h2>Readings</h2>
+   <button id="rload">Load readings (CSV)</button><input id="rfile" type="file" accept=".csv,.txt,text/csv" hidden>
+   <label id="valuesRow" hidden><input id="valuesOn" type="checkbox">Show loaded values</label>
+   <p class="meta" id="rinfo" aria-live="polite">Optional. The file stays on this computer.</p></section>
   <section id="about" hidden><details><summary>Survey summary</summary><p></p></details></section>
   <section id="finds" hidden><details><summary></summary><ul></ul></details></section>
   <section id="gaps" hidden><details><summary></summary><ul></ul></details></section>
@@ -92,6 +100,7 @@ details summary{cursor:pointer;min-height:27px}
  <div id="bar">
   <button id="vReset">Fit view</button><button id="vTop">Top</button><button id="vFront">Front</button><button id="vShot">Save image</button>
  </div>
+ <div id="badge" hidden></div>
  <div id="tip" hidden></div>
  <div id="info" role="region" aria-label="Selected item" hidden></div>
  <div id="fail" hidden><p>This browser could not start the 3D view.<br>The item list and details still work.</p></div>
@@ -181,7 +190,7 @@ function drawInfo() {
   if (i.approx.length) box.append(el("p", {className: "note", textContent: "Approximate. Not in the survey: " + i.approx.join(", ") + "."}));
   for (const f of M.findings) if (f.tags.includes(i.id)) box.append(el("p", {className: "note", textContent: findingText(f)}));
   if ((i.signals || []).length) box.append(el("h2", {textContent: "Signals"}), el("ul", {className: "sig"}, ...i.signals.map(p => el("li", {}, el("b", {textContent: p.signal}), " " + (p.description || p.tag),
-    el("small", {textContent: [p.tag, p.range && "range " + p.range, p.unit, p.reading != null && p.reading !== "" && "reading " + p.reading, p.assumed && "assumed, not surveyed"].filter(Boolean).join(" · ")})))));
+    el("small", {textContent: [p.tag, p.range && "range " + p.range, p.unit, p.reading != null && p.reading !== "" && "seen during survey: " + p.reading, p.assumed && "assumed, not surveyed"].filter(Boolean).join(" · ")}), latest(p.tag) ? el("div", {className: outside(p, latest(p.tag)) ? "val warn" : "val"}, el("b", {textContent: valueText(p)}), el("small", {textContent: "Loaded value" + (latest(p.tag).time ? ", " + latest(p.tag).time : "") + (outside(p, latest(p.tag)) ? ". Outside the sensor range, check the sensor or scaling" : "")})) : null, latest(p.tag) && trend(p.tag)))));
   const links = (title, arr) => { if (arr.length) box.append(el("h2", {textContent: title}), el("ul", {}, ...arr.map(o => { const b = el("button", {textContent: o.id + (o.name ? " · " + o.name : "")}); b.onclick = () => select(o, true); return el("li", {}, b); }))); };
   if (i.kind === "equipment") {
     links("Devices", items.filter(p => p.kind === "point" && (p.asset === i.id || p.panel === i.id)));
@@ -200,12 +209,63 @@ function select(i, fly) {
 }
 addEventListener("keydown", e => { if (e.key === "Escape" && state.sel) select(null); });
 
+/* ---------- loaded readings: values from a file, never live ---------- */
+// Must match READING_COLUMNS in scripts/build_3d_page.py.
+const COLUMNS = [["tag", "point", "point_tag", "point tag"], ["value", "reading"], ["time", "timestamp", "datetime", "date_time"], ["unit", "units"]];
+const LIMIT = 50000, pointOf = Object.fromEntries(M.points.flatMap(d => d.signals.map(s => [s.tag, s])));
+let loaded = {}, loadedFile = "";
+function parseCSV(text) {
+  text = text.replace(/^\uFEFF/, ""); const first = text.split("\n", 1)[0], sep = [",", ";", "\t"].sort((a, b) => first.split(b).length - first.split(a).length)[0];
+  const rows = [[]]; let cell = "", quoted = false;
+  for (let i = 0; i < text.length; i++) { const ch = text[i];
+    if (quoted) { if (ch !== '"') cell += ch; else if (text[i + 1] === '"') { cell += '"'; i++; } else quoted = false; }
+    else if (ch === '"') quoted = true; else if (ch === sep) { rows.at(-1).push(cell); cell = ""; } else if (ch === "\n") { rows.at(-1).push(cell); cell = ""; rows.push([]); } else if (ch !== "\r") cell += ch; }
+  rows.at(-1).push(cell);
+  const full = rows.filter(r => r.some(c => c.trim())), head = (full.shift() || []).map(c => c.trim().toLowerCase()), cols = COLUMNS.map(n => head.findIndex(h => n.includes(h)));
+  if (cols[0] < 0 || cols[1] < 0) throw Error('The first row must name a "tag" and a "value" column. "time" and "unit" are optional.');
+  const out = full.map(r => cols.map(c => (r[c] || "").trim())).filter(r => r[0] && r[1]);
+  if (out.length > LIMIT) throw Error(out.length + " readings is too many. The limit is " + LIMIT + ".");
+  return out;
+}
+const number = v => /^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(v) ? +v : null;
+const iso = t => /^\d{4}-\d\d-\d\d/.test(t) ? Date.parse(t.replace(" ", "T")) : NaN;
+function useReadings(rows, file) {
+  const next = {}; let skipped = new Set();
+  for (const [tag, value, time, unit] of rows) if (pointOf[tag]) (next[tag] = next[tag] || []).push({value, n: number(value), time, unit: unit || pointOf[tag].unit || "", at: iso(time)}); else skipped.add(tag);
+  if (!Object.keys(next).length) throw Error("No tag in this file matches a signal tag in the survey, such as " + (Object.keys(pointOf)[0] || "(none)") + ".");
+  // Other date styles are ambiguous (01/02 could be January or February), so those files keep their own order.
+  for (const s of Object.values(next)) if (s.every(r => !isNaN(r.at))) s.sort((a, b) => a.at - b.at);
+  loaded = next; loadedFile = file; state.layers.values = true; $("valuesOn").checked = true; drawReadings(skipped); refresh(); drawInfo();
+}
+const latest = tag => loaded[tag] && loaded[tag].at(-1);
+function outside(p, r) { // outside the measuring range in the survey, which means a wiring, scaling or sensor problem, not an alarm
+  const m = /^\s*(-?\d+(?:\.\d+)?)\s*(?:-|–|to|\.\.)\s*(-?\d+(?:\.\d+)?)\s*$/.exec(p.range || ""); return !!m && r.n != null && (!r.unit || !p.unit || r.unit === p.unit) && (r.n < +m[1] || r.n > +m[2]);
+}
+function drawReadings(skipped) {
+  const all = Object.values(loaded).map(s => s.at(-1)), at = all.filter(r => !isNaN(r.at)).sort((a, b) => a.at - b.at).at(-1), bad = Object.keys(loaded).filter(t => outside(pointOf[t], latest(t)));
+  $("rinfo").textContent = `Loaded from ${loadedFile}, not live. ${all.length} of ${Object.keys(pointOf).length} signals have a value.` + (at ? ` Latest: ${at.time}.` : "") +
+    (bad.length ? ` Outside sensor range: ${bad.join(", ")}.` : "") + (skipped.size ? ` Skipped ${skipped.size} unknown tag${skipped.size > 1 ? "s" : ""}: ${[...skipped].slice(0, 5).join(", ")}${skipped.size > 5 ? "…" : ""}.` : "");
+  $("valuesRow").hidden = false; $("badge").hidden = false; $("badge").textContent = "Loaded readings, not live" + (at ? " · latest " + at.time : "");
+}
+function trend(tag) {
+  const s = loaded[tag].filter(r => r.n != null); if (s.length < 3) return null;
+  const lo = Math.min(...s.map(r => r.n)), hi = Math.max(...s.map(r => r.n)), timed = s.every(r => !isNaN(r.at)) && s.at(-1).at > s[0].at, NS = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(NS, "svg"), line = document.createElementNS(NS, "polyline"); svg.setAttribute("viewBox", "0 0 240 34"); svg.setAttribute("role", "img"); svg.setAttribute("aria-label", `Trend from ${lo} to ${hi}`);
+  line.setAttribute("points", s.map((r, i) => `${(2 + 236 * (timed ? (r.at - s[0].at) / (s.at(-1).at - s[0].at) : i / (s.length - 1))).toFixed(1)},${(hi === lo ? 17 : 31 - 28 * (r.n - lo) / (hi - lo)).toFixed(1)}`).join(" ")); svg.append(line);
+  return el("div", {className: "trend"}, svg, el("small", {textContent: `Lowest ${lo}, highest ${hi}, ${s.length} values${s[0].time ? ", from " + s[0].time : ""}`}));
+}
+const valueText = p => { const r = latest(p.tag); return r ? r.value + (r.unit ? " " + r.unit : "") : ""; };
+$("rload").onclick = () => $("rfile").click();
+$("rfile").onchange = async e => { const f = e.target.files[0]; e.target.value = ""; if (!f) return; try { useReadings(parseCSV(await f.text()), f.name); } catch (err) { $("rinfo").textContent = f.name + " was not loaded. " + err.message; } };
+$("valuesOn").onchange = e => { state.layers.values = e.target.checked; refresh(); };
+
 /* ---------- 3D ---------- */
 let refresh = drawList, fit = () => {}, flyTo = () => {};
 let renderer;
 try { renderer = new THREE.WebGLRenderer({antialias: true}); } catch (e) { $("fail").hidden = false; $("bar").hidden = true; }
 if (renderer) start3d();
 refresh();
+if (M.readings) try { useReadings(M.readings.rows, M.readings.file); } catch (err) { $("rinfo").textContent = M.readings.file + " was not loaded. " + err.message; }
 
 function start3d() {
 const T = THREE, stage = $("stage"), scene = new T.Scene(), V = (x, y, z) => new T.Vector3(x, z, -y); // survey: x east, y north, z up
@@ -217,41 +277,85 @@ scene.add(new T.HemisphereLight("#ffffff", "#b9c4cd", 2.4));
 const sun = new T.DirectionalLight("#ffffff", 1.6); sun.position.set(40, 80, 30); scene.add(sun);
 let dirty = true;
 
+/* Equipment shapes. Each one fills the surveyed length L, depth D and height H, so the size on screen stays true.
+   Drawn with the long side along x, then turned if the survey says the item is longer along y.
+   Shade: 0 is the system colour, negative is darker, positive is lighter. */
+const SHAPES = {
+  box: (b, c, L, D, H) => { b(0, 0, 0, L * .96, H * .06, D * .96, -.55); b(0, H * .06, 0, L, H * .94, D); },
+  cabinet: (b, c, L, D, H) => { const n = Math.max(1, Math.min(8, Math.round(L / .8))), w = L / n; b(0, 0, 0, L * .98, H * .05, D * .8, -.6); b(0, H * .05, 0, L, H * .95, D * .88, -.12);
+    for (let i = 0; i < n; i++) { const x = -L / 2 + w * (i + .5); b(x, H * .08, 0, w * .92, H * .89, D * .96, .12); b(x + w * .36, H * .45, 0, w * .05, H * .12, D, -.7); b(x, H * .76, 0, w * .4, H * .1, D * .985, -.55); } },
+  ups: (b, c, L, D, H) => { b(0, 0, 0, L, H, D * .94); for (let i = 0; i < 6; i++) b(0, H * (.1 + i * .06), 0, L * .8, H * .025, D * .97, -.6); b(0, H * .74, 0, L * .45, H * .13, D, -.7); },
+  transformer: (b, c, L, D, H) => { b(0, 0, 0, L * .9, H * .06, D * .7, -.6); b(0, H * .06, 0, L * .8, H * .62, D * .55); for (let i = 0; i < 9; i++) b(L * (-.36 + i * .09), H * .12, 0, L * .03, H * .48, D, -.25);
+    b(0, H * .68, 0, L * .84, H * .04, D * .6, -.35); for (const x of [-.25, 0, .25]) { c("y", L * x, H * .82, 0, L * .035, H * .2, .55); c("y", L * x, H * .95, 0, L * .02, H * .1, -.5); } c("x", L * .3, H * .8, D * .2, H * .06, L * .25, -.2); },
+  generator: (b, c, L, D, H) => { b(0, 0, 0, L, H * .14, D * .9, -.6); b(0, H * .14, 0, L * .98, H * .66, D); for (let i = 0; i < 6; i++) b(L * .495, H * (.24 + i * .08), 0, L * .01, H * .035, D * .8, -.6);
+    for (const x of [-.3, -.02, .26]) b(L * x, H * .22, 0, L * .22, H * .5, D * 1.0 + .01, .16); c("y", L * -.32, H * .9, 0, D * .07, H * .2, -.5); },
+  solar: (b, c, L, D, H) => { const n = 7; for (let i = 0; i < n; i++) { const t = (i + .5) / n; b(0, H * (.12 + .8 * t), D * (.5 - t), L, H * .08, D / n * .9, i % 2 ? -.35 : -.25); } for (const x of [-.4, .4]) { b(L * x, 0, D * -.35, L * .02, H * .8, L * .02, -.6); b(L * x, 0, D * .35, L * .02, H * .2, L * .02, -.6); } },
+  ahu: (b, c, L, D, H) => { b(0, 0, 0, L, H * .07, D * .96, -.6); b(0, H * .07, 0, L * .92, H * .8, D * .96); for (const x of [-.24, .02, .26]) b(L * x, H * .07, 0, L * .012, H * .81, D * .975, -.5);
+    for (const x of [-.35, -.11, .14]) { b(L * x, H * .16, 0, L * .16, H * .6, D * .985, .22); b(L * (x + .06), H * .42, 0, L * .012, H * .1, D, -.7); }
+    for (let i = 0; i < 6; i++) b(L * -.47, H * (.2 + i * .1), 0, L * .06, H * .05, D * .75, -.55); b(L * .48, H * .3, 0, L * .04, H * .45, D * .6, -.3); b(L * .36, H * .87, 0, L * .18, H * .13, D * .6, -.2); },
+  chiller: (b, c, L, D, H) => { b(0, 0, 0, L, H * .06, D, -.6); c("x", 0, H * .22, D * -.22, Math.min(H * .15, D * .24), L * .92, -.2); c("x", 0, H * .22, D * .22, Math.min(H * .15, D * .24), L * .92, .15);
+    b(0, H * .4, 0, L * .98, H * .5, D * .98); const n = Math.max(1, Math.round(L / D)); for (let i = 0; i < n; i++) { const x = L * ((i + .5) / n - .5), r = Math.min(D * .4, L / n * .42); c("y", x, H * .95, 0, r, H * .1, -.35); c("y", x, H * .985, 0, r * .85, H * .03, -.7); }
+    for (let i = 0; i < 6; i++) b(0, H * (.45 + i * .07), 0, L * .9, H * .025, D, -.4); },
+  cooling_tower: (b, c, L, D, H) => { const r = Math.min(L, D); b(0, 0, 0, L, H * .16, D, -.4); b(0, H * .16, 0, L * .9, H * .6, D * .9); for (let i = 0; i < 6; i++) b(0, H * (.2 + i * .065), 0, L * .96, H * .025, D * .96, -.35); c("y", 0, H * .88, 0, r * .4, H * .24, .15, r * .34); c("y", 0, H * .995, 0, r * .33, H * .01, -.7); },
+  exchanger: (b, c, L, D, H) => { for (const x of [-.46, .46]) b(L * x, 0, 0, L * .08, H, D, -.3); for (let i = 0; i < 12; i++) b(L * (-.37 + i * .067), H * .08, 0, L * .04, H * .8, D * .85, i % 2 ? .3 : .05); b(0, H * .93, 0, L, H * .05, D * .12, -.6); for (const y of [.22, .75]) for (const z of [-.25, .25]) c("x", L * -.48, H * y, D * z, D * .1, L * .04, -.7); },
+  ceiling_unit: (b, c, L, D, H) => { b(0, H * .15, 0, L, H * .85, D); b(0, 0, 0, L * .8, H * .15, D * .8, .45); for (let i = 0; i < 4; i++) b(0, 0, D * (-.27 + i * .18), L * .7, H * .16, D * .05, -.5); },
+  vessels: (b, c, L, D, H) => { const n = Math.max(2, Math.min(5, Math.round(L / D))), r = Math.min(L / n, D) * .42; b(0, 0, 0, L, H * .06, D, -.6); for (let i = 0; i < n; i++) { const x = L * ((i + .5) / n - .5); c("y", x, H * .48, 0, r, H * .72, i % 2 ? .18 : 0); c("y", x, H * .88, 0, r * .45, H * .08, -.2, r); c("y", x, H * .95, 0, r * .2, H * .1, -.6); } c("x", 0, H * .97, 0, H * .025, L * .85, -.4); },
+  boiler: (b, c, L, D, H) => { const r = Math.min(D / 2, H * .36); for (const x of [-.3, .3]) b(L * x, 0, 0, L * .1, H * .2, D * .8, -.6); c("x", L * .03, H * .08 + r, 0, r, L * .84, 0); for (const x of [-.2, .1, .35]) c("x", L * x, H * .08 + r, 0, r * 1.02, L * .02, -.45); b(L * -.44, H * .08 + r * .6, 0, L * .12, r * .8, r * .8, -.5); c("y", L * .3, (H + H * .08 + 2 * r) / 2 - .01, 0, r * .22, H * .92 - 2 * r + .02, -.3); },
+  compressor: (b, c, L, D, H) => { const r = Math.min(D / 2, H * .26); for (const x of [-.32, .32]) b(L * x, 0, 0, L * .06, H * .15, D * .7, -.6); c("x", 0, H * .08 + r, 0, r, L, 0); const y = H * .08 + 2 * r; b(0, y - .01, 0, L * .8, H * .05, D * .6, -.5); c("x", L * -.2, y + (H - y) * .5, 0, (H - y) * .36, L * .32, .2); b(L * .2, y, 0, L * .24, (H - y) * .98, D * .6, -.2); },
+  tank: (b, c, L, D, H) => { const r = Math.min(L, D) / 2; c("y", 0, H * .015, 0, r, H * .03, -.6); c("y", 0, H * .45, 0, r * .98, H * .86, 0); for (const y of [.25, .5, .75]) c("y", 0, H * y, 0, r, H * .015, -.4); c("y", 0, H * .92, 0, r * .3, H * .08, .2, r * .98); c("y", 0, H * .98, 0, r * .2, H * .04, -.5); },
+  tank_box: (b, c, L, D, H) => { b(0, 0, 0, L * .98, H * .95, D * .98); const n = Math.max(2, Math.round(L)), m = Math.max(1, Math.round(D)); for (let i = 0; i <= n; i++) b(L * .985 * (i / n - .5), 0, 0, L * .015, H * .95, D, -.35); for (let i = 0; i <= m; i++) b(0, 0, D * .985 * (i / m - .5), L, H * .95, D * .015, -.35); b(0, H * .47, 0, L, H * .02, D, -.35); b(L * .25, H * .95, 0, Math.min(.7, L * .3), H * .05, Math.min(.7, D * .5), -.55); },
+  pump: (b, c, L, D, H) => { const y = H * .42, r = Math.min(D * .4, H * .3); b(0, 0, 0, L, H * .1, D, -.6); b(L * .2, H * .1, 0, L * .35, y - r - H * .1 + .02, D * .5, -.4); c("x", L * .2, y, 0, r * .9, L * .5, .1); for (let i = 0; i < 6; i++) c("x", L * (.04 + i * .065), y, 0, r, L * .02, -.25); c("x", L * .47, y, 0, r * .8, L * .05, -.5); c("x", L * -.1, y, 0, r * .25, L * .15, -.6);
+    c("x", L * -.27, y, 0, r * 1.1, L * .2, -.1); c("x", L * -.43, y, 0, r * .5, L * .14, -.35); c("y", L * -.27, (y + H) / 2, 0, r * .42, H - y, -.3); c("y", L * -.27, H * .97, 0, r * .7, H * .05, -.5); },
+  fan: (b, c, L, D, H) => { const r = Math.min(D, H * .92) / 2, y = H - r; b(0, 0, 0, L * .8, H * .06, D * .8, -.6); for (const x of [-.3, .3]) b(L * x, 0, 0, L * .06, y, D * .5, -.5); c("x", 0, y, 0, r * .94, L, 0); for (const x of [-.46, .46]) c("x", L * x, y, 0, r, L * .06, -.35); for (const x of [-.5, .5]) { c("x", L * x, y, 0, r * .8, L * .01 + .01, -.7); c("x", L * x, y, 0, r * .25, L * .015 + .02, .4); b(L * x, y - r * .75, 0, L * .012 + .015, r * 1.5, r * .14, .3); b(L * x, y - r * .07, 0, L * .012 + .015, r * .14, r * 1.5, .3); } },
+  conveyor: (b, c, L, D, H) => { const n = Math.max(2, Math.round(L / 1.5)); for (let i = 0; i <= n; i++) for (const z of [-.42, .42]) b(L * .94 * (i / n - .5), 0, D * z, .06, H * .85, .06, -.6); for (const z of [-.47, .47]) b(0, H * .8, D * z, L, H * .2, D * .06, -.2); const k = Math.min(30, Math.round(L / .3)); for (let i = 0; i < k; i++) c("z", L * .97 * ((i + .5) / k - .5), H * .93, 0, Math.min(.05, H * .06), D * .88, .35); },
+  machine: (b, c, L, D, H) => { b(0, 0, 0, L, H * .3, D, -.35); b(L * -.12, H * .3, 0, L * .7, H * .6, D * .9); b(L * -.12, H * .42, 0, L * .5, H * .34, D * .93, .5); b(L * .38, H * .3, 0, L * .06, H * .4, D * .1, -.5); b(L * .38, H * .62, 0, L * .2, H * .2, D * .16, -.65); c("y", L * -.4, H * .95, 0, Math.min(L, D) * .025, H * .1, .4); },
+};
+const shadeOf = (hex, s) => new T.Color(hex).lerp(new T.Color(s < 0 ? "#10181f" : "#ffffff"), Math.abs(s));
+function equipmentGeometry(i, hex) {
+  const turn = i.d > i.w, L = turn ? i.d : i.w, D = turn ? i.w : i.d, H = i.h, pos = [], nor = [], col = [];
+  const add = (g, x, y, z, s) => { g.translate(x, y - H / 2, z); if (turn) g.rotateY(Math.PI / 2); const n = g.toNonIndexed(), k = shadeOf(hex, s || 0), p = n.attributes.position;
+    pos.push(...p.array); nor.push(...n.attributes.normal.array); for (let q = 0; q < p.count; q++) col.push(k.r, k.g, k.b); };
+  const b = (x, y, z, sx, sy, sz, s) => add(new T.BoxGeometry(sx, sy, sz), x, y + sy / 2, z, s);
+  const c = (axis, x, y, z, r, len, s, rBottom) => { const g = new T.CylinderGeometry(r, rBottom || r, len, 24); if (axis === "x") g.rotateZ(Math.PI / 2); if (axis === "z") g.rotateX(Math.PI / 2); add(g, x, y, z, s); };
+  (SHAPES[i.shape] || SHAPES.box)(b, c, L, D, H);
+  const g = new T.BufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute(pos, 3)); g.setAttribute("normal", new T.Float32BufferAttribute(nor, 3)); g.setAttribute("color", new T.Float32BufferAttribute(col, 3)); return g;
+}
+
 const levels = [...new Set(M.floors.map(f => f.elev))].sort((a, b) => a - b);
 const groups = {}, meshes = [], labels = [];
 const shape = poly => { const s = new T.Shape(); poly.forEach(([x, y], n) => n ? s.lineTo(x, y) : s.moveTo(x, y)); s.closePath(); return s; };
 const flat = (geo, mat) => { const m = new T.Mesh(geo, mat); m.rotation.x = -Math.PI / 2; return m; };
 const edges = (geo, color, opacity) => new T.LineSegments(new T.EdgesGeometry(geo), new T.LineBasicMaterial({color, transparent: true, opacity}));
-const slabs = [];
+const slabs = [], kerb = new T.MeshLambertMaterial({color: "#aebbc6"});
 for (const f of M.floors) {
   const b = f, g = new T.Group(); groups[f.id] = g; scene.add(g);
-  const outline = shape([[b.x, b.y], [b.x + b.w, b.y], [b.x + b.w, b.y + b.d], [b.x, b.y + b.d]]);
-  const mat = new T.MeshLambertMaterial({color: "#ffffff", transparent: true, side: T.DoubleSide, depthWrite: false});
-  const slab = flat(new T.ShapeGeometry(outline), mat); slab.position.y = -0.03; slab.renderOrder = -2; g.add(slab); slabs.push(mat);
-  const shell = edges(new T.ExtrudeGeometry(outline, {depth: f.h, bevelEnabled: false}), "#5b6b7a", 0.55); shell.rotation.x = -Math.PI / 2; g.add(shell);
+  // The survey has no building outline, so this is only a faint pad behind the rooms, not a wall line.
+  const pad = flat(new T.PlaneGeometry(b.w + 1, b.d + 1), new T.MeshLambertMaterial({color: "#c3ced7", transparent: true, opacity: 0.28, side: T.DoubleSide, depthWrite: false}));
+  pad.position.copy(V(b.x + b.w / 2, b.y + b.d / 2, -0.08)); pad.renderOrder = -3; g.add(pad);
 }
 for (const s of M.zones) {
-  s.poly = [[s.x, s.y], [s.x + s.w, s.y], [s.x + s.w, s.y + s.d], [s.x, s.y + s.d]];
   const g = groups[s.floor], f = floors[s.floor], sh = shape(s.poly), wallH = Math.min(f.h * 0.9, 3);
   const geo = new T.ExtrudeGeometry(sh, {depth: wallH, bevelEnabled: false});
   const wall = flat(geo, new T.MeshLambertMaterial({color: "#8fa3b5", transparent: true, opacity: 0.1, side: T.DoubleSide, depthWrite: false})); wall.renderOrder = -1;
-  const ln = edges(geo, "#7d8f9f", s.approx ? 0.3 : 0.65); ln.rotation.x = -Math.PI / 2; g.add(wall, ln);
-  const c = s.poly.reduce((a, p) => [a[0] + p[0] / s.poly.length, a[1] + p[1] / s.poly.length], [0, 0]);
-  labels.push({el: el("span", {textContent: s.name}), floor: s.floor, pos: V(c[0], c[1], 0.1), type: "room"});
+  const ln = edges(geo, "#7d8f9f", 0.65); if (s.approx) { ln.material = new T.LineDashedMaterial({color: "#5b6b7a", dashSize: 0.5, gapSize: 0.4}); ln.computeLineDistances(); } ln.rotation.x = -Math.PI / 2; g.add(wall, ln);
+  const mat = new T.MeshLambertMaterial({color: "#ffffff", transparent: true, side: T.DoubleSide, depthWrite: false}), slab = flat(new T.ShapeGeometry(sh), mat); slab.position.y = -0.03; slab.renderOrder = -2; g.add(slab); slabs.push(mat);
+  if (!s.approx) s.poly.forEach((p, n) => { // solid lower part of each wall, so the plan is easy to read
+    const q = s.poly[(n + 1) % s.poly.length], len = Math.hypot(q[0] - p[0], q[1] - p[1]), k = new T.Mesh(new T.BoxGeometry(len + 0.1, 0.35, 0.1), kerb);
+    k.position.copy(V((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, 0.17)); k.rotation.y = Math.atan2(q[1] - p[1], q[0] - p[0]); g.add(k); });
+  labels.push({el: el("span", {textContent: s.name}), floor: s.floor, pos: V(s.cx, s.cy, 0.1), type: "room"});
 }
 const ptSize = Math.min(0.45, Math.max(0.2, Math.max(...M.floors.map(b => Math.max(b.w, b.d))) / 130));
 const ptGeo = {existing: new T.SphereGeometry(ptSize, 18, 12), new: new T.OctahedronGeometry(ptSize * 1.3), unknown: new T.TetrahedronGeometry(ptSize * 1.5)};
 for (const i of items) {
   if (!i.floor) continue;
   const color = sysOf[i.system].color; let geo, top;
-  if (i.kind === "equipment") { geo = i.round ? new T.CylinderGeometry(Math.min(i.w, i.d) / 2, Math.min(i.w, i.d) / 2, i.h, 28) : new T.BoxGeometry(i.w, i.h, i.d); top = i.h; }
+  if (i.kind === "equipment") { geo = equipmentGeometry(i, color); top = i.h; }
   else { geo = ptGeo[i.status]; top = ptSize; }
-  const m = new T.Mesh(geo, new T.MeshLambertMaterial({color}));
+  const m = new T.Mesh(geo, new T.MeshLambertMaterial(i.kind === "equipment" ? {vertexColors: true} : {color}));
   const apx = i.approx.length > 0; m.position.copy(V(i.x, i.y, i.z + (i.kind === "equipment" ? i.h / 2 : 0))); m.userData = i; i.mesh = m; groups[i.floor].add(m); meshes.push(m);
-  if (i.kind === "equipment" || apx) {
-    const o = i.kind === "equipment" ? [i.w, i.h, i.d].map(v => v + (apx ? 0.16 : 0.01)) : [ptSize * 3, ptSize * 3, ptSize * 3];
-    const mat = apx ? new T.LineDashedMaterial({color: "#33414e", dashSize: 0.18, gapSize: 0.13}) : new T.LineBasicMaterial({color: "#1c2733", transparent: true, opacity: 0.35});
-    if (!(i.round && !apx)) { const ln = new T.LineSegments(new T.EdgesGeometry(new T.BoxGeometry(...o)), mat); if (apx) ln.computeLineDistances(); m.add(ln); }
+  if (apx) {
+    const o = i.kind === "equipment" ? [i.w, i.h, i.d].map(v => v + 0.16) : [ptSize * 3, ptSize * 3, ptSize * 3];
+    const ln = new T.LineSegments(new T.EdgesGeometry(new T.BoxGeometry(...o)), new T.LineDashedMaterial({color: "#33414e", dashSize: 0.18, gapSize: 0.13})); ln.computeLineDistances(); m.add(ln);
   }
   labels.push({el: el("span", {textContent: i.id}), floor: i.floor, pos: V(i.x, i.y, i.z + top + 0.25), type: "tag", item: i});
 }
@@ -292,18 +396,23 @@ refresh = () => {
     const y = Math.max(a.y, b.y) + 0.35; l.ln.geometry.setFromPoints([a, new T.Vector3(a.x, y, a.z), new T.Vector3(b.x, y, a.z), new T.Vector3(b.x, y, b.z), b]); l.ln.geometry.computeBoundingSphere(); }
   const s = state.sel; halo.visible = !!s && !!s.mesh && s.mesh.visible && groups[s.floor].visible;
   if (halo.visible) { s.mesh.getWorldPosition(halo.position); s.kind === "equipment" ? halo.scale.set(s.w + 0.4, s.h + 0.4, s.d + 0.4) : halo.scale.setScalar(ptSize * 4); }
+  for (const l of labels) if (l.item && l.item.signals) { // first reading of the device, or the first one outside its range
+    const got = state.layers.values ? l.item.signals.filter(p => latest(p.tag)) : [], bad = got.find(p => outside(p, latest(p.tag))), p = bad || got[0];
+    l.value = !!p; l.warn = !!bad; l.el.textContent = labelText(l.item.id, p, got.length);
+  }
   drawList(); dirty = true;
 };
+const labelText = (id, p, n) => !p ? id : `${id}: ${p.unit ? "" : p.description + " "}${valueText(p)}${n > 1 ? " +" + (n - 1) : ""}`;
 function drawLabels(w, h) {
   const taken = [], p = new T.Vector3();
-  const rank = l => l.item && l.item === state.sel ? 0 : l.type === "tag" ? 1 : 2;
+  const rank = l => l.item && l.item === state.sel ? 0 : l.value ? 1 : l.type === "tag" ? 2 : 3;
   for (const l of [...labels].sort((a, b) => rank(a) - rank(b))) {
-    const sel = rank(l) === 0; let on = groups[l.floor].visible && (l.type === "room" ? state.layers.rooms : sel || state.layers.tags) && (!l.item || l.item.mesh.visible);
+    const sel = rank(l) === 0; let on = groups[l.floor].visible && (l.type === "room" ? state.layers.rooms : sel || state.layers.tags || (state.layers.values && l.value)) && (!l.item || l.item.mesh.visible);
     if (on) { p.copy(l.pos); p.y += groups[l.floor].position.y; p.project(cam); const x = (p.x + 1) / 2 * w, y = (1 - p.y) / 2 * h; 
-      l.w = l.w || (l.el.textContent.length * 6.6 + 12); const r = [x - l.w / 2, y - 10, x + l.w / 2, y + 10];
+      l.w = l.el.textContent.length * 6.6 + 12; const r = [x - l.w / 2, y - 10, x + l.w / 2, y + 10];
       on = p.z < 1 && r[0] > 0 && r[2] < w && r[1] > 0 && r[3] < h && !taken.some(t => r[0] < t[2] && r[2] > t[0] && r[1] < t[3] && r[3] > t[1]);
       if (on) { taken.push(r); l.x = x; l.y = y; l.el.style.transform = `translate(${x}px,${y}px) translate(-50%,-50%)`; } }
-    l.el.hidden = !on; l.el.className = sel ? "sel" : "";
+    l.el.hidden = !on; l.el.className = sel ? "sel" : l.warn ? "warn" : "";
   }
 }
 let W = 0, H = 0;
@@ -326,7 +435,8 @@ cv.addEventListener("pointerleave", () => $("tip").hidden = true);
 $("vShot").onclick = () => { // 3D picture plus the visible labels, so the image can go in the report
   renderer.render(scene, cam); drawLabels(W, H);
   const out = el("canvas", {width: cv.width, height: cv.height}), g = out.getContext("2d"), k = cv.width / W; g.drawImage(cv, 0, 0); g.scale(k, k); g.font = "12px system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
-  for (const l of labels) if (!l.el.hidden) { const sel = l.el.className === "sel", w = g.measureText(l.el.textContent).width + 10; g.fillStyle = sel ? "#1c2733" : "rgba(255,255,255,.86)"; g.fillRect(l.x - w / 2, l.y - 9, w, 18); g.fillStyle = sel ? "#fff" : "#33414e"; g.fillText(l.el.textContent, l.x, l.y); }
+  for (const l of labels) if (!l.el.hidden) { const c = l.el.className, w = g.measureText(l.el.textContent).width + 10; g.fillStyle = c === "sel" ? "#1c2733" : c === "warn" ? "#ffe0b8" : "rgba(255,255,255,.86)"; g.fillRect(l.x - w / 2, l.y - 9, w, 18); g.fillStyle = c === "sel" ? "#fff" : "#33414e"; g.fillText(l.el.textContent, l.x, l.y); }
+  if (state.layers.values) { g.textAlign = "left"; g.fillStyle = "#fff4d6"; g.fillRect(8, H - 30, g.measureText($("badge").textContent).width + 16, 22); g.fillStyle = "#1c2733"; g.fillText($("badge").textContent, 16, H - 19); }
   const a = el("a", {download: (M.site.name.replace(/[^\w-]+/g, "-") || "site") + "-3d.png"}); a.href = out.toDataURL("image/png"); a.click(); };
 }
 })();

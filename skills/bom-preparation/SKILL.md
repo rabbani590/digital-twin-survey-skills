@@ -12,21 +12,23 @@ Turn a site survey into a bill of materials that a buyer can send out and an eng
 - `survey.json` in the shared format. Read `references/survey-format.md` before writing or editing one. If the user has notes, a spreadsheet, photos or a PDF instead, convert them to this format first.
 - Optional: an IO summary workbook. Use it when there is one, because it can hold points that the survey does not. If the IO summary skill also wrote a new survey file with suggested points and devices, use that file as the survey so the devices are bought too.
 - Optional: supplier prices.
+- Optional: `company-profile.json`, the user's own preferred makes, accessories, wastage, drum length and column layout.
 
 If nothing describes the site, ask for the survey. Do not invent a site.
 
 ## Steps
 
-1. **Prepare the survey.** Record only what the source says. Mark each device and panel `new`, `existing` or `unknown`: only `new` ones are bought, so a wrong status is the most expensive mistake here. Do not turn "maybe" or "to be decided" into `new`. Put missing sizes, lengths and decisions in `gaps`.
+1. **Prepare the survey.** Record only what the source says. Mark each device and panel `new`, `existing` or `unknown`: only `new` ones are bought, so a wrong status is the most expensive mistake here. Do not turn "maybe" or "to be decided" into `new`. Mark an asset `"monitor": false` when the client does not want it or it must not be touched. Give each device a short `description` ("Energy meter") and put range, output and rating in `spec`: suppliers read them as separate columns, and an empty `spec` holds the line back. Put missing sizes, lengths and decisions in `gaps`, naming the tag, because the script then marks that line Confirm first.
 2. **Run the script.**
    ```bash
-   python3 scripts/bom.py survey.json bom.xlsx --rfq rfq.csv [--io io-summary.xlsx]
+   python3 scripts/bom.py survey.json bom.xlsx --rfq rfq.xlsx [--io io-summary.xlsx]
    ```
-   It needs Python 3 and `openpyxl`. If it prints `ERROR`, fix the survey and run it again. A `WARNING` does not stop it and is listed in the workbook.
-3. **Review the lines like an engineer.** Read `references/bom-rules.md` for how lines are counted and what each system usually needs. Look for what the rules could not know: a meter that already includes its CTs, valves already fitted, existing tray with free space, wet or hazardous areas, or hygiene rules for critical rooms.
+   A `company-profile.json` beside the survey is used without asking; `--profile FILE` names another one. The script needs Python 3 and `openpyxl`. If it prints `ERROR`, fix the survey and run it again. A `WARNING` or `NOTE` does not stop it and is listed in the workbook. If it says devices have no listed signals, add their `points` (the IO summary skill can suggest them) and run again, or the controller modules will be missing.
+3. **Review the lines like an engineer.** Read `references/bom-rules.md` for how lines are counted and what each system usually needs. Look for what the rules could not know: a meter that already includes its CTs, valves already fitted, existing tray with free space, wet or hazardous areas, or hygiene rules for critical rooms. Check too that existing equipment you rely on (a gateway card, a port, a contact) was seen, not only reported.
 4. **Correct through the inputs, not the workbook.** Fix survey facts in `survey.json`. Add or replace accessory lines with `--extras extras.json`. This way the next revision keeps the corrections.
-5. **Add prices only if the user gives them.** Pass their file with `--prices` and the currency with `--currency`. Never estimate a price or fill one from memory, since a guessed price looks the same as a quoted one once it is in the sheet. If the user asks for a budget figure without quotes, say that prices are needed and offer the RFQ file.
-6. **Report briefly** (below).
+5. **Keep company habits.** When the user states a preference that will hold for later jobs ("we always use 25 mm PVC", "our sheet has an HSN column"), put it in `company-profile.json` instead of fixing this one BOM, and give them the file to reuse. Section 7 of the rules lists the settings. Do not fill in makes the user has not named.
+6. **Add prices only if the user gives them.** Pass their file with `--prices` and the currency with `--currency`. Never estimate a price or fill one from memory, since a guessed price looks the same as a quoted one once it is in the sheet. If the user asks for a budget figure without quotes, say that prices are needed and offer the RFQ file.
+7. **Report briefly** (below).
 
 ## What the workbook holds
 
@@ -43,7 +45,7 @@ Every line has one status:
 - **Allowance**: a usual accessory added by a rule. Reasonable to quote, worth a look before ordering.
 - **Confirm first**: a size, length or decision is missing. Do not order yet.
 
-Leave make / model empty unless the user or survey names one. Specify by function (range, accuracy, output, protocol) so that suppliers can compete.
+Leave make / model empty unless the user, the survey or the company settings name one. Specify by function (range, accuracy, output, protocol) so that suppliers can compete.
 
 ## Reply to the user
 
@@ -59,6 +61,7 @@ State that electrical connections, CT sizing and work on pressurised pipes need 
 ## Files
 
 - `scripts/bom.py`: builds the workbook and the RFQ list. `--help` lists the options.
-- `assets/allowances.json`: the accessory rules. Edit it to match local practice.
-- `references/bom-rules.md`: counting rules, checklists for each system, and the extras and price file formats.
+- `assets/allowances.json`: the standard accessory rules.
+- `assets/company-profile.example.json`: a sample of every company setting, with made-up makes.
+- `references/bom-rules.md`: counting rules, checklists for each system, file formats, and the published guidance behind the rules.
 - `references/survey-format.md`: the survey file format.

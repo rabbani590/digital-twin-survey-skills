@@ -27,9 +27,9 @@ class Solution(unittest.TestCase):
         self.addCleanup(t.cleanup)
         self.dir = pathlib.Path(t.name)
 
-    def build(self, inputs=None, project=None, bom=None):
+    def build(self, inputs=None, project=None, bom=None, survey=None):
         from docx import Document
-        (self.dir / "s.json").write_text(json.dumps({"project": project or {"site": "Site A"}}), encoding="utf-8")
+        (self.dir / "s.json").write_text(json.dumps({"project": project or {"site": "Site A"}, **(survey or {})}), encoding="utf-8")
         args = [sys.executable, str(SKILL / "scripts/solution_document.py"), str(self.dir / "s.json"), str(self.dir / "o.docx")]
         if inputs is not None:
             (self.dir / "r.json").write_text(json.dumps(inputs), encoding="utf-8")
@@ -57,8 +57,92 @@ class Solution(unittest.TestCase):
         broken = copy.deepcopy(INPUTS)
         broken["capital"][0]["amount"] = None
         r, text = self.build(broken)
-        self.assertIn("Project: amount", text)
+        self.assertIn("Project: cost", text)
         self.assertNotIn("Payback", text)
+
+    def test_budget_limit_when_only_the_project_cost_is_missing(self):
+        d = copy.deepcopy(INPUTS)
+        d["capital"][0]["amount"] = None
+        self.assertAlmostEqual(roi.budget(d, "base", 5), 208000 + 4 * 616000)
+        self.assertEqual(roi.budget(d, "low", 1), 0)
+        text = self.build(d)[1]
+        self.assertIn("highest project cost", text)
+        self.assertIn("INR 2,672,000", text)
+        d["running"][0]["amount"] = None
+        self.assertNotIn("highest project cost", self.build(d)[1])
+
+    def test_sensitivity_limits_really_break_even(self):
+        ranked = roi.sensitivity(INPUTS)
+        self.assertEqual([x["name"] for x in ranked], ["Energy", "Project", "Support", "Maintenance"])  # 5.5, 3, 2 and 1.8 lakh
+        for x in ranked:
+            i = next(i for i, r in enumerate(INPUTS[x["group"]]) if r["name"] == x["name"])
+            if x["limit"] is not None:
+                self.assertAlmostEqual(roi.result(roi.scaled(INPUTS, x["group"], i, x["limit"]), "base")["cumulative"][-1], 0, 3)
+
+    def test_urgent_findings_stand_apart_from_the_sale(self):
+        text = self.build(INPUTS, survey={"findings": [{"priority": "high", "observation": "Gas smell", "recommendation": "Call the contractor"},
+                                                       {"priority": "low", "observation": "Old label"}]})[1]
+        self.assertIn("Act now, with or without this project", text)
+        self.assertEqual(text.count("Gas smell"), 1)
+        story = text[text.index("ROI story"):text.index("Delivery plan")]
+        self.assertNotIn("Gas smell", story)
+        self.assertNotIn("Act now", self.build(INPUTS)[1])
+
+    def test_a_design_question_is_not_shown_as_urgent(self):
+        text = self.build(survey={"findings": [{"priority": "high", "urgent": False, "observation": "Rating unclear"}]})[1]
+        self.assertNotIn("Act now", text)
+        self.assertIn("Rating unclear", text)
+
+    def test_survey_checks_are_grouped_in_plain_words(self):
+        self.assertEqual(sd.plain_checks(["device A: no points", "device B: no points"]), ["Signals still to be listed: A, B"])
+
+    def test_nothing_is_proposed_for_refused_or_undecided_assets(self):
+        r, text = self.build(survey={
+            "assets": [{"tag": "A", "name": "Vendor machine", "monitor": False}, {"tag": "B", "name": "Pump"}, {"tag": "C", "name": "Fan"}],
+            "devices": [{"tag": "D1", "description": "Wrong sensor", "asset": "A", "status": "new"},
+                        {"tag": "D2", "description": "Pump meter", "asset": "B", "status": "new"}],
+            "points": [{"tag": "P1", "device": "D1", "signal": "AI"}, {"tag": "P2", "device": "D2", "signal": "AI"}]})
+        self.assertNotIn("Wrong sensor", text)
+        self.assertIn("1 signal:", text)
+        self.assertIn("Not connected, by decision: Vendor machine.", text)
+        self.assertIn("Recorded, no decision yet: Fan.", text)
+        self.assertIn("D1", r.stderr)
+
+    def test_the_story_only_claims_what_is_connected(self):
+        hospital = {"site": "H", "site_type": "hospital"}
+        ahu = {"assets": [{"tag": "AHU", "name": "Ward AHU", "system": "hvac"}]}
+        text = self.build(INPUTS, hospital, survey=ahu)[1]
+        self.assertNotIn("sees air handling", text)
+        self.assertIn("not in the design yet: Ward AHU", text)
+        full = {"assets": [{"tag": s, "system": s, "monitor": True} for s in ("hvac", "water", "electrical")]}
+        text = self.build(INPUTS, hospital, survey=full)[1]
+        self.assertIn("sees air handling", text)
+        self.assertNotIn("Coverage.", text)
+
+    def test_charts_are_in_the_file(self):
+        import zipfile
+        from xml.dom.minidom import parseString
+        self.build(INPUTS)
+        with zipfile.ZipFile(self.dir / "o.docx") as z:
+            names = [n for n in z.namelist() if n.startswith("word/charts/")]
+            self.assertEqual(len(names), 2)
+            for n in names:
+                parseString(z.read(n))
+
+    def test_every_site_profile_has_a_rate_with_a_source(self):
+        rates = json.loads((SKILL / "references/saving-rates.json").read_text(encoding="utf-8"))["energy"]
+        self.assertEqual(set(rates), set(json.loads(sd.PROFILES.read_text(encoding="utf-8"))))
+        for r in rates.values():
+            self.assertTrue(0 < r["low"] <= r["base"] <= r["high"] and r["url"].startswith("https://"))
+
+    def test_started_inputs_have_no_costs(self):
+        (self.dir / "s.json").write_text(json.dumps({"project": {"site_subtype": "Hotel"}}), encoding="utf-8")
+        cmd = [sys.executable, str(SKILL / "scripts/start_roi.py"), str(self.dir / "s.json"), str(self.dir / "n.json")]
+        self.assertEqual(subprocess.run(cmd, capture_output=True).returncode, 0)
+        d = json.loads((self.dir / "n.json").read_text(encoding="utf-8"))
+        self.assertEqual(d["savings"][0]["percent"]["base"], 3)
+        self.assertTrue(all(r["amount"] is None for r in d["capital"] + d["running"]) and all(r["baseline"] is None for r in d["savings"]))
+        self.assertNotEqual(subprocess.run(cmd, capture_output=True).returncode, 0)  # never overwrites
 
     def test_example_figures_are_refused_for_a_real_site(self):
         bad = copy.deepcopy(INPUTS)
@@ -93,7 +177,7 @@ class Solution(unittest.TestCase):
                                ({"site_subtype": "Cold storage"}, "food"), ({"site_subtype": "Sewage treatment plant"}, "water"),
                                ({"site_type": "other", "site_subtype": "Museum, library or heritage building"}, "public"),
                                ({"site_type": "other", "site_subtype": "Power plant or substation"}, "power")):
-            self.assertIn(label, sd.profile(project)["label"], project)
+            self.assertIn(label, sd.profile(project)[1]["label"], project)
 
 
 if __name__ == "__main__":

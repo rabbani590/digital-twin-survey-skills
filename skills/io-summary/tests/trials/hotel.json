@@ -1,0 +1,642 @@
+{
+ "project": {
+  "name": "Example Bay Hotel survey",
+  "client": "Example Bay Hotel",
+  "site": "Example Bay Hotel (made-up site)",
+  "site_type": "real_estate",
+  "site_subtype": "Hotel or resort",
+  "survey_date": "11 March (year not noted)",
+  "example": true,
+  "network": [
+   "lan"
+  ],
+  "access_limits": [
+   "No work in guest areas from 22:00 to 09:00",
+   "No shutdown until April"
+  ],
+  "scope": "Visual survey of the basement, ground floor and roof. Guest floors are all the same and were sampled. The fire pump room was locked.",
+  "summary": "The hotel has 96 rooms and a water-cooled chiller plant, with one of the two chillers under repair. An old building system controls only the chillers. The owner wants to see energy, chiller efficiency, water use and guest comfort."
+ },
+ "design": {
+  "assumptions": [
+   "Room positions in the basement and ground floor are arranged from the noted sizes and need a check against drawings.",
+   "Floor heights above the basement were not noted.",
+   "Tags are temporary."
+  ]
+ },
+ "floors": [
+  {
+   "id": "B1",
+   "name": "Basement",
+   "elevation_m": -4,
+   "height_m": 4
+  },
+  {
+   "id": "GF",
+   "name": "Ground floor",
+   "elevation_m": 0
+  },
+  {
+   "id": "F1",
+   "name": "Floor 1"
+  },
+  {
+   "id": "F2",
+   "name": "Floor 2"
+  },
+  {
+   "id": "F3",
+   "name": "Floor 3"
+  },
+  {
+   "id": "F4",
+   "name": "Floor 4"
+  },
+  {
+   "id": "F5",
+   "name": "Floor 5"
+  },
+  {
+   "id": "F6",
+   "name": "Floor 6"
+  },
+  {
+   "id": "RF",
+   "name": "Roof"
+  }
+ ],
+ "zones": [
+  {
+   "id": "B1-CH",
+   "floor": "B1",
+   "name": "Chiller plant room",
+   "x": 0,
+   "y": 0,
+   "length_m": 15,
+   "width_m": 10
+  },
+  {
+   "id": "B1-PUMP",
+   "floor": "B1",
+   "name": "Pump room",
+   "x": 15,
+   "y": 0,
+   "length_m": 10,
+   "width_m": 8
+  },
+  {
+   "id": "B1-FIRE",
+   "floor": "B1",
+   "name": "Fire pump room"
+  },
+  {
+   "id": "B1-LV",
+   "floor": "B1",
+   "name": "LV room",
+   "x": 32,
+   "y": 0,
+   "length_m": 8,
+   "width_m": 6
+  },
+  {
+   "id": "B1-PARK",
+   "floor": "B1",
+   "name": "Parking",
+   "polygon": [
+    [
+     0,
+     10
+    ],
+    [
+     25,
+     10
+    ],
+    [
+     25,
+     8
+    ],
+    [
+     32,
+     8
+    ],
+    [
+     32,
+     6
+    ],
+    [
+     40,
+     6
+    ],
+    [
+     40,
+     25
+    ],
+    [
+     0,
+     25
+    ]
+   ]
+  },
+  {
+   "id": "G-LOBBY",
+   "floor": "GF",
+   "name": "Lobby",
+   "polygon": [
+    [
+     0,
+     0
+    ],
+    [
+     20,
+     0
+    ],
+    [
+     20,
+     12
+    ],
+    [
+     8,
+     12
+    ],
+    [
+     8,
+     18
+    ],
+    [
+     0,
+     18
+    ]
+   ]
+  },
+  {
+   "id": "G-REST",
+   "floor": "GF",
+   "name": "Restaurant",
+   "x": 20,
+   "y": 0,
+   "length_m": 15,
+   "width_m": 12
+  },
+  {
+   "id": "G-KIT",
+   "floor": "GF",
+   "name": "Kitchen",
+   "x": 20,
+   "y": 12,
+   "length_m": 10,
+   "width_m": 8
+  },
+  {
+   "id": "RF",
+   "floor": "RF",
+   "name": "Roof"
+  },
+  {
+   "id": "F1-ROOMS",
+   "floor": "F1",
+   "name": "Guest rooms, floor 1"
+  },
+  {
+   "id": "F2-ROOMS",
+   "floor": "F2",
+   "name": "Guest rooms, floor 2"
+  },
+  {
+   "id": "F3-ROOMS",
+   "floor": "F3",
+   "name": "Guest rooms, floor 3"
+  },
+  {
+   "id": "F4-ROOMS",
+   "floor": "F4",
+   "name": "Guest rooms, floor 4"
+  },
+  {
+   "id": "F5-ROOMS",
+   "floor": "F5",
+   "name": "Guest rooms, floor 5"
+  },
+  {
+   "id": "F6-ROOMS",
+   "floor": "F6",
+   "name": "Guest rooms, floor 6"
+  }
+ ],
+ "assets": [
+  {
+   "tag": "CH-01",
+   "name": "Chiller 1",
+   "system": "hvac",
+   "type": "Water cooled chiller",
+   "zone": "B1-CH",
+   "rating": "120 TR",
+   "condition": "unknown"
+  },
+  {
+   "tag": "CH-02",
+   "name": "Chiller 2",
+   "system": "hvac",
+   "type": "Water cooled chiller",
+   "zone": "B1-CH",
+   "rating": "120 TR",
+   "condition": "poor",
+   "notes": "Under repair"
+  },
+  {
+   "tag": "CHWP-01",
+   "name": "Chilled water pump 1",
+   "system": "hvac",
+   "type": "Chilled water pump",
+   "zone": "B1-CH",
+   "rating": "15 kW, with VFD",
+   "condition": "unknown"
+  },
+  {
+   "tag": "CHWP-02",
+   "name": "Chilled water pump 2",
+   "system": "hvac",
+   "type": "Chilled water pump",
+   "zone": "B1-CH",
+   "rating": "15 kW, with VFD",
+   "condition": "unknown"
+  },
+  {
+   "tag": "CHWP-03",
+   "name": "Chilled water pump 3",
+   "system": "hvac",
+   "type": "Chilled water pump",
+   "zone": "B1-CH",
+   "rating": "15 kW, with VFD",
+   "condition": "unknown"
+  },
+  {
+   "tag": "WT-01",
+   "name": "Domestic water tank",
+   "system": "water",
+   "type": "Water tank",
+   "zone": "B1-PUMP",
+   "rating": "60 m³, concrete",
+   "medium": "water",
+   "condition": "unknown"
+  },
+  {
+   "tag": "BP-01",
+   "name": "Booster pump 1",
+   "system": "water",
+   "type": "Booster pump",
+   "zone": "B1-PUMP",
+   "condition": "unknown"
+  },
+  {
+   "tag": "BP-02",
+   "name": "Booster pump 2",
+   "system": "water",
+   "type": "Booster pump",
+   "zone": "B1-PUMP",
+   "condition": "unknown"
+  },
+  {
+   "tag": "FP-01",
+   "name": "Fire pump",
+   "system": "other",
+   "type": "Fire pump",
+   "zone": "B1-FIRE",
+   "condition": "unknown",
+   "notes": "Room locked, not seen",
+   "monitor": false
+  },
+  {
+   "tag": "LV-01",
+   "name": "Main LV panel",
+   "system": "electrical",
+   "type": "Main LT panel",
+   "zone": "B1-LV",
+   "rating": "1250 A",
+   "breaker_a": 1250,
+   "condition": "unknown"
+  },
+  {
+   "tag": "EF-01",
+   "name": "Parking exhaust fan 1",
+   "system": "hvac",
+   "type": "Exhaust fan",
+   "zone": "B1-PARK",
+   "condition": "unknown"
+  },
+  {
+   "tag": "EF-02",
+   "name": "Parking exhaust fan 2",
+   "system": "hvac",
+   "type": "Exhaust fan",
+   "zone": "B1-PARK",
+   "condition": "unknown"
+  },
+  {
+   "tag": "AHU-01",
+   "name": "Lobby AHU",
+   "system": "hvac",
+   "type": "AHU",
+   "zone": "G-LOBBY",
+   "condition": "unknown",
+   "notes": "Above the ceiling, nameplate not seen"
+  },
+  {
+   "tag": "CT-01",
+   "name": "Cooling tower 1",
+   "system": "hvac",
+   "type": "Cooling tower",
+   "zone": "RF",
+   "condition": "unknown"
+  },
+  {
+   "tag": "CT-02",
+   "name": "Cooling tower 2",
+   "system": "hvac",
+   "type": "Cooling tower",
+   "zone": "RF",
+   "condition": "unknown"
+  },
+  {
+   "tag": "HP-01",
+   "name": "Hot water heat pumps (3) and tank",
+   "system": "water",
+   "type": "Hot water system",
+   "zone": "RF",
+   "rating": "5000 L tank",
+   "condition": "unknown"
+  },
+  {
+   "tag": "FCU-S",
+   "name": "Guest room fan coil units",
+   "system": "hvac",
+   "type": "FCU",
+   "zone": "F5-ROOMS",
+   "condition": "unknown",
+   "notes": "96 units on floors 1 to 6. Standalone thermostats. Only samples are wanted.",
+   "monitor": false
+  }
+ ],
+ "panels": [
+  {
+   "tag": "GW-01",
+   "name": "Gateway panel",
+   "zone": "B1-LV",
+   "status": "new",
+   "notes": "LAN is present. IT approval is pending."
+  }
+ ],
+ "devices": [
+  {
+   "tag": "MTR-LV",
+   "description": "Panel meter",
+   "system": "electrical",
+   "zone": "B1-LV",
+   "status": "existing",
+   "asset": "LV-01",
+   "notes": "Model partly readable as PM5xxx. No port seen.",
+   "panel": "GW-01"
+  },
+  {
+   "tag": "EM-CH1",
+   "description": "Energy meter",
+   "system": "electrical",
+   "zone": "B1-CH",
+   "status": "new",
+   "asset": "CH-01",
+   "spec": "Three phase, Modbus RTU",
+   "protocol": "Modbus RTU",
+   "cable": {
+    "type": "RS-485 shielded twisted pair",
+    "length_m": 18
+   },
+   "panel": "GW-01"
+  },
+  {
+   "tag": "EM-CH2",
+   "description": "Energy meter",
+   "system": "electrical",
+   "zone": "B1-CH",
+   "status": "new",
+   "asset": "CH-02",
+   "spec": "Three phase, Modbus RTU",
+   "protocol": "Modbus RTU",
+   "cable": {
+    "type": "RS-485 shielded twisted pair",
+    "length_m": 22
+   },
+   "panel": "GW-01"
+  },
+  {
+   "tag": "BTU-01",
+   "description": "BTU meter",
+   "system": "hvac",
+   "zone": "B1-CH",
+   "status": "new",
+   "spec": "Chilled water header, pipe size to be measured",
+   "protocol": "Modbus RTU",
+   "cable": {
+    "type": "RS-485 shielded twisted pair",
+    "length_m": 20
+   },
+   "panel": "GW-01"
+  },
+  {
+   "tag": "LT-01",
+   "description": "Tank level sensor",
+   "system": "water",
+   "zone": "B1-PUMP",
+   "status": "new",
+   "asset": "WT-01",
+   "spec": "4-20 mA",
+   "cable": {
+    "type": "2-core shielded 1.0 mm²",
+    "length_m": 35
+   },
+   "panel": "GW-01"
+  },
+  {
+   "tag": "CO-01",
+   "description": "Carbon monoxide sensor",
+   "system": "air_quality",
+   "zone": "B1-PARK",
+   "status": "new",
+   "spec": "4-20 mA",
+   "cable": {
+    "type": "2-core shielded 1.0 mm²",
+    "length_m": 25
+   },
+   "panel": "GW-01"
+  },
+  {
+   "tag": "CO-02",
+   "description": "Carbon monoxide sensor",
+   "system": "air_quality",
+   "zone": "B1-PARK",
+   "status": "new",
+   "spec": "4-20 mA",
+   "cable": {
+    "type": "2-core shielded 1.0 mm²",
+    "length_m": 40
+   },
+   "panel": "GW-01"
+  },
+  {
+   "tag": "CO-03",
+   "description": "Carbon monoxide sensor",
+   "system": "air_quality",
+   "zone": "B1-PARK",
+   "status": "new",
+   "spec": "4-20 mA",
+   "cable": {
+    "type": "2-core shielded 1.0 mm²",
+    "length_m": 55
+   },
+   "panel": "GW-01"
+  },
+  {
+   "tag": "CO-04",
+   "description": "Carbon monoxide sensor",
+   "system": "air_quality",
+   "zone": "B1-PARK",
+   "status": "new",
+   "spec": "4-20 mA",
+   "cable": {
+    "type": "2-core shielded 1.0 mm²",
+    "length_m": 70
+   },
+   "panel": "GW-01"
+  },
+  {
+   "tag": "TH-LOB",
+   "description": "Temperature humidity sensor",
+   "system": "air_quality",
+   "zone": "G-LOBBY",
+   "status": "new",
+   "spec": "Output to be agreed",
+   "panel": "GW-01"
+  },
+  {
+   "tag": "TH-5A",
+   "description": "Temperature humidity sensor",
+   "system": "air_quality",
+   "zone": "F5-ROOMS",
+   "status": "new",
+   "spec": "LoRaWAN, battery",
+   "protocol": "LoRaWAN",
+   "panel": "GW-01"
+  },
+  {
+   "tag": "TH-5B",
+   "description": "Temperature humidity sensor",
+   "system": "air_quality",
+   "zone": "F5-ROOMS",
+   "status": "new",
+   "spec": "LoRaWAN, battery",
+   "protocol": "LoRaWAN",
+   "panel": "GW-01"
+  }
+ ],
+ "points": [],
+ "findings": [
+  {
+   "system": "other",
+   "location": "Ground floor kitchen",
+   "observation": "Possible gas smell, checked by the engineer the same day",
+   "evidence": "Reported to the chief engineer, who said it was safe",
+   "priority": "high",
+   "recommendation": "Ask the gas contractor for a written check."
+  },
+  {
+   "system": "hvac",
+   "location": "Chiller plant room, CH-02",
+   "observation": "One of two chillers is under repair, so there is no standby",
+   "evidence": "Seen on site",
+   "priority": "high",
+   "recommendation": "Finish the repair before the summer load."
+  },
+  {
+   "system": "other",
+   "location": "Building system workstation",
+   "observation": "Login details were on display",
+   "evidence": "Seen during the visit. The details are not recorded here.",
+   "priority": "high",
+   "recommendation": "Change the password and remove the note."
+  },
+  {
+   "system": "hvac",
+   "location": "Chiller plant room",
+   "observation": "One pump drive has a faulty display",
+   "evidence": "Seen on site, pump number not noted",
+   "priority": "medium",
+   "recommendation": "Repair the display and confirm which pump."
+  },
+  {
+   "system": "hvac",
+   "location": "Floor 5",
+   "observation": "Guests complain about comfort",
+   "evidence": "Reported by the owner",
+   "priority": "medium",
+   "recommendation": "Log temperature and humidity in two sample rooms."
+  },
+  {
+   "system": "water",
+   "location": "Pump room, WT-01",
+   "observation": "Tank level is shown only by a float ball",
+   "evidence": "Seen on site",
+   "priority": "low",
+   "recommendation": "Add a level sensor."
+  },
+  {
+   "system": "air_quality",
+   "location": "Basement parking",
+   "observation": "There is no carbon monoxide sensor",
+   "evidence": "Seen on site",
+   "priority": "medium",
+   "recommendation": "Add sensors, and agree positions with the ventilation engineer."
+  }
+ ],
+ "gaps": [
+  {
+   "item": "LV panel meter model and port",
+   "why_it_matters": "It may already give the site energy",
+   "action": "Photograph the model and rear port with an electrician",
+   "owner": "Client"
+  },
+  {
+   "item": "Which drive has the faulty display",
+   "why_it_matters": "It cannot be assigned to a pump",
+   "action": "Ask the chief engineer",
+   "owner": "Client"
+  },
+  {
+   "item": "Chilled water header size",
+   "why_it_matters": "The BTU meter depends on it",
+   "action": "Measure outside diameter",
+   "owner": "Surveyor"
+  },
+  {
+   "item": "Kitchen, restaurant and roof energy",
+   "why_it_matters": "The owner wants energy by area but no meters were proposed",
+   "action": "Decide which feeders need meters",
+   "owner": "Client"
+  },
+  {
+   "item": "Domestic water flow",
+   "why_it_matters": "The owner wants water use but no flow meter was proposed",
+   "action": "Decide on a flow meter",
+   "owner": "Client"
+  },
+  {
+   "item": "Lobby sensor cable",
+   "why_it_matters": "No length was noted",
+   "action": "Measure the route",
+   "owner": "Surveyor"
+  },
+  {
+   "item": "IT approval for the gateway",
+   "why_it_matters": "The gateway cannot go online without it",
+   "action": "Send the device list to IT",
+   "owner": "Client"
+  }
+ ]
+}

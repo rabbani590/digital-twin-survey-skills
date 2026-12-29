@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: l-shaped-factory
+expected_outcome: |
+  An offline 3D page made from rough notes, with the L-shaped hall drawn correctly and unmeasured positions marked approximate.
+context:
+  scaffold_script: place-files.sh

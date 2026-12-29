@@ -66,11 +66,29 @@ class Counting(unittest.TestCase):
         for spec in ("direct connected", "with CTs 100/5 A", "CTs included"):
             self.assertNotIn("Current transformer", allowances(survey(devices=[dev("E", system="electrical", spec=spec)])))
 
+    def test_meter_without_connection_type(self):
+        for spec, want in (("Modbus", bom.CONFIRM), ("direct connected", bom.SURVEY), ("for CT 100/5 A", bom.SURVEY)):
+            d = survey(devices=[dev("E", system="electrical", description="Energy meter", spec=spec)])
+            self.assertEqual(lines(d)[0][0]["status"], want, spec)
+
     def test_unknown_pipe_size(self):
         got = allowances(survey(devices=[dev("W", description="Water meter")]))["Isolation valve for inline meter"]
         self.assertEqual((got["qty"], got["status"]), (2, bom.CONFIRM))
         for spec, want in (("pulse", bom.CONFIRM), ("DN50, pulse", bom.SURVEY), ("clamp-on", bom.SURVEY)):
             self.assertEqual(lines(survey(devices=[dev("W", description="Water meter", spec=spec)]))[0][0]["status"], want)
+
+    def test_not_monitored_asset_is_never_bought(self):
+        d = survey(assets=[{"tag": "M1", "zone": "Z", "monitor": False}], devices=[dev("A", asset="M1"), dev("B")],
+                   points=[{"tag": "A.1", "device": "A", "signal": "AI"}])
+        self.assertEqual([x[0] for x in bom.drop_declined(d)], ["A"])
+        self.assertEqual(([x["tag"] for x in d["devices"]], d["points"]), (["B"], []))
+
+    def test_open_question_holds_the_line(self):
+        meter = dev("FM-01", description="Flow meter", spec="DN100", asset="BW-1")
+        for gap, want in (({"item": "Pipe at BW-1 may not run full"}, bom.CONFIRM), ({"item": "FM-01 type"}, bom.CONFIRM),
+                          ({"item": "Position of FM-01"}, bom.SURVEY), ({"item": "Pipe size at BW-10"}, bom.SURVEY)):
+            got = lines(survey(assets=[{"tag": "BW-1", "zone": "Z"}], devices=[meter], gaps=[gap]))[0][0]
+            self.assertEqual(got["status"], want, gap)
 
     def test_nothing_new_adds_no_accessories(self):
         self.assertEqual(allowances(survey(panels=[], devices=[dev("A", "existing", panel=None)])), {})
@@ -103,6 +121,51 @@ class EndToEnd(unittest.TestCase):
             self.assertIn(f"{len(rows)} priced", r.stdout)
             c = load_workbook(pathlib.Path(tmp, "b.xlsx"))["BOM"]["C5"]
             self.assertEqual((c.value, c.data_type), ("=1+1", "s"))
+
+    def test_company_profile(self):
+        from openpyxl import load_workbook
+        d = survey(devices=[dev("A", cable={"type": "C", "length_m": 101})],
+                   points=[{"tag": f"A.{i}", "device": "A", "signal": "AI"} for i in range(6)])
+        prof = {"company": "Co", "spare_percent": 50, "cable_drum_m": 100, "preferred_makes": [{"match": "sensor", "make": "Mk"}],
+                "accessories": {"skip": ["cable gland"], "change": {"Conduit or cable tray with fixings": {"description": "PVC conduit"}}},
+                "columns": [{"field": "blank", "heading": "HSN"}, {"field": "description"}, {"field": "make"}, {"field": "qty"}]}
+        with tempfile.TemporaryDirectory() as tmp:
+            f = pathlib.Path(tmp, "company-profile.json")
+            f.write_text(json.dumps(prof))
+            r = self.run_bom(tmp, d)
+            self.assertEqual(r.returncode, 0, r.stderr)
+            self.assertIn("  200 m    C ", r.stdout)  # 101 + 10% = 112 m, two drums
+            self.assertIn("PVC conduit", r.stdout)
+            self.assertNotIn("Cable gland", r.stdout)
+            self.assertIn("2 No.  AI module", r.stdout)  # 6 x 1.5 = 9 channels
+            wb = load_workbook(pathlib.Path(tmp, "b.xlsx"))
+            rows = [[c.value for c in x][:4] for x in wb["BOM"].iter_rows(min_row=4, max_row=5)]
+            self.assertEqual(rows, [["HSN", "Description", "Make / model", "Qty"], [None, "Sensor", "Mk or equal", 1]])
+            d["design"] = {"spare_percent": 0}  # the project value wins
+            self.assertIn("1 No.  AI module", self.run_bom(tmp, d).stdout)
+            self.assertIn("Cable gland", self.run_bom(tmp, d, "--no-profile").stdout)
+            f.write_text('{"accessories": {"skip": ["Cabel gland"]}, "colums": []}')
+            r = self.run_bom(tmp, d)
+            self.assertNotEqual(r.returncode, 0)
+            self.assertIn("Cabel gland", r.stderr)
+            self.assertIn("colums", r.stderr)
+
+    def test_xlsx_rfq_round_trip(self):
+        from openpyxl import load_workbook
+        d = survey(devices=[dev("A", description="=1+1")])
+        with tempfile.TemporaryDirectory() as tmp:
+            rfq = pathlib.Path(tmp, "r.xlsx")
+            self.assertEqual(self.run_bom(tmp, d, "--rfq", str(rfq)).returncode, 0)
+            wb = load_workbook(rfq)
+            self.assertEqual(wb.active["B4"].data_type, "s")
+            wb.active["H4"] = 1250.5
+            wb.save(rfq)
+            self.assertIn("1 priced", self.run_bom(tmp, d, "--prices", str(rfq)).stdout)
+
+    def test_example_profile_loads(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            r = self.run_bom(tmp, survey(devices=[dev("A")]), "--profile", str(ROOT / "assets/company-profile.example.json"))
+            self.assertEqual(r.returncode, 0, r.stderr)
 
     def test_extras(self):
         d = survey(devices=[dev("A", cable={"type": "C", "length_m": 10})])

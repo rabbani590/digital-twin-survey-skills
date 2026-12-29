@@ -118,9 +118,10 @@ def main():
     high = [f for f in findings if f.get("priority") == "high"]
     counts = f"The survey recorded {len(data['assets'])} assets, {len(findings)} findings ({len(high)} high priority) and {len(data['gaps'])} open gaps."
     doc.add_paragraph(counts)
-    if high:
-        doc.add_paragraph("Act on these first:")
-    for f in high:
+    act_now = [f for f in findings if f.get("urgent", f.get("priority") == "high")]
+    if act_now:
+        doc.add_paragraph("Act on these now:")
+    for f in act_now:
         doc.add_paragraph(f"{f.get('location') or 'Location not recorded'}: {'. '.join(str(f[k]).rstrip('.') for k in ('observation', 'recommendation') if f.get(k))}.", style="List Bullet")
 
     doc.add_heading("Scope and limits", 1)

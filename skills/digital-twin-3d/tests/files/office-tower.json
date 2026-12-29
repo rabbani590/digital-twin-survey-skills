@@ -1,0 +1,1168 @@
+{
+ "project": {
+  "name": "Example office tower survey",
+  "site": "Example Tower (made-up site)",
+  "site_type": "real_estate",
+  "site_subtype": "Office",
+  "example": true
+ },
+ "floors": [
+  {
+   "id": "B1",
+   "name": "Basement",
+   "elevation_m": -3.5,
+   "height_m": 3.5
+  },
+  {
+   "id": "L0",
+   "name": "Level 0",
+   "elevation_m": 0,
+   "height_m": 4
+  },
+  {
+   "id": "L1",
+   "name": "Level 1",
+   "elevation_m": 4.0,
+   "height_m": 3.6
+  },
+  {
+   "id": "L2",
+   "name": "Level 2",
+   "elevation_m": 7.6,
+   "height_m": 3.6
+  },
+  {
+   "id": "L3",
+   "name": "Level 3",
+   "elevation_m": 11.2,
+   "height_m": 3.6
+  },
+  {
+   "id": "L4",
+   "name": "Level 4",
+   "elevation_m": 14.8,
+   "height_m": 3.6
+  },
+  {
+   "id": "L5",
+   "name": "Level 5",
+   "elevation_m": 18.4,
+   "height_m": 3.6
+  },
+  {
+   "id": "R",
+   "name": "Roof",
+   "elevation_m": 22,
+   "height_m": 3
+  }
+ ],
+ "zones": [
+  {
+   "id": "B1-PL",
+   "floor": "B1",
+   "name": "Pump room",
+   "x": 0,
+   "y": 0,
+   "length_m": 10,
+   "width_m": 8
+  },
+  {
+   "id": "B1-EL",
+   "floor": "B1",
+   "name": "Main electrical room",
+   "x": 10,
+   "y": 0,
+   "length_m": 8,
+   "width_m": 8
+  },
+  {
+   "id": "B1-PK",
+   "floor": "B1",
+   "name": "Parking",
+   "polygon": [
+    [
+     0,
+     8
+    ],
+    [
+     18,
+     8
+    ],
+    [
+     18,
+     0
+    ],
+    [
+     30,
+     0
+    ],
+    [
+     30,
+     22
+    ],
+    [
+     0,
+     22
+    ]
+   ]
+  },
+  {
+   "id": "R-PL",
+   "floor": "R",
+   "name": "Roof plant",
+   "x": 4,
+   "y": 4,
+   "length_m": 22,
+   "width_m": 12
+  },
+  {
+   "id": "L0-OF",
+   "floor": "L0",
+   "name": "Lobby",
+   "polygon": [
+    [
+     0,
+     0
+    ],
+    [
+     30,
+     0
+    ],
+    [
+     30,
+     22
+    ],
+    [
+     20,
+     22
+    ],
+    [
+     20,
+     9
+    ],
+    [
+     10,
+     9
+    ],
+    [
+     10,
+     22
+    ],
+    [
+     0,
+     22
+    ]
+   ]
+  },
+  {
+   "id": "L0-CO",
+   "floor": "L0",
+   "name": "Core 0",
+   "x": 10,
+   "y": 9,
+   "length_m": 10,
+   "width_m": 5
+  },
+  {
+   "id": "L1-OF",
+   "floor": "L1",
+   "name": "Office 1",
+   "polygon": [
+    [
+     0,
+     0
+    ],
+    [
+     30,
+     0
+    ],
+    [
+     30,
+     22
+    ],
+    [
+     20,
+     22
+    ],
+    [
+     20,
+     9
+    ],
+    [
+     10,
+     9
+    ],
+    [
+     10,
+     22
+    ],
+    [
+     0,
+     22
+    ]
+   ]
+  },
+  {
+   "id": "L1-CO",
+   "floor": "L1",
+   "name": "Core 1",
+   "x": 10,
+   "y": 9,
+   "length_m": 10,
+   "width_m": 5
+  },
+  {
+   "id": "L2-OF",
+   "floor": "L2",
+   "name": "Office 2",
+   "polygon": [
+    [
+     0,
+     0
+    ],
+    [
+     30,
+     0
+    ],
+    [
+     30,
+     22
+    ],
+    [
+     20,
+     22
+    ],
+    [
+     20,
+     9
+    ],
+    [
+     10,
+     9
+    ],
+    [
+     10,
+     22
+    ],
+    [
+     0,
+     22
+    ]
+   ]
+  },
+  {
+   "id": "L2-CO",
+   "floor": "L2",
+   "name": "Core 2",
+   "x": 10,
+   "y": 9,
+   "length_m": 10,
+   "width_m": 5
+  },
+  {
+   "id": "L3-OF",
+   "floor": "L3",
+   "name": "Office 3",
+   "polygon": [
+    [
+     0,
+     0
+    ],
+    [
+     30,
+     0
+    ],
+    [
+     30,
+     22
+    ],
+    [
+     20,
+     22
+    ],
+    [
+     20,
+     9
+    ],
+    [
+     10,
+     9
+    ],
+    [
+     10,
+     22
+    ],
+    [
+     0,
+     22
+    ]
+   ]
+  },
+  {
+   "id": "L3-CO",
+   "floor": "L3",
+   "name": "Core 3",
+   "x": 10,
+   "y": 9,
+   "length_m": 10,
+   "width_m": 5
+  },
+  {
+   "id": "L4-OF",
+   "floor": "L4",
+   "name": "Office 4",
+   "polygon": [
+    [
+     0,
+     0
+    ],
+    [
+     30,
+     0
+    ],
+    [
+     30,
+     22
+    ],
+    [
+     20,
+     22
+    ],
+    [
+     20,
+     9
+    ],
+    [
+     10,
+     9
+    ],
+    [
+     10,
+     22
+    ],
+    [
+     0,
+     22
+    ]
+   ]
+  },
+  {
+   "id": "L4-CO",
+   "floor": "L4",
+   "name": "Core 4",
+   "x": 10,
+   "y": 9,
+   "length_m": 10,
+   "width_m": 5
+  },
+  {
+   "id": "L5-OF",
+   "floor": "L5",
+   "name": "Office 5",
+   "polygon": [
+    [
+     0,
+     0
+    ],
+    [
+     30,
+     0
+    ],
+    [
+     30,
+     22
+    ],
+    [
+     20,
+     22
+    ],
+    [
+     20,
+     9
+    ],
+    [
+     10,
+     9
+    ],
+    [
+     10,
+     22
+    ],
+    [
+     0,
+     22
+    ]
+   ]
+  },
+  {
+   "id": "L5-CO",
+   "floor": "L5",
+   "name": "Core 5",
+   "x": 10,
+   "y": 9,
+   "length_m": 10,
+   "width_m": 5
+  }
+ ],
+ "assets": [
+  {
+   "tag": "AHU-L0",
+   "name": "Air handling unit level 0",
+   "system": "hvac",
+   "type": "ahu",
+   "zone": "L0-CO",
+   "fed_by": "MDB-01",
+   "x": 13,
+   "y": 11.5,
+   "z": 0,
+   "size_m": [
+    3.4,
+    1.8,
+    2.1
+   ]
+  },
+  {
+   "tag": "DB-L0",
+   "name": "Distribution board level 0",
+   "system": "electrical",
+   "type": "board",
+   "zone": "L0-CO",
+   "fed_by": "MDB-01",
+   "x": 18.5,
+   "y": 13.6,
+   "z": 0,
+   "size_m": [
+    1,
+    0.3,
+    1.9
+   ]
+  },
+  {
+   "tag": "FCU-L0",
+   "name": "Fan coil unit",
+   "system": "hvac",
+   "type": "fcu",
+   "zone": "L0-OF"
+  },
+  {
+   "tag": "AHU-L1",
+   "name": "Air handling unit level 1",
+   "system": "hvac",
+   "type": "ahu",
+   "zone": "L1-CO",
+   "fed_by": "MDB-01",
+   "x": 13,
+   "y": 11.5,
+   "z": 0,
+   "size_m": [
+    3.4,
+    1.8,
+    2.1
+   ]
+  },
+  {
+   "tag": "DB-L1",
+   "name": "Distribution board level 1",
+   "system": "electrical",
+   "type": "board",
+   "zone": "L1-CO",
+   "fed_by": "MDB-01",
+   "x": 18.5,
+   "y": 13.6,
+   "z": 0,
+   "size_m": [
+    1,
+    0.3,
+    1.9
+   ]
+  },
+  {
+   "tag": "FCU-L1",
+   "name": "Fan coil unit",
+   "system": "hvac",
+   "type": "fcu",
+   "zone": "L1-OF"
+  },
+  {
+   "tag": "AHU-L2",
+   "name": "Air handling unit level 2",
+   "system": "hvac",
+   "type": "ahu",
+   "zone": "L2-CO",
+   "fed_by": "MDB-01",
+   "x": 13,
+   "y": 11.5,
+   "z": 0,
+   "size_m": [
+    3.4,
+    1.8,
+    2.1
+   ]
+  },
+  {
+   "tag": "DB-L2",
+   "name": "Distribution board level 2",
+   "system": "electrical",
+   "type": "board",
+   "zone": "L2-CO",
+   "fed_by": "MDB-01",
+   "x": 18.5,
+   "y": 13.6,
+   "z": 0,
+   "size_m": [
+    1,
+    0.3,
+    1.9
+   ]
+  },
+  {
+   "tag": "FCU-L2",
+   "name": "Fan coil unit",
+   "system": "hvac",
+   "type": "fcu",
+   "zone": "L2-OF"
+  },
+  {
+   "tag": "AHU-L3",
+   "name": "Air handling unit level 3",
+   "system": "hvac",
+   "type": "ahu",
+   "zone": "L3-CO",
+   "fed_by": "MDB-01",
+   "x": 13,
+   "y": 11.5,
+   "z": 0,
+   "size_m": [
+    3.4,
+    1.8,
+    2.1
+   ]
+  },
+  {
+   "tag": "DB-L3",
+   "name": "Distribution board level 3",
+   "system": "electrical",
+   "type": "board",
+   "zone": "L3-CO",
+   "fed_by": "MDB-01",
+   "x": 18.5,
+   "y": 13.6,
+   "z": 0,
+   "size_m": [
+    1,
+    0.3,
+    1.9
+   ]
+  },
+  {
+   "tag": "FCU-L3",
+   "name": "Fan coil unit",
+   "system": "hvac",
+   "type": "fcu",
+   "zone": "L3-OF"
+  },
+  {
+   "tag": "AHU-L4",
+   "name": "Air handling unit level 4",
+   "system": "hvac",
+   "type": "ahu",
+   "zone": "L4-CO",
+   "fed_by": "MDB-01",
+   "x": 13,
+   "y": 11.5,
+   "z": 0,
+   "size_m": [
+    3.4,
+    1.8,
+    2.1
+   ]
+  },
+  {
+   "tag": "DB-L4",
+   "name": "Distribution board level 4",
+   "system": "electrical",
+   "type": "board",
+   "zone": "L4-CO",
+   "fed_by": "MDB-01",
+   "x": 18.5,
+   "y": 13.6,
+   "z": 0,
+   "size_m": [
+    1,
+    0.3,
+    1.9
+   ]
+  },
+  {
+   "tag": "FCU-L4",
+   "name": "Fan coil unit",
+   "system": "hvac",
+   "type": "fcu",
+   "zone": "L4-OF"
+  },
+  {
+   "tag": "AHU-L5",
+   "name": "Air handling unit level 5",
+   "system": "hvac",
+   "type": "ahu",
+   "zone": "L5-CO",
+   "fed_by": "MDB-01",
+   "x": 13,
+   "y": 11.5,
+   "z": 0,
+   "size_m": [
+    3.4,
+    1.8,
+    2.1
+   ]
+  },
+  {
+   "tag": "DB-L5",
+   "name": "Distribution board level 5",
+   "system": "electrical",
+   "type": "board",
+   "zone": "L5-CO",
+   "fed_by": "MDB-01",
+   "x": 18.5,
+   "y": 13.6,
+   "z": 0,
+   "size_m": [
+    1,
+    0.3,
+    1.9
+   ]
+  },
+  {
+   "tag": "FCU-L5",
+   "name": "Fan coil unit",
+   "system": "hvac",
+   "type": "fcu",
+   "zone": "L5-OF"
+  },
+  {
+   "tag": "MDB-01",
+   "name": "Main distribution board",
+   "system": "electrical",
+   "type": "panel",
+   "zone": "B1-EL",
+   "x": 14,
+   "y": 0.8,
+   "z": 0,
+   "size_m": [
+    5.6,
+    0.8,
+    2.2
+   ]
+  },
+  {
+   "tag": "UPS-01",
+   "name": "UPS",
+   "system": "electrical",
+   "type": "ups",
+   "zone": "B1-EL",
+   "x": 16.8,
+   "y": 5,
+   "z": 0,
+   "size_m": [
+    0.9,
+    1.6,
+    1.9
+   ]
+  },
+  {
+   "tag": "P-01",
+   "name": "Transfer pump 1",
+   "system": "water",
+   "type": "pump",
+   "zone": "B1-PL",
+   "fed_by": "MDB-01",
+   "x": 2,
+   "y": 2,
+   "z": 0,
+   "size_m": [
+    1.5,
+    0.7,
+    1.1
+   ]
+  },
+  {
+   "tag": "P-02",
+   "name": "Transfer pump 2",
+   "system": "water",
+   "type": "pump",
+   "zone": "B1-PL",
+   "fed_by": "MDB-01",
+   "x": 2,
+   "y": 4,
+   "z": 0,
+   "size_m": [
+    1.5,
+    0.7,
+    1.1
+   ]
+  },
+  {
+   "tag": "UGT-01",
+   "name": "Underground tank",
+   "system": "water",
+   "type": "tank",
+   "zone": "B1-PL",
+   "x": 7,
+   "y": 4,
+   "z": 0,
+   "size_m": [
+    4,
+    6,
+    2.6
+   ]
+  },
+  {
+   "tag": "CT-01",
+   "name": "Cooling tower 1",
+   "system": "hvac",
+   "type": "cooling tower",
+   "zone": "R-PL",
+   "x": 7,
+   "y": 8,
+   "z": 0,
+   "size_m": [
+    3,
+    3,
+    3
+   ]
+  },
+  {
+   "tag": "CT-02",
+   "name": "Cooling tower 2",
+   "system": "hvac",
+   "type": "cooling tower",
+   "zone": "R-PL",
+   "x": 11,
+   "y": 8,
+   "z": 0,
+   "size_m": [
+    3,
+    3,
+    3
+   ]
+  },
+  {
+   "tag": "CH-01",
+   "name": "Air cooled chiller",
+   "system": "hvac",
+   "type": "chiller",
+   "zone": "R-PL",
+   "fed_by": "MDB-01",
+   "x": 18,
+   "y": 7,
+   "z": 0,
+   "size_m": [
+    6,
+    2.2,
+    2.4
+   ]
+  },
+  {
+   "tag": "PV-01",
+   "name": "Solar array",
+   "system": "electrical",
+   "type": "solar panel",
+   "zone": "R-PL",
+   "x": 18,
+   "y": 13,
+   "z": 0,
+   "size_m": [
+    10,
+    3,
+    1.2
+   ]
+  }
+ ],
+ "panels": [
+  {
+   "tag": "DDC-01",
+   "name": "Controller panel",
+   "zone": "B1-EL",
+   "x": 11,
+   "y": 7.8,
+   "z": 1.2,
+   "status": "new"
+  }
+ ],
+ "devices": [
+  {
+   "tag": "IAQ-L0",
+   "description": "Indoor air quality sensor",
+   "system": "air_quality",
+   "zone": "L0-OF",
+   "status": "new",
+   "panel": "DDC-01",
+   "protocol": "BACnet MS/TP",
+   "x": 0.2,
+   "y": 11,
+   "z": 1.5
+  },
+  {
+   "tag": "EM-L0",
+   "description": "Floor energy meter",
+   "system": "electrical",
+   "zone": "L0-CO",
+   "status": "new",
+   "asset": "DB-L0",
+   "panel": "DDC-01",
+   "protocol": "Modbus RTU"
+  },
+  {
+   "tag": "IAQ-L1",
+   "description": "Indoor air quality sensor",
+   "system": "air_quality",
+   "zone": "L1-OF",
+   "status": "new",
+   "panel": "DDC-01",
+   "protocol": "BACnet MS/TP",
+   "x": 0.2,
+   "y": 11,
+   "z": 1.5
+  },
+  {
+   "tag": "EM-L1",
+   "description": "Floor energy meter",
+   "system": "electrical",
+   "zone": "L1-CO",
+   "status": "new",
+   "asset": "DB-L1",
+   "panel": "DDC-01",
+   "protocol": "Modbus RTU"
+  },
+  {
+   "tag": "IAQ-L2",
+   "description": "Indoor air quality sensor",
+   "system": "air_quality",
+   "zone": "L2-OF",
+   "status": "new",
+   "panel": "DDC-01",
+   "protocol": "BACnet MS/TP",
+   "x": 0.2,
+   "y": 11,
+   "z": 1.5
+  },
+  {
+   "tag": "EM-L2",
+   "description": "Floor energy meter",
+   "system": "electrical",
+   "zone": "L2-CO",
+   "status": "new",
+   "asset": "DB-L2",
+   "panel": "DDC-01",
+   "protocol": "Modbus RTU"
+  },
+  {
+   "tag": "IAQ-L3",
+   "description": "Indoor air quality sensor",
+   "system": "air_quality",
+   "zone": "L3-OF",
+   "status": "new",
+   "panel": "DDC-01",
+   "protocol": "BACnet MS/TP",
+   "x": 0.2,
+   "y": 11,
+   "z": 1.5
+  },
+  {
+   "tag": "EM-L3",
+   "description": "Floor energy meter",
+   "system": "electrical",
+   "zone": "L3-CO",
+   "status": "new",
+   "asset": "DB-L3",
+   "panel": "DDC-01",
+   "protocol": "Modbus RTU"
+  },
+  {
+   "tag": "IAQ-L4",
+   "description": "Indoor air quality sensor",
+   "system": "air_quality",
+   "zone": "L4-OF",
+   "status": "new",
+   "panel": "DDC-01",
+   "protocol": "BACnet MS/TP",
+   "x": 0.2,
+   "y": 11,
+   "z": 1.5
+  },
+  {
+   "tag": "EM-L4",
+   "description": "Floor energy meter",
+   "system": "electrical",
+   "zone": "L4-CO",
+   "status": "new",
+   "asset": "DB-L4",
+   "panel": "DDC-01",
+   "protocol": "Modbus RTU"
+  },
+  {
+   "tag": "IAQ-L5",
+   "description": "Indoor air quality sensor",
+   "system": "air_quality",
+   "zone": "L5-OF",
+   "status": "new",
+   "panel": "DDC-01",
+   "protocol": "BACnet MS/TP",
+   "x": 0.2,
+   "y": 11,
+   "z": 1.5
+  },
+  {
+   "tag": "EM-L5",
+   "description": "Floor energy meter",
+   "system": "electrical",
+   "zone": "L5-CO",
+   "status": "new",
+   "asset": "DB-L5",
+   "panel": "DDC-01",
+   "protocol": "Modbus RTU"
+  }
+ ],
+ "points": [
+  {
+   "tag": "IAQ-L0.CO2",
+   "device": "IAQ-L0",
+   "description": "CO2",
+   "signal": "COMM",
+   "unit": "ppm",
+   "range": "0-5000"
+  },
+  {
+   "tag": "IAQ-L0.T",
+   "device": "IAQ-L0",
+   "description": "Temperature",
+   "signal": "COMM",
+   "unit": "°C",
+   "range": "0-50"
+  },
+  {
+   "tag": "IAQ-L0.RH",
+   "device": "IAQ-L0",
+   "description": "Relative humidity",
+   "signal": "COMM",
+   "unit": "%",
+   "range": "0-100"
+  },
+  {
+   "tag": "EM-L0.KW",
+   "device": "EM-L0",
+   "description": "Active power",
+   "signal": "COMM",
+   "unit": "kW",
+   "range": ""
+  },
+  {
+   "tag": "EM-L0.KWH",
+   "device": "EM-L0",
+   "description": "Active energy",
+   "signal": "COMM",
+   "unit": "kWh",
+   "range": ""
+  },
+  {
+   "tag": "IAQ-L1.CO2",
+   "device": "IAQ-L1",
+   "description": "CO2",
+   "signal": "COMM",
+   "unit": "ppm",
+   "range": "0-5000"
+  },
+  {
+   "tag": "IAQ-L1.T",
+   "device": "IAQ-L1",
+   "description": "Temperature",
+   "signal": "COMM",
+   "unit": "°C",
+   "range": "0-50"
+  },
+  {
+   "tag": "IAQ-L1.RH",
+   "device": "IAQ-L1",
+   "description": "Relative humidity",
+   "signal": "COMM",
+   "unit": "%",
+   "range": "0-100"
+  },
+  {
+   "tag": "EM-L1.KW",
+   "device": "EM-L1",
+   "description": "Active power",
+   "signal": "COMM",
+   "unit": "kW",
+   "range": ""
+  },
+  {
+   "tag": "EM-L1.KWH",
+   "device": "EM-L1",
+   "description": "Active energy",
+   "signal": "COMM",
+   "unit": "kWh",
+   "range": ""
+  },
+  {
+   "tag": "IAQ-L2.CO2",
+   "device": "IAQ-L2",
+   "description": "CO2",
+   "signal": "COMM",
+   "unit": "ppm",
+   "range": "0-5000"
+  },
+  {
+   "tag": "IAQ-L2.T",
+   "device": "IAQ-L2",
+   "description": "Temperature",
+   "signal": "COMM",
+   "unit": "°C",
+   "range": "0-50"
+  },
+  {
+   "tag": "IAQ-L2.RH",
+   "device": "IAQ-L2",
+   "description": "Relative humidity",
+   "signal": "COMM",
+   "unit": "%",
+   "range": "0-100"
+  },
+  {
+   "tag": "EM-L2.KW",
+   "device": "EM-L2",
+   "description": "Active power",
+   "signal": "COMM",
+   "unit": "kW",
+   "range": ""
+  },
+  {
+   "tag": "EM-L2.KWH",
+   "device": "EM-L2",
+   "description": "Active energy",
+   "signal": "COMM",
+   "unit": "kWh",
+   "range": ""
+  },
+  {
+   "tag": "IAQ-L3.CO2",
+   "device": "IAQ-L3",
+   "description": "CO2",
+   "signal": "COMM",
+   "unit": "ppm",
+   "range": "0-5000"
+  },
+  {
+   "tag": "IAQ-L3.T",
+   "device": "IAQ-L3",
+   "description": "Temperature",
+   "signal": "COMM",
+   "unit": "°C",
+   "range": "0-50"
+  },
+  {
+   "tag": "IAQ-L3.RH",
+   "device": "IAQ-L3",
+   "description": "Relative humidity",
+   "signal": "COMM",
+   "unit": "%",
+   "range": "0-100"
+  },
+  {
+   "tag": "EM-L3.KW",
+   "device": "EM-L3",
+   "description": "Active power",
+   "signal": "COMM",
+   "unit": "kW",
+   "range": ""
+  },
+  {
+   "tag": "EM-L3.KWH",
+   "device": "EM-L3",
+   "description": "Active energy",
+   "signal": "COMM",
+   "unit": "kWh",
+   "range": ""
+  },
+  {
+   "tag": "IAQ-L4.CO2",
+   "device": "IAQ-L4",
+   "description": "CO2",
+   "signal": "COMM",
+   "unit": "ppm",
+   "range": "0-5000"
+  },
+  {
+   "tag": "IAQ-L4.T",
+   "device": "IAQ-L4",
+   "description": "Temperature",
+   "signal": "COMM",
+   "unit": "°C",
+   "range": "0-50"
+  },
+  {
+   "tag": "IAQ-L4.RH",
+   "device": "IAQ-L4",
+   "description": "Relative humidity",
+   "signal": "COMM",
+   "unit": "%",
+   "range": "0-100"
+  },
+  {
+   "tag": "EM-L4.KW",
+   "device": "EM-L4",
+   "description": "Active power",
+   "signal": "COMM",
+   "unit": "kW",
+   "range": ""
+  },
+  {
+   "tag": "EM-L4.KWH",
+   "device": "EM-L4",
+   "description": "Active energy",
+   "signal": "COMM",
+   "unit": "kWh",
+   "range": ""
+  },
+  {
+   "tag": "IAQ-L5.CO2",
+   "device": "IAQ-L5",
+   "description": "CO2",
+   "signal": "COMM",
+   "unit": "ppm",
+   "range": "0-5000"
+  },
+  {
+   "tag": "IAQ-L5.T",
+   "device": "IAQ-L5",
+   "description": "Temperature",
+   "signal": "COMM",
+   "unit": "°C",
+   "range": "0-50"
+  },
+  {
+   "tag": "IAQ-L5.RH",
+   "device": "IAQ-L5",
+   "description": "Relative humidity",
+   "signal": "COMM",
+   "unit": "%",
+   "range": "0-100"
+  },
+  {
+   "tag": "EM-L5.KW",
+   "device": "EM-L5",
+   "description": "Active power",
+   "signal": "COMM",
+   "unit": "kW",
+   "range": ""
+  },
+  {
+   "tag": "EM-L5.KWH",
+   "device": "EM-L5",
+   "description": "Active energy",
+   "signal": "COMM",
+   "unit": "kWh",
+   "range": ""
+  }
+ ]
+}

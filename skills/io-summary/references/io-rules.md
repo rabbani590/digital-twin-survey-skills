@@ -1,6 +1,6 @@
 # Choosing IO points
 
-Use this for equipment that has no standard template, or to check a point list. The templates are in `point-templates.json`.
+Use this for equipment that has no standard template, or to check a point list. The templates are in `point-templates.json`, and [point-sources.md](point-sources.md) shows which published source supports each one and which points rest on common practice only.
 
 ## Signal types
 
@@ -45,7 +45,7 @@ A pulse output counts as one DI. Check that the input is fast enough for the pul
 
 ## Read-only equipment
 
-Lifts, fire pumps, gas and CO detection, medical gas and vacuum, sterilisers, fume hoods, isolation room pressure, furnaces and fuel tanks are marked `read_only` in the templates. They never get AO or DO points, even with `--include-control`. Keep it that way when adding points by hand: read status and alarms from the maker's volt-free contacts or port, and leave control with the certified system.
+Lifts, fire pumps, boilers, gas and CO detection, medical gas and vacuum, sterilisers, fume hoods, isolation room pressure, furnaces and fuel tanks are marked `read_only` in the templates. They never get AO or DO points, even with `--include-control`. Keep it that way when adding points by hand: read status and alarms from the maker's volt-free contacts or port, and leave control with the certified system.
 
 ## By building type
 

@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: tower-notes
+expected_outcome: |
+  An Excel BOM from rough notes that follows the stated company habits and gives back something reusable.
+context:
+  scaffold_script: place-files.sh

@@ -332,7 +332,8 @@
    "observation": "Main panel rating is unclear: 1000 A or 800 A",
    "evidence": "Nameplate and client's electrician disagree",
    "priority": "high",
-   "recommendation": "A qualified electrician should confirm the incomer rating before any CT is chosen."
+   "recommendation": "A qualified electrician should confirm the incomer rating before any CT is chosen.",
+   "urgent": false
   },
   {
    "system": "electrical",
@@ -354,7 +355,8 @@
    "observation": "The 4 inch pipe may not run full",
    "evidence": "Noise in the pipe during the visit",
    "priority": "high",
-   "recommendation": "Check the pipe and choose the flow meter position and type after that."
+   "recommendation": "Check the pipe and choose the flow meter position and type after that.",
+   "urgent": false
   },
   {
    "system": "other",

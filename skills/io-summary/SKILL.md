@@ -9,17 +9,38 @@ Turns a site survey into an Excel workbook that says which signals are needed, w
 
 ## Steps
 
-1. **Get the survey into `survey.json`.** If the person already has one, use it. Otherwise convert their notes, spreadsheet, photos or PDF using [references/survey-format.md](references/survey-format.md). One entry per physical item: "3 AHUs" becomes three assets. Record only what the source says and put unknowns in `gaps`.
+1. **Get the survey into `survey.json`.** If the person already has one, use it. Otherwise choose the route that fits the material:
 
-2. **Fill in missing points, if needed.** When equipment is listed without signals, run:
+   - **Rough notes or an equipment list:** write a CSV with one line per kind of equipment, then run
+
+     ```
+     python3 scripts/list_to_survey.py equipment.csv survey.json --project "Site name" --panel DDC-01
+     ```
+
+     Columns are `name` (required), `quantity`, `tag`, `type`, `system`, `floor`, `zone`, `rating`, `condition`, `monitor`, `notes` and `source`. Correct spelling and expand short forms in `name` ("chillar 2 nos" becomes Chiller, 2; "CHW pump 2W+1S" becomes Chilled water pump, 3, because standby units are monitored too). Copy the original words into `source`. Leave `quantity` blank, or write "3-4", when the notes are unclear: the item is counted once and listed as a gap. Leave out `--panel` when no panel position is known.
+   - **Named sensors, meters or signals:** write the JSON directly using [references/survey-format.md](references/survey-format.md). One entry per physical item.
+
+   Record only what the source says. Leave out passwords, patient names and other private details found in notes.
+
+   Set `monitor` from what the client asked for: true to connect it, false when the client declined it or it must not be connected, and nothing when nobody has decided.
+
+2. **Fill in missing points, if needed.**
 
    ```
    python3 scripts/suggest_points.py survey.json survey-with-points.json
    ```
 
-   It adds standard monitoring points for 63 equipment types, marks each `assumed: true`, and writes a new file. Equipment that already has a device is left alone. Add `--include-control` only when the person wants the system to start, stop or adjust equipment; a digital twin normally only reads. Lifts, fire pumps, gas detection, medical equipment and similar safety items stay read only even with this option. Use `--panel TAG` when the survey has several panels, or set `panel` on each new device yourself.
+   It adds standard monitoring points for 71 equipment types, marks each `assumed: true`, and writes a new file. What it fills depends on the scope:
 
-   For anything reported as not matched, choose points with [references/io-rules.md](references/io-rules.md), add them to the JSON, and mark them `assumed: true`. If the name was only a spelling or local variant, correct the asset's `type` and run again.
+   - The survey lists devices, or marks an asset `monitor: true`: only those devices and assets are filled. Other equipment is printed as a suggestion. Pass the suggestions on; do not add them yourself, because each one adds cost.
+   - The survey is only a list of equipment: everything is filled, except `monitor: false`.
+   - `--all-equipment` fills everything except `monitor: false`. Use it when the person asks for the full site.
+
+   If it prints a QUESTION about panels, ask the person, then run it again with `--panel TAG`. Without an answer, leave it open and say that the module count is not final.
+
+   For an item with no standard points, follow the hint only when the notes support it: correct the `type` and run again. "Boiler" alone could be steam or hot water, so ask. Otherwise choose points with [references/io-rules.md](references/io-rules.md) and mark them `assumed: true`.
+
+   Add `--include-control` only when the person wants the system to start, stop or adjust equipment; a digital twin normally only reads. Lifts, fire pumps, boilers, gas detection, medical equipment and similar safety items stay read only even with this option.
 
 3. **Build the workbook** from the file with points, or from the original if step 2 was not needed:
 
@@ -54,5 +75,7 @@ Column meanings are in [references/output-columns.md](references/output-columns.
 Spare is 20%. Modules are AI 8, AO 4, DI 16 and DO 8 channels, sized separately for each panel. Both are set in the survey's `design` section. These are common values, not a rule: use the project specification or the chosen controller's datasheet when there is one.
 
 The scripts need Python 3.9 or later and `openpyxl` (`pip install openpyxl`). LibreOffice is optional; it stores the formula results so that previews show numbers.
+
+The standard points were compared with published sources. [references/point-sources.md](references/point-sources.md) lists them, and says which points rest on common practice only. Use it when someone asks why a point is there.
 
 This is a survey-stage estimate. A qualified engineer should check it before anything is ordered or wired, and nobody should open a live electrical panel to complete it.

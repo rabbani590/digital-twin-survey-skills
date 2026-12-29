@@ -1,0 +1,41 @@
+{
+  "company": "Example Controls (made-up)",
+  "currency": "INR",
+  "spare_percent": 20,
+  "cable_wastage_percent": 10,
+  "module_channels": {"AI": 8, "AO": 4, "DI": 16, "DO": 8},
+  "cable_drum_m": 100,
+  "preferred_makes": [
+    {"match": "energy meter", "make": "Make A"},
+    {"match": "pressure transmitter", "make": "Make B", "or_equal": false}
+  ],
+  "accessories": {
+    "skip": ["RS-485 end-of-line resistor"],
+    "change": {
+      "Conduit or cable tray with fixings": {"description": "PVC conduit with fixings", "spec": "25 mm, medium duty"}
+    },
+    "add_per_device": [
+      {
+        "systems": ["air_quality"], "match": "air quality sensor", "unless": "duct",
+        "items": [{"category": "Meters and field accessories", "description": "Wall box for room sensor", "spec": "Flush, to suit the sensor", "qty": 1, "unit": "No.", "note": ""}]
+      }
+    ],
+    "add_per_new_panel": [
+      {"category": "Panels and control", "description": "Panel UPS", "spec": "30 minutes at panel load", "qty": 1, "unit": "No.", "note": ""}
+    ]
+  },
+  "columns": [
+    {"field": "item", "heading": "Sr. No."},
+    {"field": "description", "heading": "Item description"},
+    {"field": "spec", "heading": "Technical specification"},
+    {"field": "make", "heading": "Make"},
+    {"field": "blank", "heading": "HSN code"},
+    {"field": "unit", "heading": "UOM"},
+    {"field": "qty", "heading": "Quantity"},
+    {"field": "unit_price", "heading": "Rate"},
+    {"field": "amount", "heading": "Amount"},
+    {"field": "status", "heading": "Status"},
+    {"field": "basis", "heading": "How counted"},
+    {"field": "note", "heading": "Remarks"}
+  ]
+}

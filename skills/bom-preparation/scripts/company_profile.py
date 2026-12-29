@@ -1,0 +1,150 @@
+"""Company settings for the BOM: read, check and apply company-profile.json. Standard library only."""
+import json
+import pathlib
+import re
+import sys
+
+import survey_common as sc
+
+NAME = "company-profile.json"
+KEYS = {"company", "currency", "spare_percent", "cable_wastage_percent", "module_channels", "cable_drum_m",
+        "preferred_makes", "accessories", "columns"}
+ACCESSORY_KEYS = {"skip", "change", "add_per_device", "add_per_new_panel"}
+ITEM_KEYS = ("category", "description", "spec", "qty", "unit", "note")
+CHANGE_KEYS = {"category", "description", "spec", "note", "status"}
+# field: (heading, width)
+FIELDS = {"item": ("Item", 6), "category": ("Category", 20), "description": ("Description", 30), "spec": ("Specification", 32),
+          "make": ("Make / model", 16), "qty": ("Qty", 8), "unit": ("Unit", 7), "unit_price": ("Unit price", 12),
+          "amount": ("Amount", 13), "status": ("Status", 12), "basis": ("Quantity basis", 40), "note": ("Note", 40), "blank": ("", 14)}
+DEFAULT_COLUMNS = [f for f in FIELDS if f != "blank"]
+NEEDED = ("description", "qty", "unit", "category", "unit_price", "amount", "status")  # the Summary sheet reads these
+
+
+def find(survey_path, given):
+    """The file named by the user, else company-profile.json beside the survey, else nothing."""
+    if given:
+        return pathlib.Path(given)
+    beside = pathlib.Path(survey_path).resolve().parent / NAME
+    return beside if beside.exists() else None
+
+
+def load(path, categories, statuses, known):
+    """Read and check the profile. 'known' holds the descriptions of all built-in accessories."""
+    if path is None:
+        return {}
+    try:
+        p = json.loads(pathlib.Path(path).read_text(encoding="utf-8-sig"))
+    except (OSError, ValueError) as e:
+        sys.exit(f"Cannot read {path}: {e}")
+    bad = []
+    if not isinstance(p, dict):
+        sys.exit(f"{path}: the top level must be an object")
+    bad += [f"unknown setting '{k}' (use {', '.join(sorted(KEYS))})" for k in p if k not in KEYS]
+    for k in ("spare_percent", "cable_wastage_percent", "cable_drum_m"):
+        if p.get(k) is not None and (not sc.is_num(p[k]) or p[k] < 0):
+            bad.append(f"{k} must be zero or more")
+    mods = p.get("module_channels") or {}
+    if not isinstance(mods, dict) or any(s not in sc.HARDWIRED or type(n) is not int or n < 1 for s, n in mods.items()):
+        bad.append("module_channels must give whole numbers for AI, AO, DI or DO")
+    for i, m in enumerate(listed(p, "preferred_makes", bad), 1):
+        if not m.get("match") or not m.get("make"):
+            bad.append(f"preferred_makes {i} needs match and make")
+    acc = p.get("accessories") or {}
+    if not isinstance(acc, dict):
+        bad.append("accessories must be an object")
+        acc = {}
+    bad += [f"unknown accessories setting '{k}'" for k in acc if k not in ACCESSORY_KEYS]
+    change = acc.get("change") or {}
+    skip = acc.get("skip") or []
+    if not isinstance(change, dict) or not all(isinstance(v, dict) for v in change.values()):
+        bad.append("accessories.change must map a description to the new values")
+        change = {}
+    if not isinstance(skip, list):
+        bad.append("accessories.skip must be a list")
+        skip = []
+    names = {n.lower() for n in known}
+    for n in [*skip, *change]:
+        if str(n).lower() not in names:
+            bad.append(f"no accessory is called '{n}'. Names: {'; '.join(sorted(known))}")
+    for n, v in change.items():
+        bad += [f"change '{n}': cannot set '{k}' (use {', '.join(sorted(CHANGE_KEYS))})" for k in v if k not in CHANGE_KEYS]
+        if v.get("category", categories[0]) not in categories or v.get("status", statuses[0]) not in statuses:
+            bad.append(f"change '{n}': category must be one of {categories}, status one of {statuses}")
+    items = list(listed(acc, "add_per_new_panel", bad))
+    for r in listed(acc, "add_per_device", bad):
+        if not isinstance(r.get("systems"), list) or not r.get("match") or not isinstance(r.get("items"), list):
+            bad.append("each add_per_device rule needs systems, match and items")
+            continue
+        items += r["items"]
+        for k in ("match", "unless"):
+            try:
+                re.compile(r.get(k) or "")
+            except re.error as e:
+                bad.append(f"add_per_device {k} '{r[k]}' is not a valid pattern: {e}")
+    for it in items:
+        if not isinstance(it, dict) or any(k not in it for k in ITEM_KEYS):
+            bad.append(f"added accessory needs {', '.join(ITEM_KEYS)}")
+        elif it["category"] not in categories or not (it["qty"] == "phases" or sc.is_num(it["qty"]) and it["qty"] > 0):
+            bad.append(f"added accessory '{it['description']}': check category and qty")
+    fields = [c.get("field") for c in listed(p, "columns", bad)]
+    bad += [f"unknown column field '{f}' (use {', '.join(FIELDS)})" for f in fields if f not in FIELDS]
+    bad += [f"column field '{f}' is used twice" for f in set(fields) if f != "blank" and fields.count(f) > 1]
+    if bad:
+        sys.exit("\n".join(f"{path}: {b}" for b in bad))
+    return p
+
+
+def listed(parent, key, bad):
+    v = parent.get(key) or []
+    if not isinstance(v, list) or not all(isinstance(x, dict) for x in v):
+        bad.append(f"{key} must be a list of objects")
+        return []
+    return v
+
+
+def apply_design(profile, data):
+    """Company defaults fill only what the survey leaves open: a project value always wins."""
+    d = data["design"]
+    for k in ("spare_percent", "cable_wastage_percent"):
+        if d.get(k) is None and profile.get(k) is not None:
+            d[k] = profile[k]
+    if profile.get("module_channels"):
+        d["module_channels"] = {**profile["module_channels"], **(d.get("module_channels") or {})}
+
+
+def merge_rules(profile, rules):
+    acc = profile.get("accessories") or {}
+    return {**rules, "per_device": rules["per_device"] + (acc.get("add_per_device") or []),
+            "per_new_panel": rules["per_new_panel"] + (acc.get("add_per_new_panel") or [])}
+
+
+def adjust(profile, lines):
+    """Drop or reword accessory lines."""
+    acc = profile.get("accessories") or {}
+    skip = {n.lower() for n in acc.get("skip") or []}
+    change = {n.lower(): v for n, v in (acc.get("change") or {}).items()}
+    return [{**ln, **change.get(ln["description"].lower(), {})} for ln in lines if ln["description"].lower() not in skip]
+
+
+def make_for(profile, ln):
+    if ln.get("make"):
+        return ln["make"]
+    text = f"{ln['description']} {ln['spec']}".lower()
+    for m in profile.get("preferred_makes") or []:
+        if str(m["match"]).lower() in text:
+            return m["make"] + ("" if m.get("or_equal") is False else " or equal")
+    return ""
+
+
+def columns(profile, currency):
+    """[(field, heading, width)] in order. Columns the totals need are added at the end when left out."""
+    chosen = [dict(c) for c in profile.get("columns") or [{"field": f} for f in DEFAULT_COLUMNS]]
+    chosen += [{"field": f} for f in NEEDED if f not in [c["field"] for c in chosen]]
+    out = []
+    for c in chosen:
+        head, width = FIELDS[c["field"]]
+        head = str(c.get("heading") or head)
+        if c["field"] in ("unit_price", "amount") and currency:
+            head += f" ({currency})"
+        out.append((c["field"], head, c.get("width") if sc.is_num(c.get("width")) else width))
+    return out
