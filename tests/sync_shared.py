@@ -14,7 +14,7 @@ for skill in sorted((root / "skills").iterdir()):
     if skill.name not in NO_SURVEY:
         files += [("survey_common.py", "scripts"), ("survey-format.md", "references")]
     if skill.name in XLSX:
-        files.append(("xlsx_common.py", "scripts"))
+        files += [("xlsx_common.py", "scripts"), ("engineering.py", "scripts")]
     if skill.name in DRAWS:
         files.append(("architecture.py", "scripts"))
     for src, dst in files:

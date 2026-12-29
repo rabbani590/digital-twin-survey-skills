@@ -29,7 +29,17 @@ Spare percentage in B1. Header in row 4, one row per panel and signal type: Pane
 
 ## Sheet "Network"
 
-Header in row 1, one row per panel and protocol: Panel, Protocol, Devices, Points, RS-485 trunks (blank for other networks), Device tags.
+Header in row 1, one row per panel and protocol, and one more for each converter with meters behind it: Panel, Protocol, Devices, Points, RS-485 trunks (blank for other networks), Device tags, Read through (tag of the converter, or `Directly`), Bus cable (measured metres, and how many runs are not measured), To correct (double addresses, runs that are too long, a protocol that is not exact).
+
+## Sheet "Gateway Sizing"
+
+Assumptions in B3 to B7: spare, reading interval, bytes per value, baud, answer time. Header in row 9, one row per panel: Panel or gateway, Network devices, Network points, Points with spare, RS-485 ports, Ethernet devices, Radio devices, Protocols and what is known of the panel, Data per 30 days, AWS and Azure message units per day. A second table gives the time to read each Modbus trunk once.
+
+## Sheet "Comm Map"
+
+Header in row 3, one row per COMM point: Point tag, Point, Device, Device description, Protocol, Read through, Panel or gateway, Device address, Address is (`Seen on site`, `Given in the survey`, `Proposed`, `To assign` or `Read the existing addresses first`), Register, object or topic, Unit, Range, Reading interval, Tested on.
+
+The same results come as JSON from `python3 scripts/engineering.py survey.json`: `networks`, `gateways`, `power` and `cables`.
 
 ## Sheet "Checks"
 

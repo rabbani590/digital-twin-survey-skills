@@ -8,6 +8,7 @@ import csv
 import pathlib
 import re
 
+import engineering as en
 import house_style
 import survey_common as sc
 from suggest_points import reject_quantities
@@ -15,8 +16,7 @@ from xlsx_common import INPUT, Font, Formula, Workbook, page, put, save, table
 
 LIST_HEAD = ["Point tag", "Point", "Device", "Device description", "System", "Asset", "Zone", "Panel", "Signal",
              "Unit", "Range", "Protocol", "Device status", "Assumed"]
-RS485_DEVICES = 31  # one RS-485 trunk: 32 unit loads, including the controller
-SERIAL = ("modbus rtu", "bacnet ms/tp", "bacnet mstp")
+AWS_KB, AZURE_KB = 5, 4  # size of one charged message, see references/io-rules.md
 
 
 def count_block(ws, row, title, field_col, values, end):
@@ -35,6 +35,78 @@ def count_block(ws, row, title, field_col, values, end):
     for c in ws[last + 1]:
         c.font = Font(bold=True)
     return last + 1
+
+
+def network_sheets(wb, data, nets, spare, listed):
+    """Network, Gateway Sizing and Comm Map: what is read over a network, what the gateway must carry, and where each value comes from."""
+    ws = wb.create_sheet("Network")
+    rows = []
+    for i, r in enumerate(nets, 2):
+        length = f"{r['length_m']:g}" if r["length_m"] is not None else ""
+        if r["length_missing"] and r["kind"] in ("serial", "bus"):
+            length = f"{length} + " * bool(length) + f"{len(r['length_missing'])} not measured"
+        rows.append([r["panel"], r["protocol"], len(r["devices"]), r["points"],
+                     Formula(f"=ROUNDUP(ROUND(C{i}*(1+Modules!$B$1/100),6)/{en.TRUNK_DEVICES},0)") if r["kind"] == "serial" else "",
+                     sc.compress_tags(sorted(r["devices"])), r["read_through"] or "Directly", length, "; ".join(r["checks"])])
+    table(ws, 1, ["Panel", "Protocol", "Devices", "Points", "RS-485 trunks", "Device tags", "Read through", "Bus cable, m", "To correct"], rows,
+          [20, 22, 10, 10, 14, 50, 16, 20, 50])
+    page(ws)
+
+    ws, seconds = wb.create_sheet("Gateway Sizing"), data["design"].get("poll_seconds")
+    put(ws, 1, 1, "What each gateway or controller must carry. Yellow cells are assumptions: change them and the results follow.", wrap=False)
+    given = [("Spare allowance (%)", Formula("=Modules!$B$1"), "From the Modules sheet"),
+             ("Time between two readings sent to the platform, s", seconds or en.POLL_SECONDS, "Given in the survey" if seconds else "Assumption"),
+             ("Size of one value with name, unit and time, bytes", en.VALUE_BYTES, "Assumption"),
+             ("Serial speed, baud", en.BAUD, "Assumption. Must be the same for every device on a trunk"),
+             ("Time a meter takes to answer, ms", en.RESPONSE_MS, "Assumption. See the meter's manual")]
+    for i, (name, value, why) in enumerate(given, 3):
+        put(ws, i, 1, name)
+        put(ws, i, 2, value, fill=None if isinstance(value, Formula) else INPUT)
+        put(ws, i, 3, why, wrap=False)
+    gates = en.gateways(data, spare, nets)
+    rows = []
+    for i, g in enumerate(gates, 10):
+        told = {"Listed": "listed on the panel", "Not listed": "NOT listed on the panel, so a converter or another gateway may be needed", "To confirm": "to confirm with the supplier"}
+        rows.append([g["panel"], g["devices"], g["points"], Formula(f"=ROUNDUP(ROUND(C{i}*(1+$B$3/100),6),0)"), g["serial_ports"], g["ip_devices"], g["radio_devices"],
+                     "; ".join(f"{p}: {told[v]}" for p, v in g["protocols"].items()) or "None",
+                     Formula(f"=C{i}*$B$5*86400/$B$4*30/1000000"),
+                     Formula(f"=ROUNDUP(C{i}*$B$5/{AWS_KB * 1024},0)*86400/$B$4"), Formula(f"=ROUNDUP(C{i}*$B$5/{AZURE_KB * 1024},0)*86400/$B$4")])
+    end = table(ws, 9, ["Panel or gateway", "Network devices", "Network points", "Points with spare", "RS-485 ports", "Ethernet devices", "Radio devices", "Protocols, and what is known of the panel",
+                        "Data per 30 days, MB", "AWS IoT Core message units per day", "Azure IoT Hub message units per day"], rows, [44, 11, 11, 11, 10, 10, 10, 50, 13, 16, 16])
+    for r in range(10, end):
+        ws.cell(r, 9).number_format, ws.cell(r, 10).number_format, ws.cell(r, 11).number_format = "0.0", "#,##0", "#,##0"
+    put(ws, end, 1, f"Message units: all values of a panel in one message, charged in blocks of {AWS_KB} KB by AWS and {AZURE_KB} KB by Azure. MB is the values only, without connection overhead.", wrap=False)
+    modbus = [r for r in nets if r["read_seconds"] is not None and r["points"]]
+    if modbus:
+        put(ws, end + 2, 1, "Time to read one Modbus trunk once, slowest case: one request for each value", bold=True, wrap=False)
+        rows = []
+        for i, r in enumerate(modbus, end + 4):
+            chars, bits = (24, 11) if r["protocol"] == "Modbus RTU" else (36, 10)  # both messages, with the RTU pauses, for one two-register value
+            rows.append([f"{r['panel']}, {r['protocol']}" + (f", through {r['read_through']}" if r["read_through"] else ""), r["points"], r["trunks"],
+                         Formula(f"=ROUNDUP(B{i}/C{i},0)*({chars}*{bits}/$B$6+$B$7/1000)"), Formula(f'=IF(D{i}>$B$4,"Too slow: add a trunk, raise the speed or read less often","Fits in the reading interval")')])
+        last = table(ws, end + 3, ["Trunk", "Points", "Trunks", "Seconds", "Result"], rows)
+        for r in range(end + 4, last):
+            ws.cell(r, 4).number_format = "0.0"
+    page(ws)
+
+    comm = [r for r in listed if r[8] == "COMM"]
+    if comm:
+        ws, devices, own = wb.create_sheet("Comm Map"), sc.index(data["devices"]), sc.index(data["points"])
+        address, through = en.device_addresses(data), sc.read_by(data)
+        rows = []
+        for r in comm:
+            d, p, (number, state) = devices[r[2]], own[r[0]], address.get(r[2], ("", "To assign"))
+            rows.append([r[0], r[1], r[2], r[3], en.protocol_of(d) or "Not recorded", through.get(r[2], {}).get("tag", "Directly"), r[7], number, state,
+                         str(p.get("register") or ""), r[9], r[10], seconds or "", ""])
+        put(ws, 1, 1, "Fill the yellow cells from the maker's register map or object list. Proposed addresses are free numbers, to be set at commissioning.", wrap=False)
+        end = table(ws, 3, ["Point tag", "Point", "Device", "Device description", "Protocol", "Read through", "Panel or gateway", "Device address", "Address is", "Register, object or topic",
+                            "Unit", "Range", "Reading interval, s", "Tested on"], rows, [22, 28, 15, 28, 20, 14, 16, 12, 24, 22, 9, 12, 12, 12])
+        for r in range(4, end):
+            for c in (8, 10, 13, 14):
+                if ws.cell(r, c).value in (None, ""):
+                    ws.cell(r, c).fill = INPUT
+        ws.freeze_panes, ws.auto_filter.ref, ws.print_title_rows = "B4", f"A3:N{end - 1}", "3:3"
+        page(ws)
 
 
 def main():
@@ -85,7 +157,8 @@ def main():
                 warnings.append(f"asset {asset['tag']}: marked as not monitored, but it has points in the count")
         elif asset["tag"] not in monitored:
             warnings.append(f"asset {asset['tag']}: no points, so not in the IO count")
-    warnings = sc.group_warnings(warnings)
+    nets = en.networks(data, spare)
+    warnings = sc.group_warnings(warnings) + [f"{r['panel']}, {r['protocol']}: {c}" for r in nets for c in r["checks"] if r["protocol"] != "Not recorded"]
     assumed = sum(r[13] == "yes" for r in listed)
     end = len(listed) + 1
 
@@ -134,23 +207,8 @@ def main():
         ws.cell(i, 4).number_format = "0.0"
     page(ws)
 
-    ws = wb.create_sheet("Network")
-    net = {}
-    for p in data["points"]:
-        if p["signal"] == "COMM":
-            d = devices[p["device"]]
-            e = net.setdefault((d.get("panel") or "UNASSIGNED", d.get("protocol") or "Not recorded"), [set(), 0])
-            e[0].add(d["tag"])
-            e[1] += 1
-    rows = []
-    for i, (k, v) in enumerate(sorted(net.items()), 2):
-        serial = k[1].lower() in SERIAL
-        rows.append([k[0], k[1], len(v[0]), v[1],
-                     Formula(f"=ROUNDUP(ROUND(C{i}*(1+Modules!$B$1/100),6)/{RS485_DEVICES},0)") if serial else "",
-                     sc.compress_tags(sorted(v[0]))])
-    table(ws, 1, ["Panel", "Protocol", "Devices", "Points", "RS-485 trunks", "Device tags"], rows,
-          [20, 20, 10, 10, 14, 60])
-    page(ws)
+    if nets:
+        network_sheets(wb, data, nets, spare, listed)
 
     ws = wb.create_sheet("Checks")
     notes = [["Open", w] for w in warnings]

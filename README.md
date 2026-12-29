@@ -4,17 +4,20 @@ Claude skills that turn a building or plant survey into the documents a digital 
 
 ![3D page built from the example survey](examples/digital-twin-3d.png)
 
+![System architecture drawn from the example survey](examples/system-architecture.png)
+
 ## The skills
 
 | Skill | What you get |
 |---|---|
-| [full-package](skills/full-package) | All five documents in one request, sorted into a folder for the client and one for your team |
+| [full-package](skills/full-package) | All documents in one request, sorted into a folder for the client and one for your team |
 | [company-setup](skills/company-setup) | Your logo, document numbers, colour, font, preferred makes and controller sizes, saved once and used by every skill |
 | [site-survey-report](skills/site-survey-report) | A printable checklist before the visit for 39 industries and building types, with full question sets for hospitals, hotels, dairies, airports and commercial real estate, a phone form to fill in room by room, a "what did we miss?" list while you are on site, and a Word report with photos, a metering schedule and a flow diagram after it |
-| [photo-reader](skills/photo-reader) | An equipment list from your site photos and nameplates, with everything unreadable marked |
-| [io-summary](skills/io-summary) | An Excel IO list with totals by panel, spare capacity and module counts, with standard points for 96 equipment types |
-| [bom-preparation](skills/bom-preparation) | An Excel bill of materials that shows where each quantity came from, a price request list and a copy for the client. Options, replaced meters and items on hold are kept apart. Your company's makes, controllers and settings can be saved |
+| [photo-reader](skills/photo-reader) | An equipment list from your site photos and nameplates, with a confidence level for each value, a check sheet for doubtful ones, and repeated photos pointed out |
+| [io-summary](skills/io-summary) | An Excel IO list with totals by panel, spare capacity and module counts, with standard points for 96 equipment types, gateway sizing and a communication map |
+| [bom-preparation](skills/bom-preparation) | An Excel bill of materials that shows where each quantity came from, a price request list, a BOQ with separate supply and installation rates, and a copy for the client. It also sizes controllers and 24 V supplies and lists the cables. Options, replaced meters and items on hold are kept apart. Your company's makes, controllers and settings can be saved |
 | [digital-twin-3d](skills/digital-twin-3d) | One offline HTML page with a 3D view of rooms, equipment and sensors, for one or several buildings, with optional readings from a file. No live data |
+| [system-architecture](skills/system-architecture) | Drawings of the system, the network and the field devices, with existing, proposed, optional and unconfirmed items marked |
 | [solution-document](skills/solution-document) | A Word proposal for the client with an ROI story: cost, savings and payback in a low, base and high case |
 | [revision-update](skills/revision-update) | All documents made again after a change, with a list of what changed from one revision to the next |
 | [final-check](skills/final-check) | A list of what to fix before sending: numbers that differ between files, wrong names, error cells, hidden sheets, leftover text |
@@ -69,7 +72,8 @@ Say "do the full package" to get everything at once. To go step by step, work in
 3. IO summary
 4. BOM
 5. 3D page
-6. Solution document with ROI
+6. System architecture drawings
+7. Solution document with ROI
 
 You can also start at any step. If there is no survey file yet, Claude makes one from your notes.
 
@@ -111,6 +115,8 @@ The form works without a signal and keeps the survey on the phone until you save
 - "Here is a folder of site photos. Add what you see to the survey."
 - "Which of these photos are too blurred to read, so we can take them again?"
 - "Which meters in these photos have a dead display?"
+- "Which values are you not sure about? Make a sheet for my engineer to check."
+- "Are any of these photos the same machine?"
 
 ### Survey report
 
@@ -131,6 +137,8 @@ The form works without a signal and keeps the survey on the phone until you save
 - "Include start and stop commands for the pumps."
 - "The client wants pH, TDS and turbidity on the RO water. Add those points."
 - "Also give me the IO list as CSV."
+- "Is one gateway enough for these meters?"
+- "Make the Modbus map with an address for each meter."
 
 ### BOM
 
@@ -143,6 +151,9 @@ The form works without a signal and keeps the survey on the phone until you save
 - "Which items must we not order yet, and why?"
 - "We always use these makes, 25 mm conduit and 100 m cable drums. Save that for the next jobs."
 - "Fill in the man-hours with our own hours per meter."
+- "Make a BOQ with separate rates for supply and installation."
+- "Make the cable schedule and check the 24 V supply of each panel."
+- "Suggest models from this list. Name the datasheet for each one."
 
 ### 3D page
 
@@ -150,6 +161,13 @@ The form works without a signal and keeps the survey on the phone until you save
 - "Make a 3D view of the plant room from this floor plan with dimensions."
 - "Show the main building and the utility block side by side."
 - "Put the readings from this CSV on the 3D page."
+
+### System architecture
+
+- "Draw the system architecture for this site."
+- "Make a network diagram from the meters to the dashboards."
+- "Which parts of the architecture are not confirmed yet?"
+- "Give me the drawings as PNG and SVG for a presentation."
 
 ### Solution document and ROI
 
@@ -178,7 +196,7 @@ The form works without a signal and keeps the survey on the phone until you save
 ### Everything together
 
 - "Do the full package for this site."
-- "Here are my notes and photos from an office tower. Make the survey report, IO summary, BOM, 3D page and solution document."
+- "Here are my notes and photos from an office tower. Make the survey report, IO summary, BOM, 3D page, architecture drawings and solution document."
 
 ### Sites
 
@@ -205,8 +223,9 @@ These commands use the made-up clinic in [examples](examples):
 ```bash
 python3 skills/site-survey-report/scripts/survey_report.py examples/survey.json report.docx
 python3 skills/io-summary/scripts/io_summary.py examples/survey.json io-summary.xlsx
-python3 skills/bom-preparation/scripts/bom.py examples/survey.json bom.xlsx --rfq rfq.xlsx
+python3 skills/bom-preparation/scripts/bom.py examples/survey.json bom.xlsx --rfq rfq.xlsx --boq boq.xlsx
 python3 skills/digital-twin-3d/scripts/build_3d_page.py examples/survey.json -o twin.html
+python3 skills/system-architecture/scripts/draw_architecture.py examples/survey.json architecture.html
 python3 skills/solution-document/scripts/solution_document.py examples/survey.json solution.docx --roi examples/roi-inputs.json
 ```
 
@@ -216,9 +235,14 @@ python3 skills/solution-document/scripts/solution_document.py examples/survey.js
 - Many checklist items, standard points and accessory rules cite a public source, listed in each skill's `references` folder. The rest are general practice and are not cited. Most sources are from the United States. Local rules come first.
 - All examples and tests here use made-up surveys, including five written as rough notes in [tests/trials](tests/trials). The skills were also improved after a private check against real survey reports, which are not in this repository. No engineer has reviewed the results yet.
 - Missing data is listed as a gap. Prices stay blank until you supply them, and no ROI is shown without real cost figures.
+- Architecture drawings show how data flows. They are not wiring diagrams. Anything that the survey does not confirm is marked "To confirm".
+- Gateway, power supply and cable results depend on datasheet values. Until someone enters them, they stay open.
+- A confidence level for a photo is a judgement, not a measured probability.
 - ROI results are estimates, not a guarantee. The figures in the example are made up.
 - The 3D page shows survey data and readings loaded from a file only. It has no live connection, by any protocol, and is not a CAD or BIM model.
 - Remove client and personal details from a survey before you share any output.
+
+Changes in each version are in [CHANGELOG.md](CHANGELOG.md).
 
 ## Contributing
 

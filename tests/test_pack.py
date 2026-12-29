@@ -2,7 +2,9 @@
 
     python3 -m unittest discover -s tests
 """
+import json
 import pathlib
+import re
 import subprocess
 import sys
 import tempfile
@@ -34,6 +36,16 @@ class Pack(unittest.TestCase):
     def test_plugin_file_is_up_to_date(self):
         r = subprocess.run([sys.executable, str(ROOT / "tests" / "build_plugin.py"), "--check"], capture_output=True, text=True)
         self.assertEqual(r.returncode, 0, r.stderr)
+
+    def test_version_has_release_notes(self):
+        version = json.loads((ROOT / ".claude-plugin/plugin.json").read_text())["version"]
+        self.assertEqual(re.search(r"^## (\S+)", (ROOT / "CHANGELOG.md").read_text(encoding="utf-8"), re.M)[1], version)
+
+    def test_boarding_bridge_is_no_converter(self):
+        sys.path.insert(0, str(ROOT / "shared"))
+        import survey_common as sc
+        for name, want in (("Boarding bridge interface", False), ("Wireless bridge", True), ("RS-485 converter", True)):
+            self.assertEqual(sc.carries_others({"description": name}), want, name)
 
     def test_protocol_spelling(self):
         sys.path.insert(0, str(ROOT / "shared"))

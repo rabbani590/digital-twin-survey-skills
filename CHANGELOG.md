@@ -1,0 +1,25 @@
+# Changelog
+
+## 1.1.0 (2026-12-29)
+
+### New
+- **System architecture:** a new skill that draws the system, the network and the field devices. The solution document and the full package include the drawings.
+- **Engineering calculations:** gateway sizing, communication map, controller sizing, 24 V supply and voltage drop, cable schedule, and checks of bus addresses and lengths.
+- **BOQ:** separate rates for supply and installation. Optional and conditional items are on their own sheets. The BOM can suggest models from your own list, and each needs a source.
+- **Photo reader:** a confidence level for each value, a check sheet for a person, repeated photos, serial numbers and room photos.
+
+### Changed results
+- The BOM now counts RS-485 trunks with spare, as the IO summary does. A bus with 26 to 32 devices and 20% spare gets two trunks instead of one.
+- The client copy of the BOM also has Technical Data and Cable Schedule sheets.
+- The IO summary has three more columns on the Network sheet, after the old ones. Meters behind a converter have their own row.
+- The price request has a "Value asked" column before "Offered".
+- When two photos of one item show different values with equal confidence, neither is used. Both are listed as a gap.
+- The 3D page always says that it is not live, and it blocks network connections. It shows survey data and readings loaded from a file only.
+- A boarding bridge is no longer taken for a protocol converter.
+
+### Survey format
+All additions are optional, and older survey files still work: `network_nodes`, `connects_to` on panels, `address` and `power_w` on devices, `register` on points, `design.poll_seconds`, `serial` and `photo_values` on assets and devices, and `photos` on zones.
+
+## 1.0.0 (2026-12-29)
+
+First ten skills: full package, company setup, survey report with checklists and phone form, photo reader, IO summary, BOM, 3D page, solution document with ROI, revision update and final check.

@@ -8,7 +8,9 @@ import house_style
 import survey_common as sc
 
 KEYS = {"company", "currency", "spare_percent", "cable_wastage_percent", "module_channels", "cable_drum_m",
-        "preferred_makes", "accessories", "columns", "labels_per_cable", "labour_norms", "coordination_percent", "hours_per_day", "controller_frames", "document"}
+        "preferred_makes", "accessories", "columns", "labels_per_cable", "labour_norms", "coordination_percent", "hours_per_day", "controller_frames", "document", "models"}
+NETWORK_KEYS = ("serial_ports", "max_devices", "max_comm_points", "protocols")
+MODEL_KEYS = {"match", "make", "model", "source", "checked", "protocols", "dn", "power_w", "note"}
 HOURS = ("mechanical", "instrument", "commissioning", "supervision")
 ACCESSORY_KEYS = {"skip", "change", "add_per_device", "add_per_new_panel"}
 ITEM_KEYS = ("category", "description", "spec", "qty", "unit", "note")
@@ -56,8 +58,11 @@ def load(path, categories, statuses, known):
         parts = [f] + ([f["expansion"]] if isinstance(f.get("expansion"), dict) else [])
         if not f.get("name") or any(type(x.get(k, 0)) is not int or x.get(k, 0) < 0 for x in parts for k in (*sc.HARDWIRED, "universal", "max")):
             bad.append(f"controller_frames {i} needs a name, and whole numbers for AI, AO, DI, DO, universal and expansion")
+        if any(f.get(k) is not None and (type(f[k]) is not int or f[k] < 0) for k in NETWORK_KEYS[:3]) or not isinstance(f.get("protocols", []), list):
+            bad.append(f"controller_frames {i}: serial_ports, max_devices and max_comm_points must be whole numbers, and protocols a list")
         if type(f.get("universal_outputs", False)) is not bool:
             bad.append(f"controller_frames {i}: universal_outputs must be true or false")
+    bad += model_problems(listed(p, "models", bad))
     acc = p.get("accessories") or {}
     if not isinstance(acc, dict):
         bad.append("accessories must be an object")
@@ -101,6 +106,42 @@ def load(path, categories, statuses, known):
     if bad:
         sys.exit("\n".join(f"{path}: {b}" for b in bad))
     return p
+
+
+def model_problems(models):
+    """A make and model is only as good as its source, so each one must name where it was read."""
+    bad = []
+    for i, m in enumerate(models, 1):
+        gone = [k for k in ("match", "make", "model", "source") if not isinstance(m.get(k), str) or not m[k].strip()]
+        if gone:
+            bad.append(f"models {i} needs {', '.join(gone)}" + (" (the datasheet link or the document that gives this model)" if "source" in gone else ""))
+        bad += [f"models {i}: unknown setting '{k}' (use {', '.join(sorted(MODEL_KEYS))})" for k in m if k not in MODEL_KEYS]
+        try:
+            re.compile(str(m.get("match")))
+        except re.error as e:
+            bad.append(f"models {i}: '{m['match']}' is not a valid pattern: {e}")
+        dn = m.get("dn")
+        if dn is not None and not (isinstance(dn, list) and len(dn) == 2 and all(sc.is_num(x) for x in dn) and dn[0] <= dn[1]):
+            bad.append(f"models {i}: dn must be [smallest, largest]")
+        if m.get("power_w") is not None and (not sc.is_num(m["power_w"]) or m["power_w"] < 0):
+            bad.append(f"models {i}: power_w must be zero or more")
+        if not isinstance(m.get("protocols", []), list):
+            bad.append(f"models {i}: protocols must be a list")
+    return bad
+
+
+def read_models(path):
+    """The list in a --models file, in the same form as 'models' in the company settings."""
+    try:
+        rows = json.loads(pathlib.Path(path).read_text(encoding="utf-8-sig"))
+    except (OSError, ValueError) as e:
+        sys.exit(f"Cannot read {path}: {e}")
+    if not isinstance(rows, list) or not all(isinstance(x, dict) for x in rows):
+        sys.exit(f"{path}: must be a list of models")
+    bad = model_problems(rows)
+    if bad:
+        sys.exit("\n".join(f"{path}: {b}" for b in bad))
+    return rows
 
 
 def listed(parent, key, bad):

@@ -21,16 +21,19 @@ If nothing describes the site, ask for the survey. Do not invent a site.
 1. **Prepare the survey.** Record only what the source says. Mark each device and panel `new`, `existing` or `unknown`: only `new` ones are bought, so a wrong status is the most expensive mistake here. Do not turn "maybe" or "to be decided" into `new`. Mark an asset `"monitor": false` when the client does not want it or it must not be touched. Give each device a short `description` ("Energy meter") and put range, output and rating in `spec`: suppliers read them as separate columns, and an empty `spec` holds the line back. For a new meter in place of an old one, record both and set `replaces` on the new one. Mark an option with `"scope": "optional"`, so it is priced apart from the base offer. List the meters behind a converter or wireless bridge in its `reads`. Put missing sizes, lengths and decisions in `gaps`, naming the tag, because the script then marks that line Confirm first.
 2. **Run the script.**
    ```bash
-   python3 scripts/bom.py survey.json bom.xlsx --rfq rfq.xlsx [--io io-summary.xlsx] [--client bom-client.xlsx]
+   python3 scripts/bom.py survey.json bom.xlsx --rfq rfq.xlsx [--io io-summary.xlsx] [--client bom-client.xlsx] [--boq boq.xlsx] [--models models.json]
    ```
    Send a client only the `--client` copy: it has no prices, makes, counting basis or internal notes.
+
+   Add `--boq` when the user wants a BOQ, a tender form, or separate rates for supply and installation.
 
    A `company-profile.json` beside the survey is used without asking; `--profile FILE` names another one. The script needs Python 3 and `openpyxl`. If it prints `ERROR`, fix the survey and run it again. A `WARNING` or `NOTE` does not stop it and is listed in the workbook. If it says devices have no listed signals, add their `points` (the IO summary skill can suggest them) and run again, or the controller modules will be missing.
 3. **Review the lines like an engineer.** Read `references/bom-rules.md` for how lines are counted and what each system usually needs. Look for what the rules could not know: a meter that already includes its CTs, valves already fitted, existing tray with free space, wet or hazardous areas, or hygiene rules for critical rooms. Check too that existing equipment you rely on (a gateway card, a port, a contact) was seen, not only reported.
 4. **Correct through the inputs, not the workbook.** Fix survey facts in `survey.json`. Add or replace accessory lines with `--extras extras.json`. This way the next revision keeps the corrections.
 5. **Keep company habits.** When the user states a preference that will hold for later jobs ("we always use 25 mm PVC", "our sheet has an HSN column"), put it in `company-profile.json` instead of fixing this one BOM, and give them the file to reuse. Section 7 of the rules lists the settings. Do not fill in makes the user has not named.
 6. **Add prices only if the user gives them.** Pass their file with `--prices` and the currency with `--currency`. Never estimate a price or fill one from memory, since a guessed price looks the same as a quoted one once it is in the sheet. If the user asks for a budget figure without quotes, say that prices are needed and offer the RFQ file.
-7. **Report briefly** (below).
+7. **Recommend makes and models only from a source.** Use the company's own list, or open the maker's datasheet and record its link. Section 8 of the rules gives the file for `--models`. Never write a model from memory: a wrong one looks as sure as a right one.
+8. **Report briefly** (below).
 
 ## What the workbook holds
 
@@ -40,6 +43,11 @@ If nothing describes the site, ask for the survey. Do not invent a site.
 | BOM | Item, category, description, specification, make / model, quantity, unit, price, amount, status, quantity basis, note |
 | Options | Items the client has not decided on, apart from the base total |
 | Controllers | Signals against the channels of each controller, with spare |
+| Controller Sizing | The formula behind each size, network devices, ports and protocols, and why a listed controller does not fit |
+| Technical Data | What each device must do: values, range, accuracy, output, size, supply, enclosure. "To confirm" where the survey is silent |
+| Makes and Models | Candidates with their source, compared with the recorded size and protocol. Only when a list is given |
+| Power | Load and 24 V supply of each panel, and voltage drop. Loads stay empty until read from a datasheet |
+| Cable Schedule | One row per cable run: from, to, type, route, signals |
 | Point Map | Which panel or gateway carries each device |
 | Existing Equipment | Devices that stay, and what to confirm before connecting each one |
 | Holds | Every line that cannot be ordered, why, and what settles it |
@@ -70,6 +78,7 @@ State that electrical connections, CT sizing and work on pressurised pipes need 
 
 ## Files
 
+- `scripts/engineering.py`: network, protocol, power and cable results as JSON, for a drawing or another tool.
 - `scripts/bom.py`: builds the workbook and the RFQ list. `--help` lists the options.
 - `assets/allowances.json`: the standard accessory rules.
 - `assets/company-profile.example.json`: a sample of every company setting, with made-up makes.

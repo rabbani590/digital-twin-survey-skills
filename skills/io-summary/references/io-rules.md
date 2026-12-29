@@ -27,10 +27,24 @@ A pulse output counts as one DI. Check that the input is fast enough for the pul
 
 ## Network limits
 
-- RS-485 (Modbus RTU, BACnet MS/TP): the workbook allows 31 standard devices for each trunk, including spare. Many designers use fewer, for speed and easier fault finding.
-- Do not mix Modbus RTU and BACnet MS/TP on one trunk.
-- Modbus TCP, BACnet/IP: one network port and address for each device. Agree them with the site's IT team.
-- LoRaWAN and other wireless: check the signal on site, mainly in basements and plant rooms.
+| Network | What the workbook uses | Source |
+|---|---|---|
+| Any RS-485 trunk | 31 devices with spare included, because 32 devices with the controller are always allowed without a repeater. Many designers use fewer, for speed and easier fault finding | [Modbus over serial line V1.02](https://millenia.cars.aps.anl.gov/software/epics/Modbus_over_serial_line_V1_02.pdf) |
+| Modbus RTU, Modbus ASCII | Addresses 1 to 247. 1000 m at 9600 baud. The mode, speed and parity must be the same for every device on a trunk, so RTU and ASCII never share one | The same document |
+| BACnet MS/TP | Controllers use addresses 0 to 127. About 1200 m. One speed on the whole trunk | [Chipkin](https://docs.chipkin.com/kb/bacnet-mstp), a protocol software maker, not the standard itself |
+| Modbus TCP, BACnet/IP, OPC UA, MQTT | One network port and address for each device. Agree them with the site's IT team. Copper Ethernet up to 100 m | [Cisco](https://www.cisco.com/c/en/us/support/docs/routers/10000-series-routers/46792-ethbase.html), for 100BASE-TX |
+| LoRaWAN | Check the signal on site, mainly in basements and plant rooms. In India, low power equipment at 865 to 868 MHz needs no licence but does need type approval | [Rules of 2021, Gazette of India](https://dotws.cdot.in/sites/default/files/The%20use%20of%20low%20power%20equipment%20in%20the%20frequency%20band%20865-867%20MHz%20for%20short%20range%20devices%20%28Exemption%20from%20License%29%20Rules%2C%202021.pdf) |
+| EnOcean | Plan 10 to 12 m for each gateway. Fire walls, lift shafts and staircases block it, so plan each fire section apart. Ask for the frequency allowed in the country | [EnOcean AN001](https://www.enocean.com/wp-content/uploads/application-notes/AN001_RANGE_PLANNING_2026-1.pdf) |
+
+Do not mix Modbus and BACnet MS/TP on one trunk. The workbook gives each its own.
+
+How the Gateway Sizing sheet works:
+
+- **Points with spare** = network points x (1 + spare), rounded up.
+- **RS-485 ports** = devices x (1 + spare) / 31, rounded up, for each protocol. Meters behind a converter use the converter's port, not one on the panel.
+- **Time to read a Modbus trunk** = points on the fullest trunk x (characters x bits / baud + answer time). RTU: 24 characters of 11 bits, which is an 8-character request, a 9-character reply for a two-register value, and two pauses of 3.5. ASCII: 36 characters of 10 bits. This is the slowest case, because most meters give many values in one reply.
+- **Data for 30 days** = points x bytes per value x readings. The size of a value is an assumption. Connection overhead is not included.
+- **Cloud message units**: AWS IoT Core counts blocks of [5 KB](https://aws.amazon.com/iot-core/pricing/additional-details), Azure IoT Hub blocks of [4 KB](https://learn.microsoft.com/azure/iot-hub/iot-hub-devguide-quotas-throttling) in its paid tiers. The sheet assumes one message for each panel at each reading. Check the current price page before quoting a cost.
 
 ## Starting set for unlisted equipment
 

@@ -1,11 +1,11 @@
 ---
 name: full-package
-description: Make the complete set of digital twin site survey documents in one go - survey report, IO summary, BOM with supplier price request, 3D page and solution document with ROI - from survey notes, photos, spreadsheets or a survey file. Use when someone asks for the full package, all documents, everything from a survey, or names several of these outputs in one request for a building, hospital, hotel, plant or campus.
+description: Make the complete set of digital twin site survey documents in one go - survey report, IO summary, BOM and BOQ with supplier price request, 3D page, system architecture drawings and solution document with ROI - from survey notes, photos, spreadsheets or a survey file. Use when someone asks for the full package, all documents, everything from a survey, or names several of these outputs in one request for a building, hospital, hotel, plant or campus.
 ---
 
 # Full package
 
-Runs the other survey skills in order, so that all documents come from one survey file and agree with each other. It needs these skills beside it: `site-survey-report`, `io-summary`, `bom-preparation`, `digital-twin-3d` and `solution-document`. A missing one is skipped and named.
+Runs the other survey skills in order, so that all documents come from one survey file and agree with each other. It needs these skills beside it: `site-survey-report`, `io-summary`, `bom-preparation`, `digital-twin-3d`, `system-architecture` and `solution-document`. A missing one is skipped and named.
 
 ## Steps
 
@@ -40,10 +40,10 @@ Runs the other survey skills in order, so that all documents come from one surve
 
 | Folder | Files |
 |---|---|
-| `client` | Site survey report, IO summary, BOM without prices and makes, 3D page, solution document |
-| `internal` | Full BOM, supplier price request, open points for your team, ROI inputs, the survey file that was used, and `package.json` with the counts |
+| `client` | Site survey report, IO summary, BOM without prices and makes, 3D page, solution document, system architecture drawings |
+| `internal` | Full BOM, BOQ with blank rates, supplier price request, open points for your team, ROI inputs, the survey file that was used, and `package.json` with the counts |
 
-The price request goes to suppliers. It is in `internal` because it is not for the client.
+The price request goes to suppliers, and the BOQ goes to whoever quotes for supply and installation. Both are in `internal` because rates are not for the client.
 
 ## Rules
 

@@ -16,7 +16,7 @@ import house_style
 import survey_common as sc
 
 MADE = ("client/1-site-survey-report.docx", "client/2-io-summary.xlsx", "client/3-bom.xlsx", "client/4-digital-twin-3d.html", "client/5-solution-document.docx",
-        "internal/bom-full.xlsx", "internal/supplier-price-request.xlsx", "internal/open-points-for-our-team.md", "internal/survey-used.json")
+        "client/6-system-architecture.html", "internal/boq.xlsx", "internal/bom-full.xlsx", "internal/supplier-price-request.xlsx", "internal/open-points-for-our-team.md", "internal/survey-used.json")
 SKILLS = pathlib.Path(__file__).resolve().parents[2]
 
 
@@ -78,11 +78,15 @@ def main():
         buys = any(d.get("status") == "new" for d in filled["devices"] + filled["panels"])
         if buys:
             step("BOM", "bom-preparation/scripts/bom.py", work, internal / "bom-full.xlsx", "--rfq", internal / "supplier-price-request.xlsx",
-                 "--client", client / "3-bom.xlsx", *(["--io", io] if use_io else []), *(["--prices", a.prices] if a.prices else []),
+                 "--client", client / "3-bom.xlsx", "--boq", internal / "boq.xlsx", *(["--io", io] if use_io else []), *(["--prices", a.prices] if a.prices else []),
                  *(["--currency", a.currency] if a.currency else []), *look)
         else:
             skipped.append("BOM: the survey has no new devices or panels")
         step("3D page", "digital-twin-3d/scripts/build_3d_page.py", work, "-o", client / "4-digital-twin-3d.html", *look)
+        if filled["devices"] or filled["panels"]:
+            step("System architecture", "system-architecture/scripts/draw_architecture.py", work, client / "6-system-architecture.html", *look)
+        else:
+            skipped.append("System architecture: the survey has no devices or panels")
         roi = pathlib.Path(a.roi).resolve() if a.roi else None
         blank = internal / "roi-inputs.json"
         if not roi and not blank.exists():

@@ -54,6 +54,8 @@ Turns a site survey into an Excel workbook that says which signals are needed, w
    - The same value counted twice, for example a breaker panel and its separate meter both giving kW.
    - A panel that is far from its devices, or `UNASSIGNED`.
    - A packaged machine wired point by point when it has a communication port.
+   - A protocol that is not exact. "Modbus" or "BACnet" alone does not say which port and cable are needed.
+   - A panel that does not list a protocol its devices use, or a trunk that takes longer to read than the reading interval.
    - A command on a lift, fire pump, gas detector, medical gas or other life-safety system. Leave these as monitoring only.
 
 5. **Report** the totals per panel, how many points are assumed, and the few checks that could change the count most. Give the person the workbook, and `survey-with-points.json` if you made one. The BOM and 3D page skills should read that same file so all outputs agree.
@@ -65,12 +67,16 @@ Turns a site survey into an Excel workbook that says which signals are needed, w
 | Summary | Counts of AI, AO, DI, DO and COMM by panel, system and asset |
 | IO List | One row per point |
 | Modules | Spare allowance and module counts per panel. Yellow cells can be edited |
-| Network | Devices and points per protocol, and RS-485 trunks needed |
+| Network | Devices and points per protocol, RS-485 trunks needed, bus length and what to correct |
+| Gateway Sizing | What each gateway must carry: points with spare, ports, protocols, data volume, cloud message units, and the time to read each Modbus trunk |
+| Comm Map | One row per network value: device address, register to fill in, gateway |
 | Checks | Open questions, survey gaps and assumptions |
 
 Column meanings are in [references/output-columns.md](references/output-columns.md). Read it when another tool or skill will use the output.
 
 ## Defaults
+
+Reading interval 60 s, 100 bytes per value, 9600 baud and 50 ms answer time are assumptions, shown in yellow cells of the Gateway Sizing sheet. Set `poll_seconds` in `design` when the client has agreed the interval. Never invent a register or an address of an existing device: read it from the maker's list or on site.
 
 Spare is 20%. Modules are AI 8, AO 4, DI 16 and DO 8 channels, sized separately for each panel. Both are set in the survey's `design` section. These are common values, not a rule: use the project specification or the chosen controller's datasheet when there is one.
 

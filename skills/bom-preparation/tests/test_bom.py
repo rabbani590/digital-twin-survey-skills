@@ -340,5 +340,126 @@ class EndToEnd(unittest.TestCase):
             self.assertNotEqual(self.run_bom(tmp, d, "--extras", str(x)).returncode, 0)
 
 
+class Advanced(unittest.TestCase):
+    """BOQ, technical data, sourced models, power and network checks, on invented sites."""
+
+    def build(self, data, *args, profile=None, ok=True):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        d = self.dir = pathlib.Path(tmp.name)
+        (d / "s.json").write_text(json.dumps(data), encoding="utf-8")
+        if profile:
+            (d / "company-profile.json").write_text(json.dumps(profile), encoding="utf-8")
+        r = subprocess.run([sys.executable, str(ROOT / "scripts" / "bom.py"), "s.json", "b.xlsx", *args], cwd=d, capture_output=True, text=True)
+        self.assertEqual(r.returncode == 0, ok, r.stderr)
+        return r
+
+    def sheet(self, name, book="b.xlsx"):
+        from openpyxl import load_workbook
+        wb = load_workbook(self.dir / book, data_only=True)
+        return [list(r) for r in wb[name].iter_rows(values_only=True)] if name in wb.sheetnames else []
+
+    def meters(self, **kw):
+        return survey(devices=[dev("FM-01", description="Water flow meter", spec="DN50, Modbus RTU", protocol="Modbus RTU", cable={"type": "2-core 1.0 mm²", "length_m": 20}, **kw),
+                               dev("PT-01", description="Pressure transmitter", spec="0-10 bar, 4-20 mA, loop powered", cable={"type": "2-core 1.0 mm²", "length_m": 100}),
+                               dev("LT-01", description="Level transmitter", spec="0-4 m, 4-20 mA", cable={"type": "2-core 1.0 mm²"}),
+                               dev("OP-01", description="Spare sensor", spec="4-20 mA", scope="optional")],
+                      points=[{"tag": "FM-01.V", "device": "FM-01", "signal": "COMM"}, {"tag": "PT-01.P", "device": "PT-01", "signal": "AI"}])
+
+    def test_boq(self):
+        prices = [["description", "spec", "unit_price"], ["Water flow meter", "DN50, Modbus RTU", "100"], ["Spare sensor", "4-20 mA", "7"]]
+        with tempfile.TemporaryDirectory() as tmp:
+            p = pathlib.Path(tmp, "p.csv")
+            with open(p, "w", newline="", encoding="utf-8") as f:
+                csv.writer(f).writerows(prices)
+            self.build(self.meters(), "--boq", "q.xlsx", "--prices", str(p))
+        rows = self.sheet("BOQ", "q.xlsx")
+        text = " ".join(str(v) for r in rows for v in r)
+        self.assertNotIn("Installation and wiring", text)  # each item has its own installation rate
+        self.assertNotIn("Spare sensor", text)
+        self.assertIn("Spare sensor", str(self.sheet("Optional items", "q.xlsx")))
+        meter = next(r for r in rows if str(r[1]).startswith("Water flow meter"))
+        self.assertEqual((meter[3], meter[4], meter[9]), (1, 100, "Mandatory"))
+        self.assertIn("Accessory, allowance", {r[9] for r in rows})
+        total = next(r for r in rows if r[1] == "Total before tax")
+        if total[8] is not None:  # LibreOffice has stored the results
+            self.assertEqual(total[8], 100)
+
+    def test_unmeasured_quantity_is_rate_only(self):
+        d = survey(devices=[dev("A", cable={"type": "2-core 1.0 mm²"})])
+        self.build(d, "--boq", "q.xlsx")
+        self.assertIn("Rate only", {r[3] for r in self.sheet("BOQ", "q.xlsx")})
+
+    def test_technical_data_keeps_unknowns_open(self):
+        self.build(self.meters(), "--rfq", "r.xlsx")
+        rows = {(r[1], r[2]): r[3] for r in self.fill(self.sheet("Technical Data")[3:])}
+        self.assertEqual(rows["Pressure transmitter", "Measuring range"], "0-10 bar")
+        self.assertEqual(rows["Pressure transmitter", "Accuracy"], "To confirm")
+        self.assertEqual(rows["Water flow meter", "Pipe size"], "DN50")
+        self.assertTrue(self.sheet("Quotation terms", "r.xlsx"))
+
+    def fill(self, rows):
+        last = None
+        for r in rows:
+            last = r[1] or last
+            yield [r[0], last, *r[2:]]
+
+    def test_models_need_a_source_and_must_fit(self):
+        small = {"match": "flow meter", "make": "Make S", "model": "S1", "source": "Datasheet S1", "dn": [15, 40]}
+        right = {"match": "flow meter", "make": "Make R", "model": "R1", "source": "Datasheet R1", "dn": [40, 80], "protocols": ["Modbus RTU"], "power_w": 6}
+        self.build(self.meters(), profile={"models": [small, right]})
+        made = {r[2]: r[4] for r in self.sheet("Makes and Models")[3:]}
+        self.assertTrue(made["Make S"].startswith("Does not fit: DN50"))
+        self.assertTrue(made["Make R"].startswith("Fits"))
+        self.assertIn("Make R R1 or equal", {v for r in self.sheet("BOM") for v in r})
+        r = self.build(self.meters(), profile={"models": [{"match": "x", "make": "M", "model": "1"}]}, ok=False)
+        self.assertIn("needs source", r.stderr)
+
+    def test_power_sheet_says_when_it_is_not_final(self):
+        self.build(self.meters(power_w=6))
+        loads = {r[1]: r for r in self.sheet("Power")}
+        self.assertEqual((loads["Water flow meter"][4], loads["Pressure transmitter"][4], loads["Level transmitter"][4]), (6, .5, None))
+        panel = next(r for r in self.sheet("Power") if r[0] == "P1")
+        if panel[2] is not None:
+            self.assertAlmostEqual(panel[2], 6.5)
+            self.assertIn("Not final", panel[1])
+            # 2 x 100 m x 19.5 ohm/km x 0.5 W / 24 V
+            self.assertAlmostEqual(loads["Pressure transmitter"][9], 2 * 100 * 19.5 / 1000 * .5 / 24, places=4)
+
+    def test_controller_must_carry_the_network(self):
+        d = survey(devices=[dev(f"M{i}", description="Energy meter", spec="Direct connected", system="electrical", protocol="Modbus RTU") for i in range(1, 41)],
+                   points=[{"tag": f"M{i}.E", "device": f"M{i}", "signal": "COMM"} for i in range(1, 41)])
+        small, big = {"name": "Small", "DI": 8, "serial_ports": 1}, {"name": "Big", "DI": 16, "serial_ports": 2, "protocols": ["Modbus RTU"]}
+        plan = bom.controller_plan(d, sc.panel_counts(d), 20, [small, big])[0]
+        self.assertEqual((plan["frame"], plan["refused"]), ("Big", ["Small: 2 RS-485 ports needed, 1 available"]))
+        plan = bom.controller_plan(d, sc.panel_counts(d), 20, [{"name": "Old", "DI": 8}])[0]
+        self.assertEqual(plan["frame"], "")  # nothing says that it reads meters
+
+    def test_protocol_converter_and_radio_gateways(self):
+        d = survey(devices=[dev("A", protocol="Modbus RTU"), dev("E", protocol="EnOcean", system="air_quality")], points=[{"tag": "A.V", "device": "A", "signal": "COMM"}])
+        self.assertNotIn("Protocol converter", allowances(d))
+        self.assertEqual(allowances(d)["EnOcean gateway"]["qty"], 1)
+        d["panels"][0]["protocol"] = "BACnet/IP"
+        self.assertEqual(allowances(d)["Protocol converter"]["spec"], "Modbus RTU to BACnet/IP")
+
+    def test_listed_network_equipment_replaces_the_allowance(self):
+        d = survey(devices=[dev("A", protocol="LoRaWAN"), dev("B", protocol="Modbus TCP"), dev("C", protocol="Modbus TCP")])
+        self.assertTrue({"LoRaWAN gateway", "Ethernet switch"} <= set(allowances(d)))
+        d["network_nodes"] = [{"tag": "GW-1", "name": "Roof gateway", "kind": "gateway", "status": "new", "spec": "LoRaWAN, outdoor"}, {"tag": "SW-1", "name": "Plant switch", "kind": "switch", "status": "existing"}]
+        got = allowances(d)
+        self.assertFalse({"LoRaWAN gateway", "Ethernet switch", "Plant switch"} & set(got))
+        self.assertEqual(got["Roof gateway"]["qty"], 1)
+
+    def test_cable_schedule_agrees_with_the_bom(self):
+        self.build(self.meters())
+        rows = self.sheet("Cable Schedule")
+        self.assertEqual([r[6] for r in rows[4:7]], [20, 100, "Not measured"])
+        line = next(r for r in self.sheet("BOM") if "2-core 1.0 mm²" in r)
+        total = next(r for r in rows[8:] if r[0] == "2-core 1.0 mm²")
+        if total[4] is not None:
+            self.assertIn(total[4], line)
+            self.assertEqual(total[4], 132)
+
+
 if __name__ == "__main__":
     unittest.main()
