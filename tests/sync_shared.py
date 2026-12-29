@@ -5,8 +5,8 @@ import sys
 
 root = pathlib.Path(__file__).resolve().parent.parent
 stale = []
-XLSX = ("io-summary", "bom-preparation")
-DRAWS = ("system-architecture", "solution-document")
+XLSX = ("io-summary", "bom-preparation", "engineering-design")
+DRAWS = ("system-architecture", "solution-document", "engineering-design")
 NO_STYLE = ("final-check", "photo-reader")  # skills that make no styled document
 NO_SURVEY = ("company-setup", "final-check")  # skills that never read a survey
 for skill in sorted((root / "skills").iterdir()):

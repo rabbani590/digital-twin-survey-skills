@@ -20,7 +20,8 @@ CONTROL = {"monitor": "Monitoring only. Nothing is switched or adjusted by the s
            "automatic": "Automatic control, within limits agreed with the site."}
 DEFAULT_MODULES = {"AI": 8, "AO": 4, "DI": 16, "DO": 8}
 DEFAULT_SPARE = 20  # percent
-LISTS = ("floors", "zones", "assets", "panels", "devices", "points", "findings", "gaps", "boundaries", "network_nodes")
+LISTS = ("floors", "zones", "assets", "panels", "devices", "points", "findings", "gaps", "boundaries", "network_nodes", "decisions", "risks")
+LEVELS = ("high", "medium", "low")
 NETWORK_KINDS = ("switch", "router", "firewall", "network", "gateway", "edge", "server", "cloud", "application")
 
 
@@ -424,6 +425,7 @@ def check(data):
     if data["project"].get("control_scope") in ("monitor", "advise") and any(p.get("signal") in ("AO", "DO") for p in data["points"]):
         warnings.append("the project only monitors, but the points include commands (AO or DO)")
     errors.extend(check_network(data, panels, zones, assets | devices))
+    errors.extend(check_design(data, assets | panels | devices))
     by_floor = {f.get("id"): f for f in data["floors"]}
     for f in data["floors"]:
         parent = f.get("mezzanine_of")
@@ -503,6 +505,90 @@ def check_network(data, panels, zones, taken):
         left = {t: v - ends for t, v in left.items() if t not in ends}
     if left:
         errors.append(f"the network links form a loop: {', '.join(sorted(map(str, left)))}. Give 'links' only in the direction of the dashboards")
+    return errors
+
+
+def check_design(data, tags):
+    """Errors in the fields that the engineering design documents read: decisions, risks, links, alarms and phases."""
+    errors, ids = [], {}
+    for name in ("findings", "gaps", "decisions", "risks"):
+        for i, row in enumerate(data.get(name) or []):
+            v = row.get("id")
+            if v is None and name in ("findings", "gaps"):
+                continue
+            if not v or not isinstance(v, str):
+                errors.append(f"{name}[{i}] has no text 'id'")
+            elif v in ids:
+                errors.append(f"{name}: the id '{v}' is used twice")
+            else:
+                ids[v] = name
+    tags = tags | {n.get("tag") for n in data.get("network_nodes") or []}
+
+    def links(who, row, field, allowed):
+        v = row.get(field)
+        if v is not None and not (isinstance(v, list) and all(isinstance(t, str) for t in v)):
+            errors.append(f"{who}: {field} must be a list of tags or ids")
+        else:
+            errors.extend(f"{who}: {field} '{t}' is not defined" for t in v or [] if t not in allowed)
+    decided = {i for i, n in ids.items() if n == "decisions"}
+    for i, f in enumerate(data["findings"]):
+        links(f"findings[{i}]", f, "leads_to", tags | decided)
+    for d in data.get("decisions") or []:
+        who = f"decision {d.get('id')}"
+        links(who, d, "based_on", tags | set(ids))
+        links(who, d, "results_in", tags)
+        if d.get("status") not in (None, "", "open", "decided"):
+            errors.append(f"{who}: status must be open or decided")
+        options, criteria = d.get("options") or [], d.get("criteria") or []
+        if any(not isinstance(x, list) or not all(isinstance(o, dict) and isinstance(o.get("name"), str) and o["name"] for o in x) for x in (options, criteria)):
+            errors.append(f"{who}: options and criteria must be lists of objects with a 'name'")
+            continue
+        for rows in (options, criteria):
+            if len({o["name"] for o in rows}) < len(rows):
+                errors.append(f"{who}: two options or criteria have the same name")
+        names = {c["name"] for c in criteria}
+        if any(c.get("weight") is not None and (not is_num(c["weight"]) or c["weight"] < 0) for c in criteria):
+            errors.append(f"{who}: a weight must be zero or more")
+        if d.get("chosen") and options and d["chosen"] not in {o["name"] for o in options}:
+            errors.append(f"{who}: chosen '{d['chosen']}' is not one of the options")
+        if d.get("status") == "decided" and not d.get("chosen"):
+            errors.append(f"{who}: decided, but 'chosen' is empty")
+        if d.get("status") == "decided" and not d.get("decided_by"):
+            errors.append(f"{who}: decided, but 'decided_by' is empty")
+        for o in options:
+            for field in ("scores", "suggested_scores", "values"):
+                v = o.get(field) or {}
+                if not isinstance(v, dict):
+                    errors.append(f"{who}, {o['name']}: {field} must be an object")
+                    continue
+                errors.extend(f"{who}, {o['name']}: {field} names '{k}', which is not a criterion" for k in v if k not in names)
+                if field != "values":
+                    errors.extend(f"{who}, {o['name']}: the score of '{k}' must be 1 to 5" for k, n in v.items() if n is not None and (not is_num(n) or not 1 <= n <= 5))
+            if o.get("cost") is not None and (not is_num(o["cost"]) or o["cost"] < 0):
+                errors.append(f"{who}, {o['name']}: cost must be zero or more")
+            if o.get("cost") is not None and not o.get("cost_source"):
+                errors.append(f"{who}, {o['name']}: a cost needs a cost_source")
+    for r in data.get("risks") or []:
+        for field in ("likelihood", "impact"):
+            if r.get(field) not in (None, "", *LEVELS):
+                errors.append(f"risk {r.get('id')}: {field} must be high, medium or low")
+        if r.get("status") not in (None, "", "open", "closed", "accepted"):
+            errors.append(f"risk {r.get('id')}: status must be open, closed or accepted")
+    for d in data["devices"]:
+        n = d.get("phase")
+        if n is not None and (not isinstance(n, int) or isinstance(n, bool) or n < 1):
+            errors.append(f"device {d.get('tag')}: phase must be a whole number from 1")
+    for p in data["points"]:
+        a = p.get("alarm")
+        if a is None:
+            continue
+        if not isinstance(a, dict) or any(a.get(k) is not None and not is_num(a[k]) for k in ("low", "high", "delay_s")) or a.get("priority") not in (None, "", *LEVELS):
+            errors.append(f"point {p.get('tag')}: alarm must be an object with numbers for low, high and delay_s, and a priority of high, medium or low")
+        elif is_num(a.get("low")) and is_num(a.get("high")) and a["low"] >= a["high"]:
+            errors.append(f"point {p.get('tag')}: the low alarm limit must be below the high limit")
+    for k in ("history_days", "buffer_hours"):
+        if data["design"].get(k) is not None and (not is_num(data["design"][k]) or data["design"][k] <= 0):
+            errors.append(f"design.{k} must be above zero")
     return errors
 
 
