@@ -55,6 +55,13 @@ class Counting(unittest.TestCase):
         self.assertEqual([x["qty"] for x in got if x["category"] == bom.FIELD], [2])
         self.assertEqual({x[0] for x in left if x[1] != "Cable"}, {"C", "D"})
 
+    def test_cable_of_a_replaced_meter_is_not_bought(self):
+        cable = lambda m: {"type": "2-core", "length_m": m}
+        d = survey(devices=[dev("OLD", "existing", cable=cable(50)), dev("NEW", replaces="OLD", cable=cable(10))])
+        got = {x["description"]: x["qty"] for x in lines(d)[0] if x["category"] == bom.CABLE}
+        self.assertEqual(got, {"2-core": 11})
+        self.assertEqual(allowances(d)["Conduit or cable tray with fixings"]["qty"], 10)
+
     def test_module_boundary(self):
         for n, want in ((6, 1), (7, 2)):  # 6 x 1.2 = 7.2 fits 8 channels, 7 x 1.2 = 8.4 does not
             d = survey(devices=[dev("A")], points=[{"tag": f"A.{i}", "device": "A", "signal": "AI"} for i in range(n)])
