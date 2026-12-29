@@ -1,0 +1,33 @@
+{
+  "about": "Routine checks for the operation and maintenance manual. General practice, not a rule: the maker's manual and local law come first. 'match' is searched in the device description and specification. The first match wins.",
+  "devices": [
+    {"match": "energy meter|power meter|multifunction meter|analy[sz]er", "name": "Energy meters", "often": "Every month", "check": "Compare the reading with the trend on the platform and with the supplier's bill. Look at the display for phase loss or wrong direction.", "yearly": "A qualified electrician checks the connections and CTs during a planned shutdown."},
+    {"match": "flow|water meter|btu|heat meter|steam meter|gas meter", "name": "Flow and heat meters", "often": "Every month", "check": "Compare the counter on the meter with the platform. Look for leaks and for flow at times without use.", "yearly": "Compare with a reference. Clean the strainer or the measuring part as the maker's manual says."},
+    {"match": "level", "name": "Level sensors", "often": "Every month", "check": "Compare with the real level in the tank.", "yearly": "Clean the sensor and check the empty and full levels."},
+    {"match": "differential pressure|dp switch", "name": "Differential pressure devices", "often": "Every month", "check": "Look at the tubing for kinks, water and dust.", "yearly": "Check the switching point or the zero."},
+    {"match": "pressure", "name": "Pressure sensors", "often": "Every month", "check": "Compare with the gauge beside it, and look for leaks.", "yearly": "Check the zero and one other value with a reference."},
+    {"match": "air quality|iaq|co2|pm2", "name": "Air quality sensors", "often": "Every month", "check": "Keep the openings free of dust. Look for readings that never change.", "yearly": "Compare with a reference, or replace the sensing part at the age that the maker gives."},
+    {"match": "temperature|humidity", "name": "Temperature and humidity sensors", "often": "Every three months", "check": "Compare with a hand-held instrument.", "yearly": "Check again with a calibrated instrument and write down the difference."},
+    {"match": "valve|actuator|damper", "name": "Valves and actuators", "often": "Every three months", "check": "Compare the position shown with the real position. Listen for noise.", "yearly": "Move over the full travel with the client's permission, and look for leaks."},
+    {"match": "gateway|converter|bridge|pulse counter", "name": "Gateways and converters", "often": "Every month", "check": "Look at the status lights and at the list of silent devices.", "yearly": "Make a new backup and check the software version against the maker's notices."},
+    {"match": "interface|starter|contact|relay|switch", "name": "Contacts and interfaces", "often": "Every three months", "check": "Compare the state shown with the equipment.", "yearly": "Check the terminals with the supply off."},
+    {"match": ".", "name": "Other devices", "often": "Every three months", "check": "Compare the value or state shown with the equipment.", "yearly": "Do what the maker's manual asks."}
+  ],
+  "panel": {"often": "Every month", "check": "Look at status lights, temperature, dust and the door lock. Do not open live parts.", "yearly": "A qualified electrician checks terminals, supply voltage, fuses, fans and the battery of the controller."},
+  "platform": [
+    ["Every day", "Look at active alarms and at the list of devices that send nothing."],
+    ["Every week", "Look at the main trends for jumps, flat lines and use at night."],
+    ["Every month", "Check that the backup was made. Close alarms that repeat by curing the cause."],
+    ["Every six months", "Review the user accounts and remove people who left."],
+    ["Every year", "Restore a backup as a trial. Check updates, licences and the service agreement."]
+  ],
+  "faults": [
+    ["One device shows no value", "Its supply, cable, address and display", "Compare with the last good reading. If the device itself works, check the line to the panel."],
+    ["All devices on one line are silent", "The first device after the last good one, both end resistors, a repeated address", "Take devices off the line one after another until the rest return."],
+    ["All values of one panel are missing", "Panel supply, network cable, switch port", "Local functions may go on. Check the panel on site before you restart it."],
+    ["A value never changes", "Whether the equipment is running, the sensor, the time of the last reading", "Compare with a hand-held instrument. Do not use the value until it is explained."],
+    ["A value is wrong by a fixed factor", "Unit, scale, CT ratio or pulse value in the settings", "Compare the settings with the test record."],
+    ["Totals do not agree", "Clocks, missing readings, a new load behind the meter", "Compare the counters on the meters themselves over the same period."],
+    ["An alarm comes and goes", "The limit and delay, a loose contact, the equipment itself", "Find the cause first. Do not change the limit only to silence it."]
+  ]
+}

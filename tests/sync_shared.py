@@ -5,7 +5,7 @@ import sys
 
 root = pathlib.Path(__file__).resolve().parent.parent
 stale = []
-XLSX = ("io-summary", "bom-preparation")
+XLSX = ("io-summary", "bom-preparation", "testing-handover")
 DRAWS = ("system-architecture", "solution-document")
 NO_STYLE = ("final-check", "photo-reader")  # skills that make no styled document
 NO_SURVEY = ("company-setup", "final-check")  # skills that never read a survey
