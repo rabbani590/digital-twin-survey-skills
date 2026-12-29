@@ -55,7 +55,7 @@ Tests keep their result while the signal, range, panel or protocol that they dep
 | `handover-report` | What is given, what is still open, signatures | Yes |
 | `as-built-survey.json` | The survey with the recorded values, for the 3D page and the architecture drawings | Yes |
 
-`--only commissioning-report as-built` makes only those. A `company-profile.json` beside the survey gives the company's look.
+`--only commissioning-report as-built` makes only those. `--pdf` also saves each document as PDF, which needs LibreOffice. A `company-profile.json` beside the survey gives the company's look.
 
 ## When a test counts as passed
 

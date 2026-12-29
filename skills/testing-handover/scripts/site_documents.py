@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Make the Word documents for installation, testing, commissioning and handover from survey.json and the filled test record.
 
-Usage: python3 site_documents.py survey.json FOLDER [--record filled-record.xlsx] [--only NAME ...] [--profile company-profile.json]
+Usage: python3 site_documents.py survey.json FOLDER [--record filled-record.xlsx] [--only NAME ...] [--pdf] [--profile company-profile.json]
 
 Without --record: installation-schedule, test-procedures and om-manual.
 With --record: also commissioning-report, as-built, handover-report and as-built-survey.json. They hold only what the record holds.
@@ -18,6 +18,7 @@ import tempfile
 import engineering as en
 import house_style
 import layout
+import pdf_out
 import record
 import survey_common as sc
 import test_list as tl
@@ -500,6 +501,7 @@ def main():
     ap.add_argument("folder")
     ap.add_argument("--record", help="the filled test record")
     ap.add_argument("--only", nargs="+", choices=list(MAKE), metavar="NAME", help=f"only these: {', '.join(MAKE)}")
+    ap.add_argument("--pdf", action="store_true", help="also save each document as PDF")
     ap.add_argument("--profile")
     a = ap.parse_args()
     raw = json.loads(pathlib.Path(a.survey).read_text(encoding="utf-8-sig")) if pathlib.Path(a.survey).exists() else {}
@@ -527,6 +529,8 @@ def main():
             make(doc, c)
             doc.save(out / f"{n}.docx")
             print(f"Wrote {out / n}.docx")
+            if a.pdf:
+                pdf_out.beside(out / f"{n}.docx")
     for t in c.scope.open + c.scope.notes:
         print("CHECK", t)
     if c.judged:

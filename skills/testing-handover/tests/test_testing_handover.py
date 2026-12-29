@@ -5,6 +5,7 @@ All results here are invented, only to test how the scripts judge them.
 import datetime as dt
 import json
 import pathlib
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -265,6 +266,11 @@ class Handover(unittest.TestCase):
         built = text(out / "as-built.docx")
         self.assertIn("Recorded on site: 1 of 14 items", built)
         self.assertNotIn("Nobody signed", built)
+
+    @unittest.skipUnless(shutil.which("soffice") or shutil.which("libreoffice"), "LibreOffice is not installed")
+    def test_pdf(self):
+        run("site_documents.py", SURVEY, self.dir / "pdf", "--only", "test-procedures", "--pdf")
+        self.assertEqual((self.dir / "pdf" / "test-procedures.pdf").read_bytes()[:4], b"%PDF")
 
     def test_dates(self):
         for given, want in (("2026-03-31", dt.date(2026, 3, 31)), ("31/03/2026", dt.date(2026, 3, 31)), (dt.datetime(2026, 3, 31), dt.date(2026, 3, 31)), ("yesterday", None), (None, None)):
