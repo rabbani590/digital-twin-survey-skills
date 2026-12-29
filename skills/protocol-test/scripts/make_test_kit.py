@@ -155,7 +155,7 @@ def main():
     if not devices:
         sys.exit("The survey has no device that is read over a network, so there is nothing to test.")
     wb = cl.workbook(data["project"], devices, points, notes)
-    house_style.excel(wb, house_style.load(a.survey, a.profile, data["project"], "record"))
+    house_style.excel(wb, house_style.load(a.survey, a.profile, data["project"], "protocol"))
     out.mkdir(parents=True, exist_ok=True)
     save(wb, out / "connection-list.xlsx")
     for f in TOOL:

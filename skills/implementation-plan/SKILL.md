@@ -13,7 +13,7 @@ Finds the tasks that this survey needs and puts them in order. The survey cannot
 2. **Write the inputs file.**
 
    ```bash
-   python3 scripts/implementation_plan.py survey.json --start plan-inputs.json
+   python3 <skill folder>/scripts/implementation_plan.py survey.json --start plan-inputs.json
    ```
 
 3. **Ask once, in one list,** for the working days of each task, the start date, the working week and the holidays. The delivery times of field devices and panels usually matter most. Fill the file:
@@ -30,7 +30,7 @@ Finds the tasks that this survey needs and puts them in order. The survey cannot
 4. **Build.**
 
    ```bash
-   python3 scripts/implementation_plan.py survey.json plan.docx --inputs plan-inputs.json --pdf
+   python3 <skill folder>/scripts/implementation_plan.py survey.json plan.docx --inputs plan-inputs.json --pdf
    ```
 
    When every task has a duration, the plan shows first and last day, slack and a bar chart. When one is missing, it shows no end date and lists what to ask.

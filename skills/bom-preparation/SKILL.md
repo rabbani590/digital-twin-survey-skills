@@ -21,7 +21,7 @@ If nothing describes the site, ask for the survey. Do not invent a site.
 1. **Prepare the survey.** Record only what the source says. Mark each device and panel `new`, `existing` or `unknown`: only `new` ones are bought, so a wrong status is the most expensive mistake here. Do not turn "maybe" or "to be decided" into `new`. Mark an asset `"monitor": false` when the client does not want it or it must not be touched. Give each device a short `description` ("Energy meter") and put range, output and rating in `spec`: suppliers read them as separate columns, and an empty `spec` holds the line back. For a new meter in place of an old one, record both and set `replaces` on the new one. Mark an option with `"scope": "optional"`, so it is priced apart from the base offer. List the meters behind a converter or wireless bridge in its `reads`. Put missing sizes, lengths and decisions in `gaps`, naming the tag, because the script then marks that line Confirm first.
 2. **Run the script.**
    ```bash
-   python3 scripts/bom.py survey.json bom.xlsx --rfq rfq.xlsx [--io io-summary.xlsx] [--client bom-client.xlsx] [--boq boq.xlsx] [--models models.json]
+   python3 <skill folder>/scripts/bom.py survey.json bom.xlsx --rfq rfq.xlsx [--io io-summary.xlsx] [--client bom-client.xlsx] [--boq boq.xlsx] [--models models.json]
    ```
    Send a client only the `--client` copy: it has no prices, makes, counting basis or internal notes.
 

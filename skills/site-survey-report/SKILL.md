@@ -5,7 +5,7 @@ description: Plan a site survey for a digital twin, make a phone form for the te
 
 # Site survey report
 
-This skill has four uses: a checklist before the visit, a phone form to fill in during it, a check for gaps while the team is on site, and the report after it. The survey file it creates is also the input for the `io-summary`, `bom-preparation` and `digital-twin-3d` skills.
+This skill has four uses: a checklist before the visit, a phone form to fill in during it, a check for gaps while the team is on site, and the report after it. The survey file it creates is also the input for the other survey skills, such as `io-summary`, `bom-preparation` and `digital-twin-3d`.
 
 ## Before the visit
 

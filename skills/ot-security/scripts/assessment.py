@@ -279,7 +279,7 @@ def main():
     data = sc.load(a.survey)
     sc.report_checks(data)
     site = Site(data)
-    look = house_style.load(a.survey, a.profile, data["project"], "risk")
+    look = house_style.load(a.survey, a.profile, data["project"], "security")
     if a.job == "questions":
         if pathlib.Path(a.output).exists():
             ap.error(f"{a.output} exists already and may hold answers. Choose a new name, or use --update {a.output} with a new name")

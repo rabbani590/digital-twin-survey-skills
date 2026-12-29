@@ -2,6 +2,7 @@
 
     python3 -m unittest discover -s tests
 """
+import ast
 import json
 import pathlib
 import re
@@ -211,6 +212,30 @@ class Pack(unittest.TestCase):
                 run("solution-document/scripts/solution_document.py", filled, self.out / "s.docx")
                 run("technical-specification/scripts/specification.py", filled, self.out / "spec.docx", "--bom", self.out / "bom.xlsx")
                 self.assertIn("no end date", run("implementation-plan/scripts/implementation_plan.py", filled, self.out / "plan.docx"))
+
+    def test_every_document_has_its_own_code(self):
+        source = (ROOT / "shared" / "house_style.py").read_text(encoding="utf-8")
+        codes = ast.literal_eval(re.search(r"^CODES = (\{.*?\})", source, re.S | re.M)[1])
+        self.assertEqual(len(set(codes.values())), len(codes))
+        guide = (ROOT / "skills" / "company-setup" / "SKILL.md").read_text(encoding="utf-8")
+        for name, code in codes.items():
+            self.assertIn(f"`{name}` ({code})", guide)
+        users = {}
+        for f in (ROOT / "skills").glob("*/scripts/*.py"):
+            if f.parts[-3] == "company-setup":  # its sample page looks like a report
+                continue
+            for name in re.findall(r'house_style\.load\([^\n]*, "(\w+)"\)', f.read_text(encoding="utf-8")):
+                users.setdefault(name, set()).add(f.parts[-3])
+        self.assertIn("security", users)
+        self.assertEqual({n: s for n, s in users.items() if len(s) > 1 or n not in codes}, {})
+
+    def test_engineering_samples_are_up_to_date(self):
+        r = subprocess.run([sys.executable, str(ROOT / "tests" / "make_samples.py"), str(self.out / "samples")], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        kept, made = ROOT / "examples" / "engineering", self.out / "samples"
+        names = lambda folder: sorted(f.relative_to(folder).as_posix() for f in folder.rglob("*") if f.is_file())
+        self.assertEqual(names(kept), names(made))
+        self.assertEqual((kept / "survey.json").read_text(encoding="utf-8"), (made / "survey.json").read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":

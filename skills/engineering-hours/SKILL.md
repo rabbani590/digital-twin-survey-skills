@@ -12,22 +12,22 @@ Measures the work, not the people. Hours come only from what the team recorded. 
 1. **Make the log, or add a project to it.** One log can hold many projects.
 
    ```bash
-   python3 scripts/hours_log.py hours-log.xlsx --package package
-   python3 scripts/hours_log.py hours-log.xlsx --survey survey.json --plan plan-inputs.json --bom bom-full.xlsx
+   python3 <skill folder>/scripts/hours_log.py hours-log.xlsx --package package
+   python3 <skill folder>/scripts/hours_log.py hours-log.xlsx --survey survey.json --plan plan-inputs.json --bom bom-full.xlsx
    ```
 
    The first form reads a folder of the `full-package` skill. The second works without one; `--plan` and `--bom` are optional. Each document and task gets a line with its quantity, such as the number of signals. Hours stay empty. Only the BOM's Man-hours sheet can fill planned hours, when it holds the company's own rates. Running it again keeps what people filled in.
 2. **Ask once, in one list,** for the planned hours and where they come from, the recorded hours, and which lines are finished. Give the user the log to fill in, or import their timesheet:
 
    ```bash
-   python3 scripts/hours_log.py hours-log.xlsx --import timesheet.csv [more files] [--project NAME] [--columns "Hours=Time spent"]
+   python3 <skill folder>/scripts/hours_log.py hours-log.xlsx --import timesheet.csv [more files] [--project NAME] [--columns "Hours=Time spent"]
    ```
 
    The import adds the rows up for each work item and month. It does not copy names of people. Read each `CHECK` line: a work item without a planned line is often the same work under another name.
 3. **Make the report.**
 
    ```bash
-   python3 scripts/hours_report.py hours-log.xlsx [other-log.xlsx] hours-report.xlsx
+   python3 <skill folder>/scripts/hours_report.py hours-log.xlsx [other-log.xlsx] hours-report.xlsx
    ```
 
 4. **Read the open points and settle them,** then make the report again.

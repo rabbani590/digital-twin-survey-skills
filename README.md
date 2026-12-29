@@ -10,7 +10,7 @@ Claude skills that turn a building or plant survey into the documents a digital 
 
 | Skill | What you get |
 |---|---|
-| [full-package](skills/full-package) | All documents in one request, sorted into a folder for the client and one for your team |
+| [full-package](skills/full-package) | The survey, design and proposal documents in one request, sorted into a folder for the client and one for your team. Test and handover documents, the protocol test, the security assessment and the hours log are made separately |
 | [company-setup](skills/company-setup) | Your logo, document numbers, colour, font, preferred makes and controller sizes, saved once and used by every skill |
 | [site-survey-report](skills/site-survey-report) | A printable checklist before the visit for 39 industries and building types, with full question sets for hospitals, hotels, dairies, airports and commercial real estate, a phone form to fill in room by room, a "what did we miss?" list while you are on site, and a Word report with photos, a metering schedule and a flow diagram after it |
 | [photo-reader](skills/photo-reader) | An equipment list from your site photos and nameplates, with a confidence level for each value, a check sheet for doubtful ones, and repeated photos pointed out |
@@ -56,9 +56,18 @@ claude plugin install digital-twin-survey-skills@rabbani590-survey-skills
 
 **Only some of the skills**
 
-Copy the folders you want from `skills` to `~/.claude/skills/`, or to `.claude/skills/` in one project. Each one works alone, except `full-package`, which runs the others, and `revision-update`, which uses `full-package`. Install the Python packages with `pip install -r requirements.txt`.
+Copy the folders you want from `skills` to `~/.claude/skills/`, or to `.claude/skills/` in one project. Each one works alone, with three exceptions: `full-package` runs the others, `revision-update` uses `full-package`, and `technical-specification` needs a BOM from `bom-preparation`. Install the Python packages with `pip install -r requirements.txt`.
 
-The scripts need Python 3.9 or later. The Excel skills use `openpyxl` and the Word skills use `python-docx`, with `pillow` for photos. LibreOffice is optional: it lets file previews show the results of Excel formulas.
+The scripts need Python 3.9 or later. `requirements.txt` holds the packages for Excel, Word, photos, PDF and DXF files. A few uses need one more package:
+
+| For | Install |
+|---|---|
+| iPhone photos in HEIC format | `pillow-heif` |
+| Pictures of DXF drawings | `matplotlib` |
+| Protocol test on a serial bus (RS-485) | `pyserial` |
+| Protocol test with OPC UA | `asyncua` |
+
+LibreOffice is needed for PDF copies and for old `.doc` and `.xls` files. It also lets file previews show the results of Excel formulas. `pdftotext` is used to check PDF files.
 
 ## Use
 
@@ -313,6 +322,24 @@ The checklists cover these types. Other sites get general questions.
 - For ROI, give 12 months of energy and water bills, the maintenance cost and the quotation.
 - Correct mistakes in the chat, not in the Excel file, so that every document changes with it.
 
+### Sample files
+
+Everything in [examples](examples) comes from one made-up clinic. The survey report, IO summary, BOM, 3D page and proposal are in the main folder. The engineering samples are in [examples/engineering](examples/engineering), made from [its own copy of the survey](examples/engineering/survey.json) with invented measurements, bills and answers:
+
+| Skill | Sample |
+|---|---|
+| Document reader | [Two documents that disagree](examples/engineering/document-reader/source), the [register of values](examples/engineering/document-reader/register.xlsx) and the [survey made from them](examples/engineering/document-reader/survey.json) |
+| Engineering calculations | [Workbook](examples/engineering/calculations.xlsx) |
+| Calculation check | [Second calculation](examples/engineering/calculation-check.xlsx) |
+| Evidence score | [Scores](examples/engineering/evidence-scores.xlsx) |
+| Engineering design | [Five drafts](examples/engineering/engineering-design) |
+| Testing and handover | [Schedule, procedures, a partly filled test record and its report](examples/engineering/testing-handover) |
+| Protocol test | [Connection list](examples/engineering/protocol-test-connection-list.xlsx), with nothing filled in and no device read |
+| Security of the control network | [Answers](examples/engineering/security-answers.xlsx) and [report](examples/engineering/security-assessment.docx) |
+| Engineering hours | [Log](examples/engineering/hours-log.xlsx) and [report](examples/engineering/hours-report.xlsx) |
+
+The test results, hours and answers are invented to show the layout. Don't use them as typical values.
+
 ### Run the scripts yourself
 
 These commands use the made-up clinic in [examples](examples):
@@ -359,16 +386,17 @@ Changes in each version are in [CHANGELOG.md](CHANGELOG.md).
 
 Corrections from people who do this work are welcome, above all for the checklists in `skills/site-survey-report/references` and the point templates in `skills/io-summary/references`. Use made-up data in examples.
 
-Files in `shared/` are copied into the skills, and all skills are packed into the install file. After a change, run:
+Files in `shared/` are copied into the skills, and all skills are packed into the install file. `make_samples.py` makes the engineering samples again. After a change, run:
 
 ```bash
 python3 tests/sync_shared.py
 python3 skills/site-survey-report/scripts/make_form.py --web docs
 python3 tests/build_plugin.py
+python3 tests/make_samples.py
 python3 -m unittest discover -s tests
 ```
 
-Each skill also has its own tests. Run the second command from inside its folder.
+Each skill also has its own tests. Run the last command from inside the skill's folder.
 
 ## License
 

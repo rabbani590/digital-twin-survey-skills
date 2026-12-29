@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.6.1 (2026-12-29)
+
+### Corrected
+- **Document numbers:** the security report (SEC) and the connection list of the protocol test (PTC) have their own codes. With company document numbers they had the same number as the risk register and the test record. If you already gave out one of them with a number, that number changes when you make it again.
+- **Skill guides:** the commands of eight skills name the skill folder, so that they also work from your own folder. The list of document codes in the company setup is complete.
+- **README:** corrected notes on installing single skills, extra packages and tests.
+
+### New
+- **Sample files:** `examples/engineering` shows the output of the nine skills added since 1.4.0, for the made-up clinic.
+
 ## 1.6.0 (2026-12-29)
 
 ### New
