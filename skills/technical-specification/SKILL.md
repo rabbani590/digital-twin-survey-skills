@@ -15,7 +15,7 @@ Says what each item must do, with the source of every value. Quantities and requ
 4. **Build.**
 
    ```bash
-   python3 scripts/specification.py survey.json specification.docx --bom bom-full.xlsx --pdf
+   python3 <skill folder>/scripts/specification.py survey.json specification.docx --bom bom-full.xlsx --pdf
    ```
 
    Without `--bom`, the script makes a BOM itself, if the `bom-preparation` skill is installed beside this one.

@@ -10,7 +10,7 @@ Claude skills that turn a building or plant survey into the documents a digital 
 
 | Skill | What you get |
 |---|---|
-| [full-package](skills/full-package) | All documents in one request, sorted into a folder for the client and one for your team |
+| [full-package](skills/full-package) | The survey, design and proposal documents in one request, sorted into a folder for the client and one for your team. Test and handover documents, the protocol test, the security assessment and the hours log are made separately |
 | [company-setup](skills/company-setup) | Your logo, document numbers, colour, font, preferred makes and controller sizes, saved once and used by every skill |
 | [site-survey-report](skills/site-survey-report) | A printable checklist before the visit for 39 industries and building types, with full question sets for hospitals, hotels, dairies, airports and commercial real estate, a phone form to fill in room by room, a "what did we miss?" list while you are on site, and a Word report with photos, a metering schedule and a flow diagram after it |
 | [photo-reader](skills/photo-reader) | An equipment list from your site photos and nameplates, with a confidence level for each value, a check sheet for doubtful ones, and repeated photos pointed out |
@@ -56,9 +56,18 @@ claude plugin install digital-twin-survey-skills@rabbani590-survey-skills
 
 **Only some of the skills**
 
-Copy the folders you want from `skills` to `~/.claude/skills/`, or to `.claude/skills/` in one project. Each one works alone, except `full-package`, which runs the others, and `revision-update`, which uses `full-package`. Install the Python packages with `pip install -r requirements.txt`.
+Copy the folders you want from `skills` to `~/.claude/skills/`, or to `.claude/skills/` in one project. Each one works alone, with three exceptions: `full-package` runs the others, `revision-update` uses `full-package`, and `technical-specification` needs a BOM from `bom-preparation`. Install the Python packages with `pip install -r requirements.txt`.
 
-The scripts need Python 3.9 or later. The Excel skills use `openpyxl` and the Word skills use `python-docx`, with `pillow` for photos. LibreOffice is optional: it lets file previews show the results of Excel formulas.
+The scripts need Python 3.9 or later. `requirements.txt` holds the packages for Excel, Word, photos, PDF and DXF files. A few uses need one more package:
+
+| For | Install |
+|---|---|
+| iPhone photos in HEIC format | `pillow-heif` |
+| Pictures of DXF drawings | `matplotlib` |
+| Protocol test on a serial bus (RS-485) | `pyserial` |
+| Protocol test with OPC UA | `asyncua` |
+
+LibreOffice is needed for PDF copies and for old `.doc` and `.xls` files. It also lets file previews show the results of Excel formulas. `pdftotext` is used to check PDF files.
 
 ## Use
 
@@ -368,7 +377,7 @@ python3 tests/build_plugin.py
 python3 -m unittest discover -s tests
 ```
 
-Each skill also has its own tests. Run the second command from inside its folder.
+Each skill also has its own tests. Run the last command from inside the skill's folder.
 
 ## License
 

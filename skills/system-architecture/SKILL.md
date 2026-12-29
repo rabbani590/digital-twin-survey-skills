@@ -17,7 +17,7 @@ Turns `survey.json` into drawings that an engineer can check and a client can re
 3. **Draw.**
 
    ```bash
-   python3 scripts/draw_architecture.py survey.json architecture.html --images drawings
+   python3 <skill folder>/scripts/draw_architecture.py survey.json architecture.html --images drawings
    ```
 
    The page works offline and prints. `--images` also writes each drawing as PNG, for Word or slides, and as SVG, which stays sharp and can be edited.

@@ -37,7 +37,7 @@ The `document` part controls the look:
 | `company` | Name in the header |
 | `logo` | File name of a PNG or JPG, relative to the settings file. Under 500 KB for the 3D page |
 | `number` | Fixed text with parts that change: `{project}`, `{type}`, `{site}`, `{client}`, `{revision}`, `{date}`, `{year}`. Example: `ABC-{project}-{type}-{revision}` |
-| `type_codes` | Your code for each `{type}`: `report` (SSR), `checklist` (CHK), `io` (IO), `bom` (BOM), `3d` (3D), `solution` (SOL), `changes` (CHG), `architecture` (ARC), `specification` (SPC), `plan` (IMP) |
+| `type_codes` | Your code for each `{type}`: `report` (SSR), `checklist` (CHK), `io` (IO), `bom` (BOM), `3d` (3D), `solution` (SOL), `changes` (CHG), `architecture` (ARC), `specification` (SPC), `plan` (IMP), `ded` (DED), `fds` (FDS), `integration` (INT), `risk` (RSK), `options` (OPT), `installation` (INS), `tests` (TPR), `record` (TST), `commissioning` (TCR), `handover` (HOR), `manual` (OMM), `asbuilt` (ABD), `hours` (HRS) |
 | `colour` | Heading colour, such as `#1F5A3D`. Choose a dark one, because Excel headings carry white text |
 | `font` | A font that the reader's computer has, such as Arial or Calibri |
 | `confidentiality`, `contact` | Footer text |

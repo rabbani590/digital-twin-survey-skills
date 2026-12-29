@@ -21,7 +21,7 @@ Turns `survey.json` into five documents that agree with the IO summary, the BOM 
 2. **Find the open choices.**
 
    ```bash
-   python3 scripts/design_documents.py survey.json --start-decisions decisions.json
+   python3 <skill folder>/scripts/design_documents.py survey.json --start-decisions decisions.json
    ```
 
    Read the questions, add those that the client raised, and remove those that do not matter. Ask the user once, in one short list, for the criteria, their weights and the scores. Then copy the list into `decisions` of `survey.json`. The rules are in [references/design-rules.md](references/design-rules.md).
@@ -30,7 +30,7 @@ Turns `survey.json` into five documents that agree with the IO summary, the BOM 
 5. **Make the documents.**
 
    ```bash
-   python3 scripts/design_documents.py survey.json design
+   python3 <skill folder>/scripts/design_documents.py survey.json design
    ```
 
    `--only ded,fds` makes some of them. `--pdf` also saves the Word files as PDF, which needs LibreOffice. `--calculations calculations.json` adds the results of the engineering-calculations skill.

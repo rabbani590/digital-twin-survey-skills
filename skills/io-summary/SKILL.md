@@ -14,7 +14,7 @@ Turns a site survey into an Excel workbook that says which signals are needed, w
    - **Rough notes or an equipment list:** write a CSV with one line per kind of equipment, then run
 
      ```
-     python3 scripts/list_to_survey.py equipment.csv survey.json --project "Site name" --panel DDC-01
+     python3 <skill folder>/scripts/list_to_survey.py equipment.csv survey.json --project "Site name" --panel DDC-01
      ```
 
      Columns are `name` (required), `quantity`, `tag`, `type`, `system`, `floor`, `zone`, `rating`, `condition`, `monitor`, `notes` and `source`. Correct spelling and expand short forms in `name` ("chillar 2 nos" becomes Chiller, 2; "CHW pump 2W+1S" becomes Chilled water pump, 3, because standby units are monitored too). Copy the original words into `source`. Leave `quantity` blank, or write "3-4", when the notes are unclear: the item is counted once and listed as a gap. Leave out `--panel` when no panel position is known.
@@ -27,7 +27,7 @@ Turns a site survey into an Excel workbook that says which signals are needed, w
 2. **Fill in missing points, if needed.**
 
    ```
-   python3 scripts/suggest_points.py survey.json survey-with-points.json
+   python3 <skill folder>/scripts/suggest_points.py survey.json survey-with-points.json
    ```
 
    It adds standard monitoring points for 96 equipment types, marks each `assumed: true`, and writes a new file. What it fills depends on the scope:
@@ -45,7 +45,7 @@ Turns a site survey into an Excel workbook that says which signals are needed, w
 3. **Build the workbook** from the file with points, or from the original if step 2 was not needed:
 
    ```
-   python3 scripts/io_summary.py survey-with-points.json io-summary.xlsx --csv io-list.csv
+   python3 <skill folder>/scripts/io_summary.py survey-with-points.json io-summary.xlsx --csv io-list.csv
    ```
 
    An error means the totals would be wrong, so fix the survey and run again. A warning is an open question for the site.

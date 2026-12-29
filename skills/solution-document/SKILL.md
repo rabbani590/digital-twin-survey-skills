@@ -13,7 +13,7 @@ Turns a survey into a Word document that a client can approve: the need, the sol
 2. **Start the ROI inputs.** This writes a file with sourced saving rates for the site type and empty costs:
 
    ```bash
-   python3 scripts/start_roi.py survey.json roi-inputs.json --currency INR
+   python3 <skill folder>/scripts/start_roi.py survey.json roi-inputs.json --currency INR
    ```
 
    Then ask once, in one short list, for:
@@ -24,7 +24,7 @@ Turns a survey into a Word document that a client can approve: the need, the sol
 4. **Build the document.**
 
    ```bash
-   python3 scripts/solution_document.py survey.json solution.docx --roi roi-inputs.json
+   python3 <skill folder>/scripts/solution_document.py survey.json solution.docx --roi roi-inputs.json
    ```
 
    Leave out `--roi` when there are no figures at all. If the bills and running cost are known but the project cost is not, keep it: the document then shows the highest project cost the savings can repay. Add `--bom bom.xlsx` to take equipment and services cost from a fully priced BOM workbook. In that case keep only costs that are not in the BOM under `capital`, or they are counted twice.
