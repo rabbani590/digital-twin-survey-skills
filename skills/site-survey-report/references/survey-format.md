@@ -15,12 +15,12 @@ Rules:
 | `project` | `name`, `client`, `site`, `site_type` (hospital, manufacturing, real_estate, other), `site_subtype` (free text, such as Dairy or Hotel), `survey_date`, `surveyor`, `scope`, `summary`, `network` (list: lan, wifi, cellular), `access_limits` (list of text), `example` (true for made-up data) |
 | `design` | `spare_percent` (default 20), `cable_wastage_percent` (default 10), `module_channels` (default AI 8, AO 4, DI 16, DO 8), `assumptions` (list of text) |
 | `floors[]` | `id`, `name`, `elevation_m`, `height_m` |
-| `zones[]` | `id`, `floor`, `name`, `x`, `y`, `length_m`, `width_m` |
-| `assets[]` | `tag`, `name`, `system`, `type`, `zone`, `x`, `y`, `z`, `size_m` [length, width, height], `fed_by` (tag of the asset that supplies it), `make`, `model`, `rating`, `pipe_dn_mm`, `medium`, `breaker_a`, `phases`, `airflow_m3h`, `condition` (good, fair, poor, unknown), `notes` |
+| `zones[]` | `id`, `floor`, `name`, `x`, `y`, `length_m`, `width_m`, `polygon` (only for rooms that are not rectangles) |
+| `assets[]` | `tag`, `name`, `system`, `type`, `zone`, `x`, `y`, `z`, `size_m` [length, width, height], `fed_by` (tag of the asset that supplies it), `make`, `model`, `rating`, `pipe_dn_mm`, `medium`, `breaker_a`, `phases`, `airflow_m3h`, `condition` (good, fair, poor, unknown), `monitor` (true or false), `photos`, `notes` |
 | `panels[]` | Control or gateway panels: `tag`, `name`, `zone`, `x`, `y`, `z`, `status`, `spare_space`, `power_available`, `notes` |
 | `devices[]` | Sensors, meters, actuators, interfaces: `tag`, `description`, `spec`, `system`, `asset`, `zone`, `x`, `y`, `z`, `status`, `panel`, `protocol`, `cable` |
 | `points[]` | Signals: `tag`, `device`, `description`, `signal`, `unit`, `range`, `reading` (value seen during the survey), `assumed` (true when the point was added from standard practice, not from the survey) |
-| `findings[]` | `system`, `location`, `observation`, `evidence`, `priority` (high, medium, low), `recommendation` |
+| `findings[]` | `system`, `location`, `observation`, `evidence`, `priority` (high, medium, low), `recommendation`, `photos` |
 | `gaps[]` | `item`, `why_it_matters`, `action`, `owner` |
 
 Values with a fixed list:
@@ -30,6 +30,12 @@ Values with a fixed list:
 - `signal`: `AI`, `AO`, `DI`, `DO` for hardwired signals, seen from the controller. `COMM` for values read over a network such as Modbus or BACnet. `COMM` points use no I/O channel.
 
 `cable` is `{"type": "2-core shielded 1.0 mm²", "length_m": 35, "existing": false}`. Use the measured route length, not the straight line. For a daisy-chained bus, give each device only the length from the previous device.
+
+`polygon` is a list of at least three `[x, y]` corners in site coordinates, in order around the room. When present, it is used instead of `x`, `y`, `length_m` and `width_m`.
+
+`monitor` is the client's decision about an asset. `true` means it should be connected to the twin. `false` means it is only recorded, because the client doesn't need it or it must not be connected. Leave it out when nobody has decided. No skill may add sensors, signals or cost for an asset marked `false`.
+
+`photos` is a list of `{"file": "photos/IMG_0012.jpg", "caption": "Seal leak at P-01"}`. The path is relative to `survey.json`.
 
 One physical device can carry several points. An energy meter is one entry in `devices` with a `points` entry for each value you read.
 

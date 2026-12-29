@@ -1,0 +1,13 @@
+MADE-UP SITE. Example General Hospital, east block only. 18 March. 2 floors surveyed G + 1. block 50 m x 20 m approx. infection control nurse escorted
+G: OPD waiting 20x20, pharmacy 10 x 10, elec room 6x5, plant room 14x10, rest corridor not measured
+1: ICU 20 x 12 (10 beds), 2 isolation rooms 5x4 each, OT-1 8x7, OT-2 7x7, AHU room 12 x 10
+elec: main panel East, 800 A, ACB. meter present dead display. UPS 80 kVA for ICU/OT (runtime shows 22 min, battery replace alarm ON!!). DG 500 kVA is in yard not in this block, common
+AHU-ICU, AHU-OT1, AHU-OT2, each w/ VFD and existing DDC controller (make label removed). FAHU for isolation. filter DP gauge on OT1 reads 310 Pa, OT2 180 Pa
+isolation room 1 display: minus 4 Pa. room 2 display: plus 1 Pa, door kept closed. staff says supposed to be negative both
+medical gas alarm panel near ICU - all green except vacuum "low" amber. told biomedical dept
+pharmacy fridge x2, temp written on paper chart: patient name list also on the wall (Mr. J. Sample bed 4) dont photograph
+drinking water RO plant in plant room 500 LPH, 2 raw water pumps
+OPD crowded. want CO2 there. ICU temp RH pressure logging, isolation rooms pressure alarm to phone, fridge temp, UPS alarm, main panel energy
+controller: use existing DDC? spare channels unknown. or new panel in plant room - to be decided
+distances not measured!! ceiling cannot be opened without ICRA permit
+OT AHU: notes from engineer list say OT1 AHU 6000 cfm, plate says 7,500 m3/h

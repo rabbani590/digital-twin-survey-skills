@@ -1,0 +1,436 @@
+{
+ "project": {
+  "name": "Example General Hospital east block survey",
+  "client": "Example General Hospital",
+  "site": "East block (made-up site)",
+  "site_type": "hospital",
+  "site_subtype": "Hospital",
+  "survey_date": "18 March (year not noted)",
+  "example": true,
+  "access_limits": [
+   "Infection control escort needed",
+   "No ceiling may be opened without the infection control permit"
+  ],
+  "scope": "Visual survey of two floors of the east block. The generator in the yard is shared and was not part of the scope.",
+  "summary": "The east block holds intensive care, two operating rooms and two isolation rooms. One isolation room showed positive pressure and the UPS shows a battery alarm, so both need attention now. The hospital wants alarms and records for critical rooms, fridges and power."
+ },
+ "design": {
+  "assumptions": [
+   "Room positions are arranged from the noted sizes and need a check against drawings.",
+   "Tags are temporary."
+  ]
+ },
+ "floors": [
+  {
+   "id": "GF",
+   "name": "Ground floor"
+  },
+  {
+   "id": "F1",
+   "name": "First floor"
+  }
+ ],
+ "zones": [
+  {
+   "id": "G-OPD",
+   "floor": "GF",
+   "name": "OPD waiting",
+   "x": 0,
+   "y": 0,
+   "length_m": 20,
+   "width_m": 20
+  },
+  {
+   "id": "G-PH",
+   "floor": "GF",
+   "name": "Pharmacy",
+   "x": 20,
+   "y": 0,
+   "length_m": 10,
+   "width_m": 10
+  },
+  {
+   "id": "G-EL",
+   "floor": "GF",
+   "name": "Electrical room",
+   "x": 30,
+   "y": 0,
+   "length_m": 6,
+   "width_m": 5
+  },
+  {
+   "id": "G-PL",
+   "floor": "GF",
+   "name": "Plant room",
+   "x": 36,
+   "y": 0,
+   "length_m": 14,
+   "width_m": 10
+  },
+  {
+   "id": "1-ICU",
+   "floor": "F1",
+   "name": "ICU",
+   "x": 0,
+   "y": 0,
+   "length_m": 20,
+   "width_m": 12
+  },
+  {
+   "id": "1-ISO1",
+   "floor": "F1",
+   "name": "Isolation room 1",
+   "x": 20,
+   "y": 0,
+   "length_m": 5,
+   "width_m": 4
+  },
+  {
+   "id": "1-ISO2",
+   "floor": "F1",
+   "name": "Isolation room 2",
+   "x": 25,
+   "y": 0,
+   "length_m": 5,
+   "width_m": 4
+  },
+  {
+   "id": "1-OT1",
+   "floor": "F1",
+   "name": "OT-1",
+   "x": 30,
+   "y": 0,
+   "length_m": 8,
+   "width_m": 7
+  },
+  {
+   "id": "1-OT2",
+   "floor": "F1",
+   "name": "OT-2",
+   "x": 38,
+   "y": 0,
+   "length_m": 7,
+   "width_m": 7
+  },
+  {
+   "id": "1-AHU",
+   "floor": "F1",
+   "name": "AHU room",
+   "x": 38,
+   "y": 8,
+   "length_m": 12,
+   "width_m": 10
+  }
+ ],
+ "assets": [
+  {
+   "tag": "MP-E",
+   "name": "Main panel East",
+   "system": "electrical",
+   "type": "Main LT panel",
+   "zone": "G-EL",
+   "rating": "800 A, ACB",
+   "breaker_a": 800,
+   "condition": "unknown"
+  },
+  {
+   "tag": "UPS-01",
+   "name": "UPS for ICU and OT",
+   "system": "electrical",
+   "type": "UPS",
+   "zone": "G-EL",
+   "rating": "80 kVA",
+   "condition": "poor",
+   "notes": "Shows 22 min runtime and a battery alarm. Room assumed."
+  },
+  {
+   "tag": "AHU-ICU",
+   "name": "ICU AHU",
+   "system": "hvac",
+   "type": "AHU",
+   "zone": "1-AHU",
+   "condition": "unknown"
+  },
+  {
+   "tag": "AHU-OT1",
+   "name": "OT-1 AHU",
+   "system": "hvac",
+   "type": "AHU",
+   "zone": "1-AHU",
+   "condition": "unknown",
+   "notes": "Airflow unclear: list says 6000 cfm, plate says 7,500 m³/h"
+  },
+  {
+   "tag": "AHU-OT2",
+   "name": "OT-2 AHU",
+   "system": "hvac",
+   "type": "AHU",
+   "zone": "1-AHU",
+   "condition": "unknown"
+  },
+  {
+   "tag": "FAHU-ISO",
+   "name": "Isolation room fresh air unit",
+   "system": "hvac",
+   "type": "FAHU",
+   "zone": "1-AHU",
+   "condition": "unknown"
+  },
+  {
+   "tag": "MG-01",
+   "name": "Medical gas alarm panel",
+   "system": "other",
+   "type": "Medical gas alarm panel",
+   "zone": "1-ICU",
+   "condition": "unknown",
+   "notes": "Vacuum showed low, amber. Reported to the biomedical team.",
+   "monitor": false
+  },
+  {
+   "tag": "FR-01",
+   "name": "Pharmacy fridge 1",
+   "system": "other",
+   "type": "Refrigerator",
+   "zone": "G-PH",
+   "condition": "unknown"
+  },
+  {
+   "tag": "FR-02",
+   "name": "Pharmacy fridge 2",
+   "system": "other",
+   "type": "Refrigerator",
+   "zone": "G-PH",
+   "condition": "unknown"
+  },
+  {
+   "tag": "RO-01",
+   "name": "Drinking water RO plant",
+   "system": "water",
+   "type": "RO plant",
+   "zone": "G-PL",
+   "rating": "500 L/h",
+   "condition": "unknown",
+   "monitor": false
+  },
+  {
+   "tag": "RP-01",
+   "name": "Raw water pump 1",
+   "system": "water",
+   "type": "Water pump",
+   "zone": "G-PL",
+   "condition": "unknown",
+   "monitor": false
+  },
+  {
+   "tag": "RP-02",
+   "name": "Raw water pump 2",
+   "system": "water",
+   "type": "Water pump",
+   "zone": "G-PL",
+   "condition": "unknown",
+   "monitor": false
+  }
+ ],
+ "panels": [
+  {
+   "tag": "GW-01",
+   "name": "Controller panel, new or existing to be decided",
+   "zone": "G-PL",
+   "status": "unknown"
+  },
+  {
+   "tag": "DDC-E",
+   "name": "Existing AHU controllers",
+   "zone": "1-AHU",
+   "status": "existing",
+   "notes": "Make label removed. Free channels unknown."
+  }
+ ],
+ "devices": [
+  {
+   "tag": "EM-E",
+   "description": "Energy meter",
+   "system": "electrical",
+   "zone": "G-EL",
+   "status": "unknown",
+   "asset": "MP-E",
+   "notes": "Existing meter has a dead display",
+   "panel": "GW-01"
+  },
+  {
+   "tag": "CO2-OPD",
+   "description": "Indoor air quality sensor",
+   "system": "air_quality",
+   "zone": "G-OPD",
+   "status": "new",
+   "spec": "CO2, output to be agreed",
+   "cable": {
+    "type": "2-core shielded 1.0 mm²"
+   },
+   "panel": "GW-01"
+  },
+  {
+   "tag": "TH-ICU",
+   "description": "Temperature humidity sensor",
+   "system": "air_quality",
+   "zone": "1-ICU",
+   "status": "new",
+   "cable": {
+    "type": "2-core shielded 1.0 mm²"
+   },
+   "panel": "GW-01"
+  },
+  {
+   "tag": "PD-ICU",
+   "description": "Room pressure monitor",
+   "system": "hvac",
+   "zone": "1-ICU",
+   "status": "new",
+   "cable": {
+    "type": "2-core shielded 1.0 mm²"
+   },
+   "panel": "GW-01"
+  },
+  {
+   "tag": "PD-ISO1",
+   "description": "Room pressure monitor",
+   "system": "hvac",
+   "zone": "1-ISO1",
+   "status": "existing",
+   "cable": {
+    "type": "2-core shielded 1.0 mm²"
+   },
+   "panel": "GW-01"
+  },
+  {
+   "tag": "PD-ISO2",
+   "description": "Room pressure monitor",
+   "system": "hvac",
+   "zone": "1-ISO2",
+   "status": "existing",
+   "cable": {
+    "type": "2-core shielded 1.0 mm²"
+   },
+   "panel": "GW-01"
+  },
+  {
+   "tag": "TE-FR1",
+   "description": "Fridge temperature sensor",
+   "system": "other",
+   "zone": "G-PH",
+   "status": "new",
+   "asset": "FR-01",
+   "cable": {
+    "type": "2-core shielded 1.0 mm²"
+   },
+   "panel": "GW-01"
+  },
+  {
+   "tag": "TE-FR2",
+   "description": "Fridge temperature sensor",
+   "system": "other",
+   "zone": "G-PH",
+   "status": "new",
+   "asset": "FR-02",
+   "cable": {
+    "type": "2-core shielded 1.0 mm²"
+   },
+   "panel": "GW-01"
+  },
+  {
+   "tag": "IF-UPS",
+   "description": "UPS alarm interface",
+   "system": "electrical",
+   "zone": "G-EL",
+   "status": "existing",
+   "asset": "UPS-01",
+   "cable": {
+    "type": "2-core shielded 1.0 mm²"
+   },
+   "panel": "GW-01"
+  }
+ ],
+ "points": [],
+ "findings": [
+  {
+   "system": "hvac",
+   "location": "Isolation room 2",
+   "observation": "Room pressure was positive, but staff say it should be negative",
+   "evidence": "Display read +1 Pa with the door closed. Room 1 read -4 Pa.",
+   "priority": "high",
+   "recommendation": "Tell infection control and the facility team today. Do not rely on the room for isolation until it is checked."
+  },
+  {
+   "system": "electrical",
+   "location": "Electrical room, UPS-01",
+   "observation": "UPS for ICU and OT shows a battery replacement alarm",
+   "evidence": "Alarm on the display, 22 min runtime shown",
+   "priority": "high",
+   "recommendation": "Ask the UPS service company to test and replace the batteries."
+  },
+  {
+   "system": "other",
+   "location": "ICU, MG-01",
+   "observation": "Medical vacuum showed a low warning",
+   "evidence": "Amber light. Biomedical team was told.",
+   "priority": "high",
+   "recommendation": "Biomedical team to confirm the cause and record the repair."
+  },
+  {
+   "system": "hvac",
+   "location": "AHU room, AHU-OT1",
+   "observation": "Filter pressure drop is higher than on the other OT unit",
+   "evidence": "Gauges read 310 Pa and 180 Pa",
+   "priority": "medium",
+   "recommendation": "Compare with the filter's final pressure drop and replace if due."
+  },
+  {
+   "system": "electrical",
+   "location": "Electrical room, MP-E",
+   "observation": "The panel meter has a dead display",
+   "evidence": "Seen from the closed panel",
+   "priority": "medium",
+   "recommendation": "Repair or replace the meter."
+  },
+  {
+   "system": "other",
+   "location": "Pharmacy",
+   "observation": "Fridge temperatures are written on paper",
+   "evidence": "Seen on site",
+   "priority": "medium",
+   "recommendation": "Log temperatures automatically with an alarm."
+  }
+ ],
+ "gaps": [
+  {
+   "item": "All cable lengths",
+   "why_it_matters": "The BOM cannot count cable",
+   "action": "Measure routes with the facility team",
+   "owner": "Surveyor"
+  },
+  {
+   "item": "New controller or existing DDC",
+   "why_it_matters": "It decides the panel and module cost",
+   "action": "Ask the BMS contractor for free channels",
+   "owner": "Client"
+  },
+  {
+   "item": "OT-1 airflow",
+   "why_it_matters": "6000 cfm is about 10,200 m³/h, but the plate says 7,500 m³/h",
+   "action": "Check the plate and measure the airflow",
+   "owner": "Client"
+  },
+  {
+   "item": "Corridor size",
+   "why_it_matters": "Not measured",
+   "action": "Get the floor plan",
+   "owner": "Client"
+  },
+  {
+   "item": "Where the UPS stands",
+   "why_it_matters": "Its room was not noted",
+   "action": "Confirm",
+   "owner": "Surveyor"
+  }
+ ]
+}

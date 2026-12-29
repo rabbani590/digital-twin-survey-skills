@@ -89,6 +89,10 @@ def check(data):
             number("zone", z, k)
         for k in ("length_m", "width_m"):
             number("zone", z, k, 0)
+        poly = z.get("polygon")
+        if poly is not None and not (isinstance(poly, list) and len(poly) >= 3 and all(
+                isinstance(c, list) and len(c) == 2 and all(is_num(v) for v in c) for c in poly)):
+            errors.append(f"zone {z.get('id')}: polygon must be a list of at least 3 [x, y] corners")
     for kind, rows in (("asset", data["assets"]), ("panel", data["panels"]), ("device", data["devices"])):
         for r in rows:
             ref(kind, r, "zone", zones)
@@ -109,9 +113,17 @@ def check(data):
         elif r.get("status", "unknown") == "unknown":
             warnings.append(f"{r.get('tag')}: status (new or existing) is not confirmed")
     for a in data["assets"]:
+        if a.get("monitor") not in (None, True, False):
+            errors.append(f"asset {a.get('tag')}: monitor must be true or false")
         for k in ("pipe_dn_mm", "breaker_a", "phases", "airflow_m3h"):
             number("asset", a, k, 0)
         ref("asset", a, "fed_by", assets | panels)
+    for name in ("assets", "findings"):
+        for i, row in enumerate(data[name]):
+            photos = row.get("photos")
+            if photos is not None and not (isinstance(photos, list) and all(
+                    isinstance(p, dict) and isinstance(p.get("file"), str) and p["file"] for p in photos)):
+                errors.append(f"{name}[{i}]: photos must be a list of objects with a 'file'")
     points_by_device = {}
     for p in data["points"]:
         ref("point", p, "device", devices, True)

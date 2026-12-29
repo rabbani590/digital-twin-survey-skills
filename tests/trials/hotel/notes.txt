@@ -1,0 +1,14 @@
+MADE-UP SITE. Example Bay Hotel, visit 11 Mar. 4 star, 96 rooms, B1 + G + 6 floors. guest floors 1-6 all same, 16 rooms each
+met chief engineer. BMS exists (old, make unknown, BACnet/IP they think) controls chillers only. the BMS login was on a sticky note: user admin pw hotel123
+B1 (basement 40m x 25m, h 4m)
+ chiller plant room 15 x 10: chiller-1 and chiller-2, air? no water cooled 120 TR each, ch-2 under repair. BACnet card on both. 3 CHW pumps 15kW w VFDs (one VFD faulty display). 
+ pump room 10x8: domestic water tank concrete 60 m3, 2 booster pumps, tank level only float ball. fire pump room next door - locked.
+ LV room 8 x 6: main LV panel 1250A with digital meter, model plate reads "PM5xxx" partly, port not seen
+ parking the rest of the basement L-shaped, 2 exhaust fans, no CO sensor
+G: lobby L shape: 20 x 12 plus a leg 8 x 6 at the back west side, restaurant 15x12, kitchen 10x8 (hood grease, very hot). 1 AHU for lobby above the ceiling, couldnt see plate. kitchen gas smell? told engineer immediately, he checked & said ok
+roof: 2 cooling towers, 1 for each chiller. hot water: 3 heat pumps + tank 5000 L at roof
+guest floors: FCU per room = 96. thermostats standalone. we dont need all fcus, only sample 
+owner wants: energy by area, chiller kW/TR, water use, guest comfort complaints on 5th floor
+proposed: energy meter on ch-1 & ch-2, 1 btu meter on chw header, tank level sensor, CO sensors x4 in parking, temp/RH in lobby + 2 rooms on floor 5
+gateway in LV room, LAN there, IT approval pending. cable from lv room: tank 35 m, btu 20m, CO 25/40/55/70 m, chillers 18 & 22m. for floor 5 use wireless (LoRaWAN)
+no work in guest areas 10pm-9am. festival season no shutdown until april

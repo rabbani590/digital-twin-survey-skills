@@ -5,12 +5,44 @@ Usage: python3 survey_report.py survey.json --check
        python3 survey_report.py survey.json report.docx
 """
 import argparse
+import io
+import pathlib
 import sys
 
 import survey_common as sc
 
 NAMES = {"electrical": "Electrical", "water": "Water", "hvac": "HVAC", "air_quality": "Air quality", "other": "Other"}
 ORDER = {"high": 0, "medium": 1, "low": 2}
+
+
+def open_data(warnings):
+    """Group the checks in plain words, so one gap across ten devices is one line."""
+    kinds = (("status (new or existing)", "New or existing not confirmed"), ("no points", "Signals not listed yet"),
+             ("no cable recorded", "Cable not recorded"), ("cable length", "Cable length not measured"),
+             ("no panel assigned", "Panel not chosen"), ("no zone", "Room not recorded"), ("no protocol", "Protocol not recorded"))
+    groups, other = {}, []
+    for w in warnings:
+        who, _, what = w.partition(": ")
+        name = next((n for key, n in kinds if key in what), None)
+        if name:
+            groups.setdefault(name, []).append(who.split()[-1])
+        else:
+            other.append(w[0].upper() + w[1:])
+    return [f"{n}: {', '.join(t)}" for n, t in groups.items()] + other
+
+
+def picture(path):
+    """Return the photo as a small JPEG with no location or camera data."""
+    from PIL import Image, ImageOps
+    with Image.open(path) as im:
+        im = ImageOps.exif_transpose(im).convert("RGB")
+        im.thumbnail((1400, 1400))
+        clean = Image.new("RGB", im.size)
+        clean.paste(im)
+    out = io.BytesIO()
+    clean.save(out, "JPEG", quality=82)
+    out.seek(0)
+    return out, clean.size
 
 
 def main():
@@ -86,8 +118,10 @@ def main():
     high = [f for f in findings if f.get("priority") == "high"]
     counts = f"The survey recorded {len(data['assets'])} assets, {len(findings)} findings ({len(high)} high priority) and {len(data['gaps'])} open gaps."
     doc.add_paragraph(counts)
+    if high:
+        doc.add_paragraph("Act on these first:")
     for f in high:
-        doc.add_paragraph(f"{f.get('location') or 'Location not recorded'}: {f.get('recommendation') or f.get('observation')}", style="List Bullet")
+        doc.add_paragraph(f"{f.get('location') or 'Location not recorded'}: {'. '.join(str(f[k]).rstrip('.') for k in ('observation', 'recommendation') if f.get(k))}.", style="List Bullet")
 
     doc.add_heading("Scope and limits", 1)
     doc.add_paragraph(pr.get("scope") or "The scope was not recorded.")
@@ -99,7 +133,7 @@ def main():
     doc.add_heading("Areas surveyed", 1)
     table(["Area", "Floor", "Size (m)"],
           [[z.get("name", z["id"]), floors[z["floor"]].get("name", z["floor"]),
-            f"{z['length_m']:g} x {z['width_m']:g}" if sc.is_num(z.get("length_m")) and sc.is_num(z.get("width_m")) else None]
+            "Not rectangular" if z.get("polygon") else f"{z['length_m']:g} x {z['width_m']:g}" if sc.is_num(z.get("length_m")) and sc.is_num(z.get("width_m")) else None]
            for z in data["zones"]], [7, 6, 4])
 
     doc.add_heading("Systems", 1)
@@ -111,7 +145,9 @@ def main():
         doc.add_heading(NAMES[system], 2)
         if assets:
             table(["Tag", "Asset", "Location", "Rating", "Condition", "Notes"],
-                  [[x["tag"], x.get("name"), place(x), x.get("rating"), x.get("condition"), x.get("notes") or "-"] for x in assets],
+                  [[x["tag"], x.get("name"), place(x), x.get("rating"), x.get("condition"),
+                    ". ".join(n.rstrip(".") for n in (x.get("notes"), "Recorded only" if x.get("monitor") is False else None) if n) or "-"]
+                   for x in assets],
                   [2.2, 3.6, 3.6, 2.4, 2, 3.2])
         if devices:
             doc.add_paragraph("Monitoring and control devices")
@@ -132,16 +168,47 @@ def main():
         doc.add_heading("Signals by panel", 1)
         table(["Panel", *sc.SIGNALS], [[p, *(str(v[s]) for s in sc.SIGNALS)] for p, v in c.items()], [5, 2.4, 2.4, 2.4, 2.4, 2.4])
 
+    photos = [(f.get("location") or "Finding", p) for f in findings for p in f.get("photos") or []]
+    photos += [(x["tag"], p) for x in data["assets"] for p in x.get("photos") or []]
+    left_out = []
+    if photos:
+        base = pathlib.Path(a.survey).resolve().parent
+        shown = []
+        for where, p in photos:
+            path = (base / p["file"]).resolve()
+            if not path.is_relative_to(base):
+                left_out.append(f"{p['file']}: outside the survey folder")
+                continue
+            try:
+                shown.append((where, p, *picture(path)))
+            except ImportError:
+                sys.exit("Pillow is needed for photos: pip install pillow")
+            except OSError:
+                left_out.append(f"{p['file']}: missing or not a readable image")
+        if shown:
+            doc.add_heading("Photos", 1)
+        for where, p, image, (w, h) in shown:
+            scale = min(12 / w, 9 / h)
+            para = doc.add_paragraph()
+            para.paragraph_format.keep_with_next = True
+            para.add_run().add_picture(image, width=Cm(w * scale))
+            doc.add_paragraph(f"{where}: {p.get('caption') or p['file']}")
+
     doc.add_heading("Open items", 1)
     rows = [[g.get("item"), g.get("why_it_matters"), g.get("action"), g.get("owner")] for g in data["gaps"]]
     if rows:
         table(["Gap", "Why it matters", "Action", "Owner"], rows, [4.4, 5, 5, 2.6])
     if warnings:
         doc.add_paragraph("Survey data still to complete:")
-        for w in warnings:
-            doc.add_paragraph(w[0].upper() + w[1:], style="List Bullet")
-    if not rows and not warnings:
+        for w in open_data(warnings):
+            doc.add_paragraph(w, style="List Bullet")
+    if not rows and not warnings and not left_out:
         doc.add_paragraph("There are no open items.")
+    if left_out:
+        doc.add_paragraph("Photos not included:")
+        for t in left_out:
+            doc.add_paragraph(t, style="List Bullet")
+            print("WARNING photo", t, file=sys.stderr)
     doc.save(a.output)
     print(f"Wrote {a.output}: {len(data['assets'])} assets, {len(findings)} findings, {len(data['gaps'])} gaps, {len(warnings)} warning(s)")
 

@@ -15,7 +15,13 @@ This skill has two uses: giving the surveyor a checklist before the visit, and p
    - Factory, plant, warehouse, farm or utility: [references/industries.md](references/industries.md)
    - Any other building, including hospitals: [references/buildings.md](references/buildings.md)
 4. For a mixed site, combine the matching rows. For a type that is not listed, use "Any other site" at the end of either file.
-5. Give the user one checklist they can tick off, with only the parts that apply. Put access limits and safety rules first.
+5. Build one printable checklist with only the parts that apply. `--list` shows the site types, and `--site` can be repeated for a mixed site:
+
+   ```bash
+   python3 <skill folder>/scripts/survey_checklist.py checklist.docx --site "Dairy" --systems electrical water hvac
+   ```
+
+   Add questions that only this site needs, such as a complaint the client mentioned. If someone asks where a rule comes from, use [references/sources.md](references/sources.md).
 
 Record the broad type in `site_type` and the exact type in `site_subtype`.
 
@@ -37,7 +43,7 @@ Record the broad type in `site_type` and the exact type in `site_subtype`.
    python3 <skill folder>/scripts/survey_report.py survey.json site-survey-report.docx
    ```
 
-   This needs `python-docx`. Open the result and check it before you hand it over.
+   This needs `python-docx`, and `pillow` when there are photos. Open the result and check it before you hand it over.
 6. **Hand over** the report and `survey.json`. Tell the user the high priority findings and the open gaps.
 
 ## Rules for the content
@@ -45,11 +51,15 @@ Record the broad type in `site_type` and the exact type in `site_subtype`.
 - Keep what was seen apart from what is assumed. Observations need evidence, such as a photo name, a reading or "seen from the closed panel door".
 - Never invent a tag, rating, reading, size, model or date. Leave the field out and add a line to `gaps`.
 - If the site has no tags, create simple ones such as `P-01`, and say in `design.assumptions` that they are temporary.
+- Set `monitor` on each asset to what the client decided: `true` for connect, `false` for leave alone. A locked room, a machine under vendor control or "maybe later" is not a yes. The IO summary and BOM grow with every asset they may touch.
+- Record the devices the client asked for, not every device that could be useful. Put other ideas in `findings` or `gaps`. If the client wants something but no device was proposed for it, add a gap.
+- Convert feet, inches, cfm and similar units to the units of the format, and say so in `design.assumptions`.
+- Attach photos through `photos`. The report shrinks them and removes camera and location data. Look at each one first, and leave out any that show people, names, screens with personal data or passwords.
 - When two sources disagree, record both in a finding. Do not choose one silently.
 - Use priority `high` for a safety risk, a likely service failure or something that blocks the project. Use `medium` for work needed for the twin, and `low` for improvements.
 - Write `project.summary` for a manager in two to four sentences: what is on site, its condition, and what the twin needs.
 - Do not state that a site complies with a law, code or standard. A survey can only record what needs a qualified check.
-- Leave patient details, staff names, passwords and network addresses out of the file, even when a photo shows them.
+- Leave patient details, staff names, passwords and network addresses out of the file, even when a photo or the notes show them. If a password was on display, record only that it was, as a finding.
 
 ## Safety
 

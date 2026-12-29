@@ -1,0 +1,17 @@
+MADE-UP SITE. Example Dye House, visit 4 March, surveyor A. Example. came 9am, dyeing running, 3 shifts, closed only on sunday
+client says power bill is too high + water. no drawings available
+
+MAIN HALL ground floor approx 120 ft x 60 ft, height 20ish ft. utility shed next to it on east side, 40 x 60 ft. small elec room inside shed NE corner 12x10 ft
+- LT panel in elec room, nameplate 1000 A?? but client electrician said 800A incomer. front has a multifunction meter (Modbus RS485 written on it, make not readable) not connected to anything. reading 412 kW at 10:20
+- APFC panel next to it
+- steam boiler 3 TPH, wood fired, in the shed. pressure gauge 7.5 bar. no steam meter. make-up water tank next to boiler no level indicator, operator looks inside
+- 2 screw compressors 37 kW each, comp 2 was off (standby). both have display w/ RS485 port says the operator. receiver tank. gauge 6.8 bar. air leak sound near dyeing m/c 3
+- dyeing machines 1 to 6 in main hall, each has own PLC (vendor locked). dont touch per manager
+- borewell pump 7.5 HP outside shed, starter w/ selector, no meter. water comes 4 inch GI pipe to shed. pipe seems half full sometimes (noise)
+- ETP outside north side, not allowed to go in today, permit
+- humidification plant for hall: "maybe later"
+wants: energy meter on panel read, borewell flow meter, steam flow meter if possible, boiler tank level, compressor data
+new gateway panel in elec room, 230V there, mobile signal 2 bars. wifi no
+cable: pump to elec room 45 m walked. boiler tank to elec room about 80 ft. compressors 30 ft & 40 ft
+hall is hot + lint everywhere, wet floor
+photo 001 lt panel, 002 mfm, 003 comp1, 004 leak area

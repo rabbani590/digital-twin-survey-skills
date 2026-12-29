@@ -1,0 +1,414 @@
+{
+ "project": {
+  "name": "Example Dye House survey",
+  "client": "Example Dye House",
+  "site": "Example Dye House (made-up site)",
+  "site_type": "manufacturing",
+  "site_subtype": "Textile and garment",
+  "survey_date": "4 March (year not noted)",
+  "surveyor": "A. Example",
+  "example": true,
+  "network": [
+   "cellular"
+  ],
+  "access_limits": [
+   "Shutdown only on Sunday",
+   "Do not touch or connect to the dyeing machine controllers",
+   "The effluent plant needs an entry permit"
+  ],
+  "scope": "Visual survey of the main hall, utility shed and electrical room. The effluent plant was not visited.",
+  "summary": "The dye house runs three shifts and wants lower electricity and water cost. It has an unread power meter, two compressors, a wood-fired boiler and an unmetered borewell pump. A small set of meters and one gateway panel would cover the main costs."
+ },
+ "design": {
+  "assumptions": [
+   "Dimensions were noted in feet, are approximate, and were converted to metres.",
+   "Tags are temporary. The site did not have its own.",
+   "North is along the building width."
+  ]
+ },
+ "floors": [
+  {
+   "id": "GF",
+   "name": "Ground floor",
+   "elevation_m": 0,
+   "height_m": 6.1
+  }
+ ],
+ "zones": [
+  {
+   "id": "HALL",
+   "floor": "GF",
+   "name": "Main hall",
+   "x": 0,
+   "y": 0,
+   "length_m": 36.6,
+   "width_m": 18.3
+  },
+  {
+   "id": "SHED",
+   "floor": "GF",
+   "name": "Utility shed",
+   "polygon": [
+    [
+     36.6,
+     0
+    ],
+    [
+     48.8,
+     0
+    ],
+    [
+     48.8,
+     15.2
+    ],
+    [
+     45.1,
+     15.2
+    ],
+    [
+     45.1,
+     18.3
+    ],
+    [
+     36.6,
+     18.3
+    ]
+   ]
+  },
+  {
+   "id": "ELEC",
+   "floor": "GF",
+   "name": "Electrical room",
+   "x": 45.1,
+   "y": 15.2,
+   "length_m": 3.7,
+   "width_m": 3.1
+  },
+  {
+   "id": "YARD",
+   "floor": "GF",
+   "name": "Outside, borewell pump"
+  }
+ ],
+ "assets": [
+  {
+   "tag": "LT-01",
+   "name": "LT panel",
+   "system": "electrical",
+   "type": "LT panel",
+   "zone": "ELEC",
+   "condition": "unknown",
+   "notes": "Rating unclear: nameplate 1000 A, client's electrician said 800 A",
+   "photos": [
+    {
+     "file": "photos/001-panel.jpg",
+     "caption": "LT panel"
+    }
+   ]
+  },
+  {
+   "tag": "APFC-01",
+   "name": "APFC panel",
+   "system": "electrical",
+   "type": "APFC panel",
+   "zone": "ELEC",
+   "condition": "unknown"
+  },
+  {
+   "tag": "BLR-01",
+   "name": "Steam boiler",
+   "system": "other",
+   "type": "Steam boiler",
+   "zone": "SHED",
+   "rating": "3 TPH, wood fired",
+   "condition": "unknown",
+   "notes": "Gauge read 7.5 bar"
+  },
+  {
+   "tag": "BT-01",
+   "name": "Boiler make-up water tank",
+   "system": "water",
+   "type": "Water tank",
+   "zone": "SHED",
+   "condition": "unknown",
+   "notes": "No level indicator"
+  },
+  {
+   "tag": "AC-01",
+   "name": "Screw compressor 1",
+   "system": "other",
+   "type": "Air compressor",
+   "zone": "SHED",
+   "rating": "37 kW",
+   "condition": "unknown"
+  },
+  {
+   "tag": "AC-02",
+   "name": "Screw compressor 2",
+   "system": "other",
+   "type": "Air compressor",
+   "zone": "SHED",
+   "rating": "37 kW",
+   "condition": "unknown",
+   "notes": "Off, on standby"
+  },
+  {
+   "tag": "AR-01",
+   "name": "Air receiver",
+   "system": "other",
+   "type": "Air receiver",
+   "zone": "SHED",
+   "condition": "unknown",
+   "notes": "Gauge read 6.8 bar"
+  },
+  {
+   "tag": "DM-01",
+   "name": "Dyeing machine 1",
+   "system": "other",
+   "type": "Process machine with PLC",
+   "zone": "HALL",
+   "condition": "unknown",
+   "notes": "Own controller, locked by the vendor",
+   "monitor": false
+  },
+  {
+   "tag": "DM-02",
+   "name": "Dyeing machine 2",
+   "system": "other",
+   "type": "Process machine with PLC",
+   "zone": "HALL",
+   "condition": "unknown",
+   "notes": "Own controller, locked by the vendor",
+   "monitor": false
+  },
+  {
+   "tag": "DM-03",
+   "name": "Dyeing machine 3",
+   "system": "other",
+   "type": "Process machine with PLC",
+   "zone": "HALL",
+   "condition": "unknown",
+   "notes": "Own controller, locked by the vendor",
+   "monitor": false
+  },
+  {
+   "tag": "DM-04",
+   "name": "Dyeing machine 4",
+   "system": "other",
+   "type": "Process machine with PLC",
+   "zone": "HALL",
+   "condition": "unknown",
+   "notes": "Own controller, locked by the vendor",
+   "monitor": false
+  },
+  {
+   "tag": "DM-05",
+   "name": "Dyeing machine 5",
+   "system": "other",
+   "type": "Process machine with PLC",
+   "zone": "HALL",
+   "condition": "unknown",
+   "notes": "Own controller, locked by the vendor",
+   "monitor": false
+  },
+  {
+   "tag": "DM-06",
+   "name": "Dyeing machine 6",
+   "system": "other",
+   "type": "Process machine with PLC",
+   "zone": "HALL",
+   "condition": "unknown",
+   "notes": "Own controller, locked by the vendor",
+   "monitor": false
+  },
+  {
+   "tag": "BP-01",
+   "name": "Borewell pump",
+   "system": "water",
+   "type": "Borewell pump",
+   "zone": "YARD",
+   "rating": "7.5 HP",
+   "pipe_dn_mm": 100,
+   "medium": "water",
+   "condition": "unknown"
+  }
+ ],
+ "panels": [
+  {
+   "tag": "GW-01",
+   "name": "Gateway panel",
+   "zone": "ELEC",
+   "status": "new",
+   "power_available": "230 V"
+  }
+ ],
+ "devices": [
+  {
+   "tag": "MFM-01",
+   "description": "Multifunction meter",
+   "system": "electrical",
+   "zone": "ELEC",
+   "status": "existing",
+   "asset": "LT-01",
+   "protocol": "Modbus RTU",
+   "cable": {
+    "type": "RS-485 shielded twisted pair"
+   },
+   "panel": "GW-01"
+  },
+  {
+   "tag": "CI-01",
+   "description": "Compressor controller interface",
+   "system": "other",
+   "zone": "SHED",
+   "status": "existing",
+   "asset": "AC-01",
+   "protocol": "Modbus RTU",
+   "cable": {
+    "type": "RS-485 shielded twisted pair",
+    "length_m": 9.1
+   },
+   "notes": "Port reported by the operator, not seen",
+   "panel": "GW-01"
+  },
+  {
+   "tag": "CI-02",
+   "description": "Compressor controller interface",
+   "system": "other",
+   "zone": "SHED",
+   "status": "existing",
+   "asset": "AC-02",
+   "protocol": "Modbus RTU",
+   "cable": {
+    "type": "RS-485 shielded twisted pair",
+    "length_m": 12.2
+   },
+   "notes": "Port reported by the operator, not seen",
+   "panel": "GW-01"
+  },
+  {
+   "tag": "FM-01",
+   "description": "Water flow meter",
+   "system": "water",
+   "zone": "YARD",
+   "status": "new",
+   "asset": "BP-01",
+   "spec": "DN100, pulse or Modbus output, type to suit a pipe that may not run full",
+   "cable": {
+    "type": "2-core shielded 1.0 mm²",
+    "length_m": 45
+   },
+   "panel": "GW-01"
+  },
+  {
+   "tag": "SF-01",
+   "description": "Steam flow meter",
+   "system": "other",
+   "zone": "SHED",
+   "status": "unknown",
+   "asset": "BLR-01",
+   "panel": "GW-01"
+  },
+  {
+   "tag": "LT-BT01",
+   "description": "Tank level sensor",
+   "system": "water",
+   "zone": "SHED",
+   "status": "new",
+   "asset": "BT-01",
+   "spec": "4-20 mA",
+   "cable": {
+    "type": "2-core shielded 1.0 mm²",
+    "length_m": 24.4
+   },
+   "panel": "GW-01"
+  }
+ ],
+ "points": [],
+ "findings": [
+  {
+   "system": "electrical",
+   "location": "Electrical room, LT-01",
+   "observation": "Main panel rating is unclear: 1000 A or 800 A",
+   "evidence": "Nameplate and client's electrician disagree",
+   "priority": "high",
+   "recommendation": "A qualified electrician should confirm the incomer rating before any CT is chosen."
+  },
+  {
+   "system": "electrical",
+   "location": "Electrical room, LT-01",
+   "observation": "A multifunction meter is fitted but nothing reads it",
+   "evidence": "Meter showed 412 kW at 10:20",
+   "priority": "medium",
+   "recommendation": "Read this meter over RS-485 instead of buying a new one.",
+   "photos": [
+    {
+     "file": "photos/002-meter.jpg",
+     "caption": "Existing multifunction meter"
+    }
+   ]
+  },
+  {
+   "system": "water",
+   "location": "Outside, BP-01",
+   "observation": "The 4 inch pipe may not run full",
+   "evidence": "Noise in the pipe during the visit",
+   "priority": "high",
+   "recommendation": "Check the pipe and choose the flow meter position and type after that."
+  },
+  {
+   "system": "other",
+   "location": "Main hall, near dyeing machine 3",
+   "observation": "Compressed air leak",
+   "evidence": "Leak sound during the visit",
+   "priority": "medium",
+   "recommendation": "Ask maintenance to find and repair the leak."
+  },
+  {
+   "system": "water",
+   "location": "Utility shed, BT-01",
+   "observation": "The boiler tank has no level indicator",
+   "evidence": "Operator looks inside to check",
+   "priority": "medium",
+   "recommendation": "Fit a level sensor with a low level alarm."
+  }
+ ],
+ "gaps": [
+  {
+   "item": "Main breaker rating",
+   "why_it_matters": "CT size and cost depend on it",
+   "action": "Confirm 800 A or 1000 A",
+   "owner": "Client electrician"
+  },
+  {
+   "item": "Make and register list of MFM-01",
+   "why_it_matters": "Needed to read the meter",
+   "action": "Photograph the rear label during a Sunday shutdown",
+   "owner": "Client electrician"
+  },
+  {
+   "item": "Steam flow meter",
+   "why_it_matters": "Client wants it only if possible",
+   "action": "Decide after checking pipe size and shutdown",
+   "owner": "Client"
+  },
+  {
+   "item": "Humidification plant",
+   "why_it_matters": "Client said maybe later",
+   "action": "Leave out of this phase",
+   "owner": "Client"
+  },
+  {
+   "item": "Effluent plant",
+   "why_it_matters": "Not visited",
+   "action": "Arrange a permit",
+   "owner": "Client"
+  },
+  {
+   "item": "Position of all equipment",
+   "why_it_matters": "The 3D page can only show approximate positions",
+   "action": "Mark items on a sketch",
+   "owner": "Surveyor"
+  }
+ ]
+}
