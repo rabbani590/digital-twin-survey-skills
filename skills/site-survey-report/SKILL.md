@@ -43,7 +43,7 @@ When someone asks "what did we miss?" or sends notes during the visit:
 
 ## After the visit
 
-1. **Read everything supplied.** Look at each photo and file. Read nameplates from photos only when they are legible.
+1. **Read everything supplied.** Look at each photo and file. For more than about ten photos, use the `photo-reader` skill if it is installed. Read nameplates from photos only when they are legible.
 2. **Create `survey.json`.** Follow [references/survey-format.md](references/survey-format.md). You can start from [assets/survey-template.json](assets/survey-template.json).
 3. **Check it.** From the folder that holds `survey.json`, run:
 

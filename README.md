@@ -11,6 +11,7 @@ Claude skills that turn a building or plant survey into the documents a digital 
 | [full-package](skills/full-package) | All five documents in one request, sorted into a folder for the client and one for your team |
 | [company-setup](skills/company-setup) | Your logo, document numbers, colour, font, preferred makes and controller sizes, saved once and used by every skill |
 | [site-survey-report](skills/site-survey-report) | A printable checklist before the visit for 35 industries and building types, a "what did we miss?" list while you are on site, and a Word report with photos, a metering schedule and a flow diagram after it |
+| [photo-reader](skills/photo-reader) | An equipment list from your site photos and nameplates, with everything unreadable marked |
 | [io-summary](skills/io-summary) | An Excel IO list with totals by panel, spare capacity and module counts, with standard points for 89 equipment types |
 | [bom-preparation](skills/bom-preparation) | An Excel bill of materials that shows where each quantity came from, a price request list and a copy for the client. Options, replaced meters and items on hold are kept apart. Your company's makes, controllers and settings can be saved |
 | [digital-twin-3d](skills/digital-twin-3d) | One offline HTML page with a 3D view of rooms, equipment and sensors, for one or several buildings, with optional readings |
@@ -91,6 +92,13 @@ You can also start at any step. If there is no survey file yet, Claude makes one
 - "Here are my notes so far. What did we miss before we leave?"
 - "Which photos and sizes do we still need, room by room?"
 - "Give me a walk list for the second visit."
+
+### Photos and nameplates
+
+- "Read these nameplate photos and make an equipment list in Excel."
+- "Here is a folder of site photos. Add what you see to the survey."
+- "Which of these photos are too blurred to read, so we can take them again?"
+- "Which meters in these photos have a dead display?"
 
 ### Survey report
 
