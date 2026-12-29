@@ -82,11 +82,12 @@ def network_sheets(wb, data, nets, spare, listed):
         rows = []
         for i, r in enumerate(modbus, end + 4):
             chars, bits = (24, 11) if r["protocol"] == "Modbus RTU" else (36, 10)  # both messages, with the RTU pauses, for one two-register value
-            rows.append([f"{r['panel']}, {r['protocol']}" + (f", through {r['read_through']}" if r["read_through"] else ""), r["points"], r["trunks"],
-                         Formula(f"=ROUNDUP(B{i}/C{i},0)*({chars}*{bits}/$B$6+$B$7/1000)"), Formula(f'=IF(D{i}>$B$4,"Too slow: add a trunk, raise the speed or read less often","Fits in the reading interval")')])
-        last = table(ws, end + 3, ["Trunk", "Points", "Trunks", "Seconds", "Result"], rows)
+            rows.append([f"{r['panel']}, {r['protocol']}" + (f", through {r['read_through']}" if r["read_through"] else ""), r["points"], r["trunks"], r["busiest_points"],
+                         Formula(f"=D{i}*({chars}*{bits}/$B$6+$B$7/1000)"), Formula(f'=IF(E{i}>$B$4,"Too slow: add a trunk, raise the speed or read less often","Fits in the reading interval")')])
+        last = table(ws, end + 3, ["Trunk", "Points", "Trunks", "Points on the fullest trunk", "Seconds", "Result"], rows)
         for r in range(end + 4, last):
-            ws.cell(r, 4).number_format = "0.0"
+            ws.cell(r, 5).number_format = "0.0"
+        put(ws, last, 1, "The survey does not say which device is on which trunk, so the devices are shared as evenly as possible. A less even split is slower.", wrap=False)
     page(ws)
 
     comm = [r for r in listed if r[8] == "COMM"]

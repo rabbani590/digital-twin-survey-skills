@@ -442,6 +442,11 @@ def check(data):
         errors.append("design.control_rules must be a list of objects with 'assets', a list of tags")
     else:
         errors.extend(f"design.control_rules: '{t}' is not defined" for r in rules for t in r["assets"] if t not in assets and t not in devices)
+    readers = {}
+    for d in data["devices"]:
+        for t in (d.get("reads") or []) if in_base(d) and isinstance(d.get("reads"), list) else []:
+            readers.setdefault(str(t), []).append(str(d.get("tag")))
+    warnings.extend(f"device {t}: read by {' and '.join(by)}. Only {by[-1]} is used, so correct the 'reads' lists" for t, by in readers.items() if len(by) > 1)
     for k in ("spare_percent", "cable_wastage_percent"):
         if design.get(k) is not None and (not is_num(design[k]) or design[k] < 0):
             errors.append(f"design.{k} must be zero or more")

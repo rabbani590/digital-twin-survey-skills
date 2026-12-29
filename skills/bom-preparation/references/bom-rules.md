@@ -150,7 +150,7 @@ Checked in December 2026. These sources support the kind of item and, where stat
 | `company`, `currency` | Shown in the workbook |
 | `spare_percent`, `cable_wastage_percent`, `module_channels` | Used when the survey's `design` section leaves them out. A project value wins, and values in an IO summary workbook win over both |
 | `controller_frames` | The company's controllers: `name`, channels (`AI`, `AO`, `DI`, `DO`, `universal`) and `expansion` with `max`. Universal channels count as inputs. Add `"universal_outputs": true` only if the maker says they can also be outputs. The BOM then picks one frame per panel instead of separate modules |
-| `controller_frames`, network part | Optional: `serial_ports`, `max_devices`, `max_comm_points` and `protocols` (a list), from the datasheet. The BOM then refuses a controller that cannot carry the network devices, and says why in the Controller Sizing sheet |
+| `controller_frames`, network part | Optional: `serial_ports`, `max_devices`, `max_comm_points` and `protocols` (a list), from the datasheet. The BOM then refuses a controller that cannot carry the network devices, and says why in the Controller Sizing sheet. When a figure that matters is missing here, the controller waits on Confirm first, and one with complete figures is chosen before it |
 | `models` | Makes and models that the company uses, each with its source. See section 8 |
 | `labels_per_cable` | Default 2, one at each end |
 | `labour_norms`, `coordination_percent`, `hours_per_day` | Hours for each device that matches `match`, for the Man-hours sheet. No norms are shipped |
@@ -193,7 +193,7 @@ When the user asks for a recommendation and gives no list, look up the makers' o
 - **Accessory, allowance:** follows a counting rule in section 1.
 - **Confirm before the order:** a size, a length or a decision is missing.
 
-The lump sum for installation is left out here, because each item has its own installation rate. An unmeasured quantity reads "Rate only" and adds nothing to the total. Rates stay empty unless prices are given.
+The lump sum for installation is left out here, because each item has its own installation rate. An unmeasured quantity reads "Rate only" and adds nothing to the total. Rates stay empty unless prices are given. The form counts its empty rate cells, so write 0 where a rate does not apply.
 
 ## 10. Power, cables and network checks
 

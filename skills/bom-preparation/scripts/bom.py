@@ -26,7 +26,9 @@ import json
 import math
 import pathlib
 import re
+import shutil
 import sys
+import tempfile
 
 import boq
 import company_profile as cp
@@ -56,7 +58,7 @@ COUNTED = ["Terminal block", "24 V DC power cable for bus sensors", "Fire stoppi
 
 
 def norm(*parts):
-    return tuple(" ".join(str(p or "").lower().split()).lstrip("'") for p in parts)
+    return tuple(" ".join(str(p or "").lower().split()).lstrip("' ") for p in parts)
 
 
 def line(category, description, spec, qty, unit, status, basis, note=""):
@@ -167,7 +169,7 @@ def controller_plan(data, counts, spare, frames):
         served = list(dict.fromkeys(str(assets.get(d.get("asset"), {}).get("name") or d.get("asset")) for d in data["devices"] if (d.get("panel") or "UNASSIGNED") == tag and d.get("asset")))
         row = {"panel": tag, "place": zones.get(p.get("zone"), {}).get("name") or "", "serves": served, "points": dict(c), "need": need,
                "frame": "", "spec": "", "expansions": 0, "expansion_spec": "", "free": None, "supply": p.get("power_available"),
-               "network": needs.get(tag), "refused": [], "formula": "; ".join(f"{s}: {c[s]} x {1 + spare / 100:g} = {need[s]}" for s in sc.HARDWIRED if c[s])}
+               "network": needs.get(tag), "refused": [], "unverified": [], "formula": "; ".join(f"{s}: {c[s]} x {1 + spare / 100:g} = {need[s]}" for s in sc.HARDWIRED if c[s])}
         wired = any(c[s] for s in sc.HARDWIRED)
         if wired or needs.get(tag):
             fits = []
@@ -189,7 +191,9 @@ def controller_plan(data, counts, spare, frames):
                         fits.append((n, total, f, total - sum(c[s] for s in sc.HARDWIRED)))
                         break
             if fits:
-                n, _, f, free = min(fits, key=lambda x: (x[1], x[0]))
+                unknown = lambda f: en.frame_unknowns(f, needs[tag]) if tag in needs else []
+                n, _, f, free = min(fits, key=lambda x: (bool(unknown(x[2])), x[1], x[0]))  # one that is known to carry the network comes first
+                row["unverified"] = unknown(f)
                 show = lambda x: ", ".join(f"{x[s]} {s}" for s in (*sc.HARDWIRED, "universal") if x.get(s))
                 row.update(frame=f["name"], spec=show(f), expansions=n, expansion_spec=show(f.get("expansion") or {}), free=free)
         rows.append(row)
@@ -311,9 +315,11 @@ def survey_lines(data, counts, spare, channels, assumed, drum=0, frames=(), mode
     for name, rows in chosen.items():
         guess = any(assumed.get((r["panel"], s)) or open_points.get((r["panel"], s)) for r in rows for s in sc.HARDWIRED)
         old_panel = [r["panel"] for r in rows if r["panel"] not in panels or not is_new(panels[r["panel"]])]
-        lines.append(line(IO, name, rows[0]["spec"], len(rows), "No.", CONFIRM if guess or old_panel else SURVEY, sc.compress_tags(r["panel"] for r in rows),
+        open_facts = list(dict.fromkeys(w for r in rows for w in r["unverified"]))
+        lines.append(line(IO, name, rows[0]["spec"], len(rows), "No.", CONFIRM if guess or old_panel or open_facts else SURVEY, sc.compress_tags(r["panel"] for r in rows),
                           "Smallest listed controller that holds the points and spare. See the Controllers sheet." +
-                          (f" Check the existing controller first: {sc.compress_tags(old_panel)}." if old_panel else "")))
+                          (f" Check the existing controller first: {sc.compress_tags(old_panel)}." if old_panel else "") +
+                          (f" Not in the company settings, so check the datasheet for the network devices: {', '.join(open_facts)}." if open_facts else "")))
         n = sum(r["expansions"] for r in rows)
         if n:
             lines.append(line(IO, f"Expansion module for {name}", rows[0]["expansion_spec"], n, "No.", CONFIRM if guess or old_panel else SURVEY,
@@ -534,7 +540,7 @@ def allowance_lines(data, counts, spare, rules):
                           "; ".join(f"{k[0]} {k[1]}: {count(len(v), 'device')}, {count(segments[k], 'segment')}" for k, v in buses.items()),
                           "Often built into the controller or meter."))
     named = en.nodes(data)  # network equipment that the survey lists is bought as such, not added again
-    covers = lambda rx: any(re.search(rx, f"{n.get('kind')} {n.get('name')} {n.get('spec')} {n.get('protocol')}", re.I) for n in data.get("network_nodes") or [] if sc.in_base(n))
+    covers = lambda rx: any(re.search(rx, f"{n.get('kind')} {n.get('name')} {n.get('spec')} {n.get('protocol')}", re.I) for n in data.get("network_nodes") or [] if sc.in_base(n) and n.get("status") in ("new", "existing"))
     ip = [d["tag"] for d in data["devices"] if en.kind_of(en.protocol_of(d)) == "ip"]
     if len(ip) > 1 and not covers(r"\bswitch"):
         lines.append(line(NET, "Ethernet switch", f"Industrial, DIN rail, at least {math.ceil(round(len(ip) * (1 + spare / 100), 6)) + 1} ports in total, one of them for the uplink", 1, "No.", ALLOWANCE,
@@ -766,7 +772,7 @@ TERMS = ["Supplier and contact person", "Quotation number and date", "Currency",
 def write_rfq(path, lines, profile, data):
     """One row per item to quote. Survey text that looks like a formula gets a leading apostrophe."""
     def safe(v):
-        return "'" + v if isinstance(v, str) and v[:1] in ("=", "+", "-", "@") else v
+        return "'" + v if isinstance(v, str) and re.match(r"[\s\x00-\x1f]*[=+\-@]", v) else v  # spreadsheets skip the blanks in front
     merged = {}
     for ln in lines:
         merged.setdefault(norm(ln["description"], ln["spec"]) + (ln["unit"],), []).append(ln)
@@ -1109,9 +1115,10 @@ def write_book(path, data, lines, left_out, notes, prices, currency, allowances,
         ws.freeze_panes = "B2"
         page(ws)
         ws = wb.create_sheet("Controller Sizing")
-        rows = [[r["panel"], r["formula"] or "No wired points", *((r["network"][k] for k in ("devices", "points_with_spare", "serial_ports")) if r["network"] else (0, 0, 0)),
-                 "; ".join(f"{p}: {v.lower()}" for p, v in r["network"]["protocols"].items()) if r["network"] else "None", r["frame"], "; ".join(r["refused"])] for r in plan]
-        table(ws, 1, ["Controller or panel", "Wired points x spare, rounded up", "Network devices", "Network points with spare", "RS-485 ports", "Protocols, and whether the panel lists them", "Chosen controller", "Not possible with"],
+        rows = [[r["panel"], r["formula"] or "No wired points", *((r["network"][k] for k in ("direct_devices", "points_with_spare", "serial_ports")) if r["network"] else (0, 0, 0)),
+                 "; ".join(f"{p}: {v.lower()}" for p, v in r["network"]["protocols"].items()) if r["network"] else "None",
+                 r["frame"] + (f" (to confirm: {', '.join(r['unverified'])})" if r["unverified"] else ""), "; ".join(r["refused"])] for r in plan]
+        table(ws, 1, ["Controller or panel", "Wired points x spare, rounded up", "Network devices that it reads directly", "Network points with spare", "RS-485 ports", "Protocols, and whether the panel lists them", "Chosen controller", "Not possible with"],
               rows, [18, 44, 10, 14, 9, 44, 26, 44])
         ws.freeze_panes = "B2"
         page(ws)
@@ -1230,15 +1237,24 @@ def main():
         print("NOTE   ", io_notes[-1], file=sys.stderr)
     lines.sort(key=lambda ln: CATEGORIES.index(ln["category"]))
     prices = read_prices(a.prices) if a.prices else {}
-    write_book(a.output, data, lines, left_out, lambda unused: checks(data, warnings, io_notes, unused, counts, spare, channels),
+    # Everything is written aside first, so that a failure never leaves files of two revisions side by side
+    work = tempfile.TemporaryDirectory()
+    aside = {k: pathlib.Path(work.name, k, pathlib.Path(getattr(a, k)).name) for k in ("output", "rfq", "boq", "client") if getattr(a, k)}
+    for p in aside.values():
+        p.parent.mkdir()
+    write_book(aside["output"], data, lines, left_out, lambda unused: checks(data, warnings, io_notes, unused, counts, spare, channels),
                prices, currency, not a.no_allowances, profile, options)
     if a.rfq:
-        write_rfq(a.rfq, lines, profile, data)
+        write_rfq(aside["rfq"], lines, profile, data)
     if a.boq:
-        boq.write(a.boq, data, lines, options, CATEGORIES, CONFIRM, lambda ln: prices.get(norm(ln["description"], ln["spec"])), currency, profile)
+        boq.write(aside["boq"], data, lines, options, CATEGORIES, CONFIRM, lambda ln: prices.get(norm(ln["description"], ln["spec"])), currency, profile)
 
     if a.client:
-        client_copy(a.output, a.client, profile["_look"])
+        client_copy(aside["output"], aside["client"], profile["_look"])
+    for k, p in aside.items():
+        final = pathlib.Path(getattr(a, k))
+        final.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(p, final)
 
     for ln in lines:
         print(f"{ln['qty']:>5} {ln['unit']:<4} {ln['description']}  [{ln['status']}; {ln['basis']}]")

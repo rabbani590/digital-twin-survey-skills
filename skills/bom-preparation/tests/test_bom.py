@@ -1,6 +1,8 @@
 """Run: python3 -m unittest discover -s tests   (from the skill folder)"""
 import csv
 import json
+import os
+import shutil
 import pathlib
 import subprocess
 import sys
@@ -354,6 +356,10 @@ class Advanced(unittest.TestCase):
         self.assertEqual(r.returncode == 0, ok, r.stderr)
         return r
 
+    def need_results(self):
+        if not (shutil.which("soffice") or shutil.which("libreoffice")):
+            self.skipTest("LibreOffice is not installed, so the formula results were not checked")
+
     def sheet(self, name, book="b.xlsx"):
         from openpyxl import load_workbook
         wb = load_workbook(self.dir / book, data_only=True)
@@ -381,9 +387,11 @@ class Advanced(unittest.TestCase):
         meter = next(r for r in rows if str(r[1]).startswith("Water flow meter"))
         self.assertEqual((meter[3], meter[4], meter[9]), (1, 100, "Mandatory"))
         self.assertIn("Accessory, allowance", {r[9] for r in rows})
-        total = next(r for r in rows if r[1] == "Total before tax")
-        if total[8] is not None:  # LibreOffice has stored the results
-            self.assertEqual(total[8], 100)
+        total = next(i for i, r in enumerate(rows) if r[1] == "Total before tax")
+        self.need_results()
+        self.assertEqual(rows[total][8], 100)
+        empty = sum(r[2] is not None and r[3] is not None and v is None for r in rows[4:total] for v in (r[4], r[6]))
+        self.assertIn(f"{empty} rate cell(s) are empty", rows[total + 3][1])  # the meter has a supply rate and no installation rate
 
     def test_unmeasured_quantity_is_rate_only(self):
         d = survey(devices=[dev("A", cable={"type": "2-core 1.0 mm²"})])
@@ -396,7 +404,8 @@ class Advanced(unittest.TestCase):
         self.assertEqual(rows["Pressure transmitter", "Measuring range"], "0-10 bar")
         self.assertEqual(rows["Pressure transmitter", "Accuracy"], "To confirm")
         self.assertEqual(rows["Water flow meter", "Pipe size"], "DN50")
-        self.assertTrue(self.sheet("Quotation terms", "r.xlsx"))
+        self.assertEqual([r[0] for r in self.sheet("Quotation terms", "r.xlsx")], ["Please state", *bom.TERMS])
+        self.assertTrue({"Currency", "Valid until", "Taxes and duties", "Warranty period and what it covers"} <= set(bom.TERMS))
 
     def fill(self, rows):
         last = None
@@ -420,11 +429,11 @@ class Advanced(unittest.TestCase):
         loads = {r[1]: r for r in self.sheet("Power")}
         self.assertEqual((loads["Water flow meter"][4], loads["Pressure transmitter"][4], loads["Level transmitter"][4]), (6, .5, None))
         panel = next(r for r in self.sheet("Power") if r[0] == "P1")
-        if panel[2] is not None:
-            self.assertAlmostEqual(panel[2], 6.5)
-            self.assertIn("Not final", panel[1])
-            # 2 x 100 m x 19.5 ohm/km x 0.5 W / 24 V
-            self.assertAlmostEqual(loads["Pressure transmitter"][9], 2 * 100 * 19.5 / 1000 * .5 / 24, places=4)
+        self.need_results()
+        self.assertAlmostEqual(panel[2], 6.5)
+        self.assertIn("Not final", panel[1])
+        # 2 x 100 m x 19.5 ohm/km x 0.5 W / 24 V
+        self.assertAlmostEqual(loads["Pressure transmitter"][9], 2 * 100 * 19.5 / 1000 * .5 / 24, places=4)
 
     def test_controller_must_carry_the_network(self):
         d = survey(devices=[dev(f"M{i}", description="Energy meter", spec="Direct connected", system="electrical", protocol="Modbus RTU") for i in range(1, 41)],
@@ -456,9 +465,59 @@ class Advanced(unittest.TestCase):
         self.assertEqual([r[6] for r in rows[4:7]], [20, 100, "Not measured"])
         line = next(r for r in self.sheet("BOM") if "2-core 1.0 mm²" in r)
         total = next(r for r in rows[8:] if r[0] == "2-core 1.0 mm²")
-        if total[4] is not None:
-            self.assertIn(total[4], line)
-            self.assertEqual(total[4], 132)
+        self.need_results()
+        self.assertIn(total[4], line)
+        self.assertEqual(total[4], 132)
+
+    def test_model_comparison(self):
+        def result(device, **model):
+            ln = {"description": device["description"], "spec": device.get("spec") or ""}
+            return bom.schedules.candidates([device], ln, [{"match": "meter", "make": "M", "model": "1", "source": "S", **model}], bom.size_of({}))[0]
+        meter = lambda **kw: dev("A", description="Water flow meter", **kw)
+        self.assertIn("Fits: DN50", result(meter(spec="2 inch"), dn=[40, 80])[1])
+        for said, listed, usable in (("Modbus", ["Modbus RTU"], True), ("Modbus RTU", ["Modbus"], True), ("Modbus RTU", ["Modbsu"], False), ("Modbus RTU", ["Modbus TCP"], False), (None, ["Modbus RTU"], True)):
+            _, text, ok = result(meter(protocol=said), protocols=listed)
+            self.assertEqual(ok, usable, (said, listed))
+            if ok:
+                self.assertIn("Compare: protocol", text, (said, listed))
+
+    def test_load_comes_from_a_model_that_fits(self):
+        small = {"match": "meter", "make": "S", "model": "1", "source": "S", "dn": [15, 40], "power_w": 2}
+        right = {**small, "make": "R", "dn": [40, 80], "power_w": 6}
+        d = survey(devices=[dev("A", description="Water flow meter", spec="DN50"), dev("B", description="Water flow meter", asset="PIPE")], assets=[{"tag": "PIPE", "pipe_dn_mm": 65}])
+        self.assertEqual([r["watts"] for r in bom.en.power(d, [small, right])], [6, 6])
+
+    def test_controller_without_network_data_is_not_confirmed(self):
+        d = survey(devices=[dev("M1", protocol="Modbus RTU"), dev("S1")], points=[{"tag": "M1.V", "device": "M1", "signal": "COMM"}, {"tag": "S1.P", "device": "S1", "signal": "DI"}])
+        small, known = {"name": "Small", "DI": 4}, {"name": "Known", "DI": 16, "serial_ports": 1, "max_devices": 30, "max_comm_points": 100, "protocols": ["Modbus RTU"]}
+        lines = lambda frames: {ln["description"]: ln for ln in bom.survey_lines(d, sc.panel_counts(d), 20, sc.module_channels(d), {}, frames=frames)[0]}
+        self.assertEqual(lines([small])["Small"]["status"], bom.CONFIRM)
+        self.assertIn("RS-485 ports", lines([small])["Small"]["note"])
+        self.assertEqual(lines([small, known])["Known"]["status"], bom.SURVEY)
+
+    def test_undecided_network_equipment_keeps_the_allowance(self):
+        d = survey(devices=[dev("B", protocol="Modbus TCP"), dev("C", protocol="Modbus TCP")], network_nodes=[{"tag": "SW-1", "name": "Switch", "kind": "switch"}])
+        self.assertIn("Ethernet switch", allowances(d))
+
+    def test_price_request_csv_cannot_hold_a_formula(self):
+        d = survey(devices=[dev(f"A{i}", description=x + "=1+1", spec=f"DN{i}") for i, x in enumerate(("", "\t", " ", "\r\n"), 15)])
+        models = [{"match": "1", "make": "\t=2+2", "model": "X", "source": "S"}]
+        self.build(d, "--rfq", "r.csv", profile={"models": models})
+        with open(self.dir / "r.csv", newline="", encoding="utf-8-sig") as f:
+            cells = [c for r in csv.reader(f) for c in r]
+        self.assertTrue(any("2+2" in c for c in cells))
+        self.assertFalse([c for c in cells if c.lstrip()[:1] in ("=", "+", "@")])
+
+    def test_a_failed_run_keeps_the_old_files(self):
+        self.build(self.meters(), "--rfq", "r.csv", "--boq", "q.xlsx")
+        before = {p.name: p.read_bytes() for p in self.dir.glob("[brq].*")}
+        d = self.meters()
+        d["devices"][0]["description"] = "Changed meter"
+        (self.dir / "s.json").write_text(json.dumps(d), encoding="utf-8")
+        code = "import sys, bom\ndef fail(*a): raise OSError('disk full')\nbom.boq.write = fail\nsys.argv = ['bom.py', 's.json', 'b.xlsx', '--rfq', 'r.csv', '--boq', 'q.xlsx']\nbom.main()"
+        r = subprocess.run([sys.executable, "-c", code], cwd=self.dir, env={**os.environ, "PYTHONPATH": str(ROOT / "scripts")}, capture_output=True, text=True)
+        self.assertIn("disk full", r.stderr)
+        self.assertEqual(before, {p.name: p.read_bytes() for p in self.dir.glob("[brq].*")})
 
 
 if __name__ == "__main__":

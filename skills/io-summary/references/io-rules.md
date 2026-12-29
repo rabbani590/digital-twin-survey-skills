@@ -42,6 +42,7 @@ How the Gateway Sizing sheet works:
 
 - **Points with spare** = network points x (1 + spare), rounded up.
 - **RS-485 ports** = devices x (1 + spare) / 31, rounded up, for each protocol. Meters behind a converter use the converter's port, not one on the panel.
+- **Fullest trunk:** the survey does not say which device is on which trunk, so devices are shared as evenly as possible by points. A less even split on site is slower. The trunk length check does the same with the cable lengths.
 - **Time to read a Modbus trunk** = points on the fullest trunk x (characters x bits / baud + answer time). RTU: 24 characters of 11 bits, which is an 8-character request, a 9-character reply for a two-register value, and two pauses of 3.5. ASCII: 36 characters of 10 bits. This is the slowest case, because most meters give many values in one reply.
 - **Data for 30 days** = points x bytes per value x readings. The size of a value is an assumption. Connection overhead is not included.
 - **Cloud message units**: AWS IoT Core counts blocks of [5 KB](https://aws.amazon.com/iot-core/pricing/additional-details), Azure IoT Hub blocks of [4 KB](https://learn.microsoft.com/azure/iot-hub/iot-hub-devguide-quotas-throttling) in its paid tiers. The sheet assumes one message for each panel at each reading. Check the current price page before quoting a cost.
