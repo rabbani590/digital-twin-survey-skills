@@ -21,9 +21,9 @@ REPORT, IO, BOM, PAGE, SOLUTION = "Survey report", "IO summary", "BOM", "3D page
 TOUCHES = {"floors": {REPORT, PAGE}, "zones": {REPORT, PAGE}, "assets": {REPORT, IO, BOM, PAGE, SOLUTION}, "panels": {REPORT, IO, BOM, PAGE, SOLUTION},
            "devices": {REPORT, IO, BOM, PAGE, SOLUTION}, "points": {REPORT, IO, BOM, PAGE, SOLUTION}, "findings": {REPORT, PAGE, SOLUTION},
            "gaps": {REPORT, BOM, PAGE, SOLUTION}, "boundaries": {REPORT}, "network_nodes": {SOLUTION}, "design": {REPORT, IO, BOM}, "project": {REPORT, IO, BOM, PAGE, SOLUTION}}
-PRIVATE = {"notes", "make", "model", "assumed", "serial", "photo_values", "value_sources"}  # left out of a list for the client
+PRIVATE = {"notes", "make", "model", "assumed", "serial", "photo_values", "value_sources", "evidence_items"}  # left out of a list for the client
 LABEL = {"spec": "specification", "breaker_a": "breaker (A)", "pipe_dn_mm": "pipe size (DN)", "length_m": "length (m)", "width_m": "width (m)", "height_m": "height (m)",
-         "zone": "room", "monitor": "to be connected", "size_m": "size (m)", "fed_by": "supplied by", "airflow_m3h": "airflow (m³/h)", "photos": "photos", "serial": "serial number", "photo_values": "read from photos", "value_sources": "read from documents", "engineering": "figures for calculations"}
+         "zone": "room", "monitor": "to be connected", "size_m": "size (m)", "fed_by": "supplied by", "airflow_m3h": "airflow (m³/h)", "photos": "photos", "serial": "serial number", "photo_values": "read from photos", "value_sources": "read from documents", "engineering": "figures for calculations", "evidence_items": "evidence"}
 
 
 def survey_of(path):

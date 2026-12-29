@@ -69,6 +69,7 @@ Use these only when the source says so. Every one is optional.
 | `phase` | On a device: the project phase as a whole number, 1 for the first |
 | `id` | On a finding or gap: a fixed number such as `F-03`, so that it stays the same in the next revision |
 | `leads_to` | On a finding: tags of the items, or ids of the decisions, that answer it |
+| `evidence_items` | On a finding, or on an option of a decision: what proves it, piece by piece. See below |
 | `history_days`, `buffer_hours` | In `design`: how long history is kept, and how long a gateway must store readings when the link is down, when the client has agreed it |
 | `poll_seconds` | In `design`: seconds between two readings sent to the platform, when the client has agreed it |
 | `engineering` | On an asset: numbers for calculations. See the list below |
@@ -77,6 +78,8 @@ Use these only when the source says so. Every one is optional.
 | `protocol` on a panel | Every protocol that the panel can read, with commas between them. Only what its label or manual says |
 
 `decisions[]` keeps the reason for each choice. `based_on` lists finding ids, gap ids or tags. `results_in` lists the tags that the choice brings. A criterion is `{"name": "Running cost", "weight": 3, "needed": "what the site requires"}`. An option is `{"name", "description", "gains", "limits", "evidence", "scores": {"Running cost": 4}, "values": {"Running cost": "2 batteries in 10 years"}, "cost", "cost_source"}`. Scores run from 1 (poor) to 5 (good). `scores` and `weight` come only from a person. A score that Claude proposes goes into `suggested_scores`, needs `evidence`, and never decides alone. A `cost` needs a `cost_source`, and a decided question needs `decided_by`.
+
+`evidence_items` is a list such as `[{"kind": "measured", "what": "Level fell 40 mm in 6 h", "source": "Night test sheet", "date": "2026-01-16", "checked": true}]`. `kind` is `measured`, `bill`, `document`, `nameplate`, `photo`, `seen`, `stated`, `published` or `assumed`. `source` names the file, record or person, and is needed except for `seen` and `assumed`. For `published` it is a link. `checked` is `true` only when a person confirmed it. The list is for your own team and stays out of client documents. The sentence for the client stays in `evidence`.
 
 `cable` is `{"type": "2-core shielded 1.0 mm²", "length_m": 35, "existing": false}`. Use the measured route length, not the straight line. For a daisy-chained bus, give each device only the length from the previous device.
 

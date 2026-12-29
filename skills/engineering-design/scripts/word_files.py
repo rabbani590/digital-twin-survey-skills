@@ -6,6 +6,7 @@ import re
 import architecture
 import design_model as dm
 import engineering as en
+import evidence as ev
 import house_style
 import survey_common as sc
 from word_common import BLANK, Page, intro
@@ -300,6 +301,11 @@ def options(x, look, path):
         if opts:
             w.table(["Option", "What it is", "For", "Against", "Evidence"], [[o["name"], o.get("description"), o.get("gains"), o.get("limits"), o.get("evidence") or "None yet"] for o in opts], [2.8, 3.8, 3.6, 3.8, 3])
         crit = d.get("criteria") or []
+        if any(o.get("evidence_items") for o in opts):
+            w.para("How well each option is supported", None).paragraph_format.keep_with_next = True
+            proof = [(o["name"], ev.score(ev.option(o, crit))) for o in opts]
+            w.table(["Option", "Evidence, of 100", "Support", "Note"], [[n, "-" if v is None else str(v), band, why or "-"] for n, (v, band, why) in proof], [5, 3, 3, 6])
+            w.para("This counts the proof behind an option. It does not say which option is better and does not change the weighted score.")
         if any(o.get("values") for o in opts) or any(c.get("needed") for c in crit):
             w.para("Compared with what the site needs", None).paragraph_format.keep_with_next = True
             wide = 11 / max(1, len(opts))
