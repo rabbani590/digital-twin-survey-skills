@@ -73,6 +73,17 @@ def areas(data):
     return rows
 
 
+def phases(data, base):
+    """{device or panel tag: phase}, or {} when the survey gives no 'phase'. A device without one follows its priority. A panel comes with its first device."""
+    given = lambda d: d["phase"] if isinstance(d.get("phase"), int) and not isinstance(d["phase"], bool) and d["phase"] > 0 else None
+    if not any(given(d) for d in base["devices"]):
+        return {}
+    out = {d["tag"]: given(d) or {"medium": 2, "low": 3}.get(d.get("priority"), 1) for d in base["devices"]}
+    for p in data["panels"]:
+        out[p["tag"]] = min((out[d["tag"]] for d in base["devices"] if d.get("panel") == p["tag"]), default=1)
+    return out
+
+
 def tasks(data):
     """The tasks that this survey needs, in order: id, phase, name, what it covers, who, after."""
     base, assets, out = scope(data), sc.index(data["assets"]), []
@@ -109,27 +120,37 @@ def tasks(data):
         add("order-panels", "Procure", "Build and deliver the panels and gateways", f"{count(len(panels), 'panel')}: {sc.short_tags(p['tag'] for p in panels)}", "Panel builder", ["approval"])
         add("panel-test", "Procure", "Test the panels before delivery", count(len(panels), "panel"), "Panel builder and engineer", ["order-panels"])
         ordered.append("panel-test")
-    special = [d["tag"] for d in new if sc.is_medical_gas(d, assets.get(d.get("asset")), hospital) or sc.is_refrigerant_line(d, assets.get(d.get("asset")))]
-    power = [d["tag"] for d in new if d["tag"] not in special and sc.is_electrical(d) and re.search(r"meter|analy|\bct\b", sc.own_text(d), re.I)]
-    pipe = [d["tag"] for d in new if d["tag"] not in special and re.search(r"flow|water meter|btu|heat meter|steam meter|gas meter|thermowell|pressure trans", sc.own_text(d), re.I) and not sc.is_electrical(d)
-            and not re.search(r"clamp[- ]?on|air ?flow|duct|differential", sc.own_text(d), re.I)]
-    apart, installs = {*power, *pipe, *special}, []  # each device is fitted in one task only
-    for key, name, ds, ps in areas({**base, "panels": data["panels"]}):
-        fresh, runs = [d for d in ds if d.get("status") == "new" and d["tag"] not in apart], [d["cable"] for d in ds if d.get("cable") and not d["cable"].get("existing")]
-        metres = sum(c.get("length_m") or 0 for c in runs)
-        ps = [p for p in ps if p.get("status") == "new"]
-        said = [count(len(fresh), "new device")] * bool(fresh) + [count(len(ps), "panel")] * bool(ps)
-        said += [f"{count(len(runs), 'cable run')}, {metres:g} m measured" + (f", {sum(c.get('length_m') is None for c in runs)} not measured" if any(c.get("length_m") is None for c in runs) else "")] * bool(runs)
-        if said:
-            add(f"install-{key}", "Install", f"Install in {name}", ", ".join(said), "Installer", [*ordered, "access"])
-            installs.append(f"install-{key}")
-    if power:
-        add("shutdown-power", "Install", "Connect the electricity meters during a planned shutdown", f"{count(len(power), 'meter')}: {sc.short_tags(power)}. The electrician confirms which need a shutdown", "Qualified electrician", [*ordered, "access"])
-    if pipe:
-        add("shutdown-pipes", "Install", "Fit the devices in pipes during a planned isolation", f"{count(len(pipe), 'device')}: {sc.short_tags(pipe)}. The plant operator confirms which need an isolation", "Pipe fitter and plant operator", [*ordered, "access"])
-    if special:
-        add("specialist", "Install", "Fit the devices on medical gas or refrigerant lines", f"{count(len(special), 'device')}: {sc.short_tags(special)}. Approved specialist only", "Approved specialist", [*ordered, "access"])
-    fitted = installs + ["shutdown-power", "shutdown-pipes", "specialist"]
+    step, fitted = phases(data, base), []
+    for k in sorted({step[d["tag"]] for d in devices}) if step else [None]:
+        now = lambda x: k is None or step[x["tag"]] == k
+        part, where, wait = [d for d in new if now(d)], f", phase {k}" if k else "", [*ordered, "access", *fitted]
+        end, mine = f"-phase-{k}" if k else "", []
+
+        def fit(id_, name, content, who):
+            add(id_ + end, "Install", name + where, content, who, wait)
+            mine.append(id_ + end)
+        special = [d["tag"] for d in part if sc.is_medical_gas(d, assets.get(d.get("asset")), hospital) or sc.is_refrigerant_line(d, assets.get(d.get("asset")))]
+        power = [d["tag"] for d in part if d["tag"] not in special and sc.is_electrical(d) and re.search(r"meter|analy|\bct\b", sc.own_text(d), re.I)]
+        pipe = [d["tag"] for d in part if d["tag"] not in special and re.search(r"flow|water meter|btu|heat meter|steam meter|gas meter|thermowell|pressure trans", sc.own_text(d), re.I) and not sc.is_electrical(d)
+                and not re.search(r"clamp[- ]?on|air ?flow|duct|differential", sc.own_text(d), re.I)]
+        apart = {*power, *pipe, *special}  # each device is fitted in one task only
+        for key, name, ds, ps in areas({**base, "devices": [d for d in devices if now(d)], "panels": [p for p in data["panels"] if now(p)]}):
+            fresh, runs = [d for d in ds if d.get("status") == "new" and d["tag"] not in apart], [d["cable"] for d in ds if d.get("cable") and not d["cable"].get("existing")]
+            ps, metres, open_ = [p for p in ps if p.get("status") == "new"], sum(c.get("length_m") or 0 for c in runs), sum(c.get("length_m") is None for c in runs)
+            said = [count(len(fresh), "new device")] * bool(fresh) + [count(len(ps), "panel")] * bool(ps)
+            said += [f"{count(len(runs), 'cable run')}, {metres:g} m measured" + (f", {open_} not measured" if open_ else "")] * bool(runs)
+            first = [d["tag"] for d in fresh if d.get("priority") == "high"]
+            if first and len(first) < len(fresh):
+                said.append(f"high priority first: {sc.short_tags(first)}")
+            if said:
+                fit(f"install-{key}", f"Install in {name}", ", ".join(said), "Installer")
+        if power:
+            fit("shutdown-power", "Connect the electricity meters during a planned shutdown", f"{count(len(power), 'meter')}: {sc.short_tags(power)}. The electrician confirms which need a shutdown", "Qualified electrician")
+        if pipe:
+            fit("shutdown-pipes", "Fit the devices in pipes during a planned isolation", f"{count(len(pipe), 'device')}: {sc.short_tags(pipe)}. The plant operator confirms which need an isolation", "Pipe fitter and plant operator")
+        if special:
+            fit("specialist", "Fit the devices on medical gas or refrigerant lines", f"{count(len(special), 'device')}: {sc.short_tags(special)}. Approved specialist only", "Approved specialist")
+        fitted += mine
     if points:
         add("platform", "Software", "Set up the platform, points, alerts and 3D page", count(len(points), "signal"), "Software team", ["approval"])
         add("point-test", "Commission", "Test every signal against a reading on site", count(len(points), "signal"), "Engineer and client", [*fitted, "platform"])

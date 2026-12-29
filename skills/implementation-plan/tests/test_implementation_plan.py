@@ -56,6 +56,17 @@ class Plan(unittest.TestCase):
         self.assertFalse(ip.check({"tasks": list(rows.values())}))
         self.assertTrue(all("days" not in t for t in rows.values()))
 
+    def test_phases(self):
+        for d, extra in zip(self.data["devices"], ({"phase": 2}, {"priority": "low"}, {"priority": "high"})):
+            d.update(extra)
+        self.data["panels"][0]["tag"] = "GW-1"
+        rows = {t["id"]: t for t in ip.tasks(self.data)}
+        self.assertFalse(ip.check({"tasks": list(rows.values())}))
+        self.assertIn("1 new device", rows["install-level-1-phase-1"]["content"])
+        self.assertIn("install-level-0-phase-1", rows["shutdown-power-phase-2"]["after"])
+        self.assertIn("shutdown-power-phase-2", rows["specialist-phase-3"]["after"])
+        self.assertIn("specialist-phase-3", rows["point-test"]["after"])
+
     def test_schedule_worked_out_by_hand(self):
         plan, total = ip.schedule(CHAIN)
         self.assertEqual(total, 9)

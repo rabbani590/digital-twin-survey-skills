@@ -43,6 +43,7 @@ Finds the tasks that this survey needs and puts them in order. The survey cannot
 - The plan does not check whether there are enough people for tasks at the same time. Say this when several areas are installed together.
 - Urgent findings come first and do not wait for the project.
 - Work on medical gas and refrigerant lines, electrical shutdowns and pipe isolations are tasks of their own, with their own specialist.
+- When devices have a `phase` (whole number from 1), each phase gets its own installation tasks and starts after the phase before it. A device without one follows its `priority`: high 1, medium 2, low 3. Commands are tested after all readings.
 - Optional and conditional items are not in the plan.
 - A person responsible for the project must check the plan before a date is promised.
 
