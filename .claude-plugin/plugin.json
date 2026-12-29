@@ -1,0 +1,10 @@
+{
+  "name": "digital-twin-survey-skills",
+  "displayName": "Digital Twin Survey Skills",
+  "description": "Turn a building or plant site survey into a survey report, IO summary, BOM, 3D page and solution document with ROI",
+  "author": {"name": "rabbani590", "url": "https://github.com/rabbani590"},
+  "homepage": "https://github.com/rabbani590/digital-twin-survey-skills",
+  "repository": "https://github.com/rabbani590/digital-twin-survey-skills",
+  "license": "MIT",
+  "keywords": ["site-survey", "digital-twin", "bms", "bom", "io-list", "hvac"]
+}

@@ -1,0 +1,12 @@
+{
+  "name": "rabbani590-survey-skills",
+  "description": "Skills for digital twin site surveys of buildings and plants",
+  "owner": {"name": "rabbani590"},
+  "plugins": [
+    {
+      "name": "digital-twin-survey-skills",
+      "source": "./",
+      "description": "Turn a building or plant site survey into a survey report, IO summary, BOM, 3D page and solution document with ROI"
+    }
+  ]
+}

@@ -31,6 +31,10 @@ class Pack(unittest.TestCase):
         r = subprocess.run([sys.executable, str(ROOT / "tests" / "sync_shared.py"), "--check"], capture_output=True, text=True)
         self.assertEqual(r.returncode, 0, r.stderr)
 
+    def test_plugin_file_is_up_to_date(self):
+        r = subprocess.run([sys.executable, str(ROOT / "tests" / "build_plugin.py"), "--check"], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
+
     def test_report(self):
         run("site-survey-report/scripts/survey_report.py", SURVEY, self.out / "report.docx")
         self.assertGreater((self.out / "report.docx").stat().st_size, 10_000)

@@ -21,27 +21,26 @@ The survey skills read the same `survey.json`, so the outputs agree with each ot
 
 ## Install
 
-Each skill folder works alone. Copy the ones you want.
+One install gives you all the skills.
 
-For Claude Code:
+**Claude apps (web, desktop and phone)**
+
+1. Download [digital-twin-survey-skills.zip](https://github.com/rabbani590/digital-twin-survey-skills/raw/main/install/digital-twin-survey-skills.zip). Don't unzip it.
+2. Turn on code execution and file creation under Settings > Capabilities. On Team and Enterprise plans, an owner sets this for the organization.
+3. Open Plugins in the sidebar, choose Add, then Upload plugin, and pick the file.
+
+The menus can change, so see [Claude's help page](https://support.claude.com/en/articles/12512180-use-skills-in-claude) if they look different. For a new version, download the file again and replace the old plugin.
+
+**Claude Code**
 
 ```bash
-git clone https://github.com/rabbani590/digital-twin-survey-skills.git
-cd digital-twin-survey-skills
-mkdir -p ~/.claude/skills
-cp -r skills/* ~/.claude/skills/
-pip install -r requirements.txt
+claude plugin marketplace add rabbani590/digital-twin-survey-skills
+claude plugin install digital-twin-survey-skills@rabbani590-survey-skills
 ```
 
-To use them in one project only, copy them to `.claude/skills/` in that project.
+**Only some of the skills**
 
-For the Claude apps:
-
-1. Turn on code execution and file creation under Settings > Capabilities. On Team and Enterprise plans, an owner sets this for the organization.
-2. Zip one skill folder, such as `skills/io-summary`. Keep the folder name, and make one zip for each skill.
-3. Open Plugins in the sidebar, choose Add, then Upload plugin, and pick the zip. If your sidebar shows Customize instead, go to Customize > Skills and use the + button.
-
-The menus can change, so see [Claude's help page](https://support.claude.com/en/articles/12512180-use-skills-in-claude) if they look different.
+Copy the folders you want from `skills` to `~/.claude/skills/`, or to `.claude/skills/` in one project. Each one works alone, except `full-package`, which runs the others. Install the Python packages with `pip install -r requirements.txt`.
 
 The scripts need Python 3.9 or later. The Excel skills use `openpyxl` and the two Word skills use `python-docx`, with `pillow` for photos. LibreOffice is optional: it lets file previews show the results of Excel formulas.
 
@@ -57,7 +56,7 @@ You don't need special commands. Ask in your own words and attach what you have:
 | 3D page | 3D digital twin page, 3D view, 3D site model |
 | Solution document | solution document, proposal, business case, ROI, payback, savings |
 
-If Claude doesn't use a skill, name it: "Use the io-summary skill." In Claude Code you can also type `/io-summary`, `/bom-preparation` and so on.
+If Claude doesn't use a skill, name it: "Use the io-summary skill." In Claude Code you can also type `/` and the skill's name, and pick it from the list.
 
 ### Best order
 
@@ -191,10 +190,11 @@ python3 skills/solution-document/scripts/solution_document.py examples/survey.js
 
 Corrections from people who do this work are welcome, above all for the checklists in `skills/site-survey-report/references` and the point templates in `skills/io-summary/references`. Use made-up data in examples.
 
-Files in `shared/` are copied into every skill. After you change one, run:
+Files in `shared/` are copied into the skills, and all skills are packed into the install file. After a change, run:
 
 ```bash
 python3 tests/sync_shared.py
+python3 tests/build_plugin.py
 python3 -m unittest discover -s tests
 ```
 
