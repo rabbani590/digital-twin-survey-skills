@@ -8,13 +8,14 @@ Claude skills that turn a building or plant survey into the documents a digital 
 
 | Skill | What you get |
 |---|---|
+| [full-package](skills/full-package) | All five documents in one request, sorted into a folder for the client and one for your team |
+| [company-setup](skills/company-setup) | Your logo, document numbers, colour, font, preferred makes and controller sizes, saved once and used by every skill |
 | [site-survey-report](skills/site-survey-report) | A printable checklist before the visit for 35 industries and building types, and a Word report with photos, a metering schedule and a flow diagram after it |
 | [io-summary](skills/io-summary) | An Excel IO list with totals by panel, spare capacity and module counts, with standard points for 89 equipment types |
 | [bom-preparation](skills/bom-preparation) | An Excel bill of materials that shows where each quantity came from, a price request list and a copy for the client. Options, replaced meters and items on hold are kept apart. Your company's makes, controllers and settings can be saved |
 | [digital-twin-3d](skills/digital-twin-3d) | One offline HTML page with a 3D view of rooms, equipment and sensors, for one or several buildings, with optional readings |
-| [full-package](skills/full-package) | All the documents below in one request, sorted into a folder for the client and one for your team |
-| [company-setup](skills/company-setup) | Your logo, document numbers, colour, font, preferred makes and controller sizes, saved once and used by every skill |
 | [solution-document](skills/solution-document) | A Word proposal for the client with an ROI story: cost, savings and payback in a low, base and high case |
+| [final-check](skills/final-check) | A list of what to fix before sending: numbers that differ between files, wrong names, error cells, hidden sheets, leftover text |
 
 The survey skills read the same `survey.json`, so the outputs agree with each other. You don't need to write that file: give Claude your notes, photos or spreadsheets and it creates the file. The format is described in [shared/survey-format.md](shared/survey-format.md).
 
@@ -134,6 +135,13 @@ You can also start at any step. If there is no survey file yet, Claude makes one
 - "Use the priced BOM as the project cost."
 - "Explain how the savings will be measured after installation."
 - "Which assumption changes the ROI most?"
+
+### Final check before sending
+
+- "Check these documents before I send them to the client."
+- "Do the report, the BOM and the proposal agree with each other?"
+- "Make sure no other client's name is in these files."
+- "Is this package ready to send?"
 
 ### Everything together
 

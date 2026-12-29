@@ -93,8 +93,9 @@ def main():
     ws = wb.active
     ws.title = "Summary"
     put(ws, 1, 1, f"IO summary: {data['project'].get('name', 'Untitled')}", bold=True, wrap=False)
-    put(ws, 2, 1, "Made-up example data" if data["project"].get("example") else
-        f"Survey date: {data['project'].get('survey_date', 'not recorded')}", wrap=False)
+    about = [f"Site: {data['project']['site']}" if data["project"].get("site") else "", f"Survey date: {data['project'].get('survey_date', 'not recorded')}",
+             "Made-up example data" if data["project"].get("example") else ""]
+    put(ws, 2, 1, ". ".join(x for x in about if x), wrap=False)
     put(ws, 3, 1, f"{len(listed)} points: {len(listed) - assumed} surveyed, {assumed} assumed from standard practice. "
                   f"Open checks: {len(warnings)}.", wrap=False)
     put(ws, 4, 1, "COMM points are read over a network and use no IO channel.", wrap=False)

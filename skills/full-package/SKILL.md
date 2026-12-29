@@ -28,8 +28,9 @@ Runs the other survey skills in order, so that all documents come from one surve
    - Without `--roi`, the script writes an empty ROI inputs file into the `internal` folder. Fill it with the user's figures and run again.
    - A `company-profile.json` beside the survey gives every document the company's look.
 4. **Read every `CHECK` and `WARNING` line,** correct `survey.json`, and run again. Never correct one document by hand while the others keep the old value.
-5. **Open the documents** and look at them as the client would.
-6. **Hand over** the files and say, in a few lines:
+5. **Run the `final-check` skill** on the `client` folder, with `--client` and `--survey internal/survey-used.json`. Fix each STOP line.
+6. **Open the documents** and look at them as the client would.
+7. **Hand over** the files and say, in a few lines:
    - the urgent findings
    - what must be settled before ordering
    - what was assumed

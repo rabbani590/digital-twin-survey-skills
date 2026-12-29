@@ -131,8 +131,9 @@ def excel(wb, look):
     fill = PatternFill("solid", fgColor=look["colour"])
     safe = lambda t: str(t).replace("&", "&&")
     for ws in wb.worksheets:
-        ws.oddHeader.left.text = safe(line(look))
-        ws.oddFooter.left.text = safe("   |   ".join(x for x in (look.get("confidentiality"), look.get("contact")) if x))
+        for place, text in ((ws.oddHeader.left, line(look)), (ws.oddFooter.left, "   |   ".join(x for x in (look.get("confidentiality"), look.get("contact")) if x))):
+            if text:
+                place.text = safe(text)
         ws.oddFooter.right.text = "Page &P of &N"
         if look["colour"] == DARK and not look.get("font"):
             continue

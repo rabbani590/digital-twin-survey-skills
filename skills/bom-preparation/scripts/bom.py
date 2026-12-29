@@ -890,7 +890,7 @@ def add_ids(lines):
     for ln in lines:
         k = PREFIX[ln["category"]]
         seen[k] = seen.get(k, 0) + 1
-        ln["id"] = f"{k}-{seen[k]:02}"
+        ln["id"] = f"{k}.{seen[k]:02}"  # a dot, so that no item number looks like an equipment tag
 
 
 def holds(data, lines):
@@ -902,8 +902,8 @@ def holds(data, lines):
     rows = []
     for i, (why, ls) in enumerate(groups.items(), 1):
         for ln in ls:
-            ln["hold"] = f"H-{i:02}"
-        rows.append([f"H-{i:02}", ", ".join(ln["id"] for ln in ls), "; ".join(dict.fromkeys(ln["description"] for ln in ls)), why, "", "Open"])
+            ln["hold"] = f"H.{i:02}"
+        rows.append([f"H.{i:02}", ", ".join(ln["id"] for ln in ls), "; ".join(dict.fromkeys(ln["description"] for ln in ls)), why, "", "Open"])
     return rows
 
 
