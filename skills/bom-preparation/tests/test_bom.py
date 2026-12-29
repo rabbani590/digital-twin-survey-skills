@@ -278,6 +278,11 @@ class EndToEnd(unittest.TestCase):
         self.assertIn("Read by PC", row)
         self.assertIn("pulse", row[-1].lower())
 
+    def test_flow_meter_with_a_quality_remark_and_long_lists(self):
+        d = survey(devices=[dev("A", description="Flow meter", purpose="Compare with water quality"), dev("B", description="Water quality sensor")])
+        self.assertEqual([bom.unclear_water(x, d) for x in d["devices"]], [False, True])
+        self.assertLess(len(bom.served_text([f"Machine {chr(65 + i % 26)}{chr(65 + i // 26)}" for i in range(200)])), 200)
+
     def test_conditional_replacement_keeps_the_old_meter(self):
         d = survey(devices=[dev("OLD", "existing"), dev("NEW", replaces="OLD", scope="conditional")])
         self.assertEqual(sc.replaced(d), {})

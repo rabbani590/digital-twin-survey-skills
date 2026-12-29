@@ -156,6 +156,7 @@ The form works without a signal and keeps the survey on the phone until you save
 - "We have the bills but no quotation. What is the most this project may cost?"
 - "Use the priced BOM as the project cost."
 - "Explain how the savings will be measured after installation."
+- "The system may start the booster pumps when the tank is below 40%. The shift engineer can override it, and the float switch takes over if the link fails. Add that to the control section."
 - "Which assumption changes the ROI most?"
 
 ### Final check before sending

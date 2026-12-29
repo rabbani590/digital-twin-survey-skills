@@ -182,8 +182,10 @@ def look(d, client, others, expected):
     text = d.text
     for m in re.finditer(LEFTOVER, text, re.I):
         d.add("STOP", f"leftover text '{m[0]}': \u2026{around(text, m)}\u2026")
-    for m in list(re.finditer(PLACEHOLDER, text))[:5]:
-        d.add("CHECK", f"open placeholder '{m[0]}': \u2026{around(text, m)}\u2026")
+    # A quantity that is marked Confirm first is open on purpose
+    text_open = "\n".join(b for b in d.blocks if not ("Confirm first" in b and re.search(r"\bTBD\b", b)))
+    for m in list(re.finditer(PLACEHOLDER, text_open))[:5]:
+        d.add("CHECK", f"open placeholder '{m[0]}': \u2026{around(text_open, m)}\u2026")
     for m in list(re.finditer(DOUBLED, text, re.I))[:5]:
         d.add("CHECK", f"doubled word: \u2026{around(text, m, 25)}\u2026")
     for m in re.finditer(SECRET, text, re.I):
@@ -234,8 +236,8 @@ def totals(d):
     return out
 
 
-def compare(docs):
-    """Facts that differ between two documents."""
+def compare(docs, same=None):
+    """Facts that differ between two documents. `same` holds totals that both count, such as with and without options."""
     out = []
     for collect, label in ((facts, None), (totals, "total")):
         seen = {}
@@ -243,6 +245,8 @@ def compare(docs):
             for key, values in collect(d).items():
                 seen.setdefault(key, []).append((d.name, values))
         for key, rows in sorted(seen.items(), key=str):
+            if label and set().union(*(v for _, v in rows)) <= (same or {}).get(key, set()):
+                continue
             if len(rows) > 1 and not set.intersection(*(v for _, v in rows)):
                 show = key[2] if label is None else "{}"
                 said = "; ".join(f"{n}: {', '.join(show.format(x) for x in sorted(v, key=float))}" for n, v in rows)
@@ -268,14 +272,18 @@ def against_survey(docs, path):
     known = {str(r.get("tag")) for k in ("assets", "panels", "devices", "points") for r in s.get(k) or []}
     shapes = {re.sub(r"\d+", "0", t) for t in known}
     counts = {"assets": len(s.get("assets") or []), "devices": len(s.get("devices") or []), "points": len(s.get("points") or []), "findings": len(s.get("findings") or [])}
+    options = {str(r.get("tag")) for r in s.get("devices") or [] if r.get("scope") in ("optional", "conditional")}
+    same = {k: {v} for k, v in counts.items()}
+    same["devices"].add(counts["devices"] - len(options))
+    same["points"].add(sum(1 for p in s.get("points") or [] if str(p.get("device")) not in options))
     for d in docs:
         strange = sorted({t for t in re.findall(TAG, d.text) if t not in known and re.sub(r"\d+", "0", t) in shapes and not any(k.startswith(t) or t.startswith(k) for k in known)})
         if strange:
             out.append(("CHECK", f"{d.name}: tags that are not in the survey: {', '.join(strange[:12])}"))
         for thing, values in totals(d).items():
-            if thing in counts and counts[thing] not in values:
+            if thing in counts and not same[thing] & values:
                 out.append(("CHECK", f"{d.name}: {', '.join(map(str, sorted(values)))} {thing}, but the survey has {counts[thing]}"))
-    return out, [str(pr[k]) for k in ("site",) if pr.get(k)]
+    return out, [str(pr[k]) for k in ("site",) if pr.get(k)], same
 
 
 def main():
@@ -296,13 +304,13 @@ def main():
         sys.exit("No .docx, .xlsx, .html or .pdf files found")
     unread = [f.name for f in files if f.suffix.lower() not in KINDS]
     docs = [read(f, a.client) for f in files if f.suffix.lower() in KINDS]
-    across, expected = [], list(a.expect)
+    across, expected, same = [], list(a.expect), None
     if a.survey:
-        across, names = against_survey(docs, a.survey)
+        across, names, same = against_survey(docs, a.survey)
         expected += names
     for d in docs:
         look(d, a.client, a.others, expected)
-    across += compare(docs)
+    across += compare(docs, same)
     order = ("STOP", "CHECK", "NOTE")
     lines, count = [], dict.fromkeys(order, 0)
     for name, issues in [(d.name, d.issues) for d in docs] + [("Between the documents", across)]:

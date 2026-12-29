@@ -120,6 +120,8 @@ def unclear_water(d, data):
     """A water quality sensor with no parameter named cannot be ordered."""
     points = " ".join(str(p.get("description")) for p in data["points"] if p["device"] == d["tag"])
     text = f"{sc.own_text(d)} {d.get('purpose')}"
+    if re.search(r"flow|level|pressure|energy|water meter", str(d.get("description")), re.I) and "quality" not in str(d.get("description")).lower():
+        return False  # it measures something else, and quality is only a remark
     return bool(re.search(r"water quality|effluent (quality|analy)", text, re.I)) and not re.search(QUALITY, f"{text} {points}", re.I)
 
 
@@ -810,6 +812,13 @@ def tally(names):
     return list(out.items())
 
 
+def served_text(names, most=6):
+    """The most frequent equipment, then how many more. Hundreds of names do not fit in one cell."""
+    rows = sorted(tally(names), key=lambda x: -x[1])
+    rest = sum(k for _, k in rows[most:])
+    return "; ".join(f"{k} x {v}" if k > 1 else v for v, k in rows[:most]) + (f"; and {rest} more" if rest else "")
+
+
 def point_map(data, lines):
     """One row per point with the BOM line that delivers it, then the devices that give no point."""
     devices, of_line = sc.index(data["devices"]), {}
@@ -1019,7 +1028,7 @@ def write_book(path, data, lines, left_out, notes, prices, currency, allowances,
     if plan:
         ws = wb.create_sheet("Controllers")
         n = len(plan) + 1
-        rows = [[r["panel"], r["place"], "; ".join(f"{k} x {v}" if k > 1 else v for v, k in tally(r["serves"])), *(r["points"][s] for s in sc.HARDWIRED), Formula(f"=SUM(D{i}:G{i})"),
+        rows = [[r["panel"], r["place"], served_text(r["serves"]), *(r["points"][s] for s in sc.HARDWIRED), Formula(f"=SUM(D{i}:G{i})"),
                  sum(r["need"].values()), r["frame"] or ("Modules, see BOM" if any(r["points"][s] for s in sc.HARDWIRED) else "Network points only"), r["expansions"] if r["frame"] else "",
                  r["free"] if r["free"] is not None else "", r["supply"] if isinstance(r["supply"], str) else {True: "Available", False: "Not available"}.get(r["supply"], "To confirm"), "To agree"] for i, r in enumerate(plan, 2)]
         end = table(ws, 1, ["Controller or panel", "Location", "Equipment served", *sc.HARDWIRED, "Points", "Points with spare", "Chosen controller", "Expansions", "Free points", "Power",

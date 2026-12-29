@@ -150,6 +150,19 @@ def around(a):
     return " ".join(str(a.get(k) or "") for k in ("name", "type", "medium"))
 
 
+SAFETY = r"\bfire\b(?![- ]rated)|sprinkler|hydrant|smoke|stair\w* press|life[- ]safety|emergency light|gas suppression|medical (gas|air|oxygen|vacuum)|\blifts?\b(?! (pump|station))|elevator"
+
+
+def is_life_safety(device, asset=None):
+    """Equipment that the system may read and must never command."""
+    return bool(re.search(SAFETY, f"{own_text(device)} {around(asset or {})}", re.I))
+
+
+def is_line(a):
+    """True for a pipe or a route. 'Tank to garden line' names a tank but is not one."""
+    return str(a.get("type") or "").lower() == "pipe" or bool(re.search(r"\b(line|pipe|header|riser|inlet|outlet|feed|supply|make-?up|distribution|overflow)\b(?! (tank|sump))|\u2192|->", str(a.get("name")), re.I))
+
+
 def is_electrical(d):
     return d.get("system") == "electrical" or bool(re.search(r"(energy|power|electricity|multi-?function) (meter|analy)", str(d.get("description")), re.I))
 
@@ -352,6 +365,11 @@ def check(data):
                     isinstance(p, dict) and isinstance(p.get("file"), str) and p["file"] for p in photos)):
                 errors.append(f"{name}[{i}]: photos must be a list of objects with a 'file'")
     points_by_device, old = {}, replaced(data)
+    dev_rows, asset_rows = index(data["devices"]), index(data["assets"])
+    for p in data["points"]:
+        d = dev_rows.get(p.get("device"))
+        if d and p.get("signal") in ("AO", "DO") and is_life_safety(d, asset_rows.get(d.get("asset"))):
+            warnings.append(f"point {p.get('tag')}: a command on life-safety equipment. The system may only read it, so remove this point")
     for p in data["points"]:
         ref("point", p, "device", devices, True)
         if p.get("signal") not in SIGNALS:
@@ -396,6 +414,11 @@ def check(data):
             else:
                 errors.extend(f"boundary {b.get('id')}: {field} '{t}' is not defined" for t in tags if t not in allowed)
     design = data["design"]
+    rules = design.get("control_rules") or []
+    if not isinstance(rules, list) or any(not isinstance(r, dict) or not isinstance(r.get("assets"), list) for r in rules):
+        errors.append("design.control_rules must be a list of objects with 'assets', a list of tags")
+    else:
+        errors.extend(f"design.control_rules: '{t}' is not defined" for r in rules for t in r["assets"] if t not in assets and t not in devices)
     for k in ("spare_percent", "cable_wastage_percent"):
         if design.get(k) is not None and (not is_num(design[k]) or design[k] < 0):
             errors.append(f"design.{k} must be zero or more")

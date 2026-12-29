@@ -110,16 +110,17 @@ def missing_parts(data, written):
 
     def named(rx, rows=assets):
         return [a["tag"] for a in rows if re.search(rx, f"{a.get('name')} {a.get('type')}", re.I)]
+    units = [a for a in wanted if not sc.is_line(a)]
     air, towers, condenser = named(r"air[- ]cooled.*chiller"), named(r"cooling tower"), named(r"condenser (water )?pump")
     if condenser and not towers:
         out.append(f"{sc.compress_tags(condenser)}: condenser pumps are listed, but no cooling tower")
     if air and not named(r"water[- ]cooled.*chiller|condenser unit") and (towers or condenser):
         out.append(f"{sc.compress_tags(air)}: listed as air cooled, but the survey also has a cooling tower or condenser pump")
-    chillers = [t for t in named(r"\bchillers?\b(?! room)", wanted) if not any(d.get("asset") == t and sc.is_electrical(d) for d in devices)]
+    chillers = [t for t in named(r"\bchillers?\b(?! room)", units) if not any(d.get("asset") == t and sc.is_electrical(d) for d in devices)]
     if chillers and devices:
         out.append(f"{sc.compress_tags(chillers)}: no power meter, so efficiency cannot be shown")
     levels = {d.get("asset") for d in devices if re.search(r"level", sc.own_text(d), re.I)}
-    tanks = [t for t in named(r"\b(tank|sump)s?\b", [a for a in wanted if a.get("system") == "water"]) if t not in levels]
+    tanks = [t for t in named(r"\b(tank|sump)s?\b", [a for a in units if a.get("system") == "water"]) if t not in levels]
     if tanks and devices:
         out.append(f"{sc.compress_tags(tanks)}: no level sensor is recorded")
     shared = [a["tag"] for a in assets if re.search(r"tank|sump", f"{a.get('name')}", re.I) and re.search(r"\bfire\b", f"{a.get('name')} {a.get('notes')}", re.I)
@@ -454,7 +455,7 @@ def main():
 
     def place(item):
         z = zones.get(item.get("zone"))
-        return f"{z.get('name', z['id'])}, {floors[z['floor']].get('name', z['floor'])}" if z else None
+        return ", ".join(dict.fromkeys(str(x) for x in (z.get("name", z["id"]), floors[z["floor"]].get("name", z["floor"])))) if z else None
 
     doc.add_heading(pr.get("name") or "Site survey report", 0)
     if pr.get("example"):

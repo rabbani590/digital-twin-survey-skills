@@ -28,7 +28,7 @@ def true_here(lines, data):
 # (layer, words in the asset name, what the team can do with it)
 LAYERS = {
     "electrical": (("Supply", r"transformer|generator|\bdg\b|incom|\bht\b|vcb|solar|\bpv\b|\bups\b|grid", "See total use and peak demand, and know which source is running"),
-                   ("Main boards", r"panel|board|\blt\b|mdb|switch", "Split the bill by feeder and spot overload or poor power factor"),
+                   ("Main boards", r"^(?!.*(\blifts?\b|elevator|escalator|\bahu|fahu|\bfcu|air handl|\bfans?\b|chiller|compressor)).*(panel|board|\blt\b|mdb|switch)", "Split the bill by feeder and spot overload or poor power factor"),
                    ("Plant and areas", r"", "Find what runs when it is not needed")),
     "water": (("Reuse", r"reuse|recycled|treated (sewage|effluent)|\bstp\b|\betp\b|sewage|effluent", "Show how much water is recovered and where it goes"),
               ("Source", r"bore|municipal|source|incoming|tanker|well\b|mains", "Know what comes in from each source"),
@@ -54,7 +54,8 @@ ROLES = (("Operator", "Live values, alarms and the 3D view", "Acknowledge an ala
 
 ALERTS = "Detect, notify, acknowledge, assign, investigate, correct, and verify that the reading is back to normal."
 
-GROUPS = (("Installation and access", r"access|shutdown|permit|route|cable|position|space|ceiling|power supply|install|pipe size|drain"),
+GROUPS = (("Control", r"control (rule|logic|philosophy)|setpoint|override|link (fail|loss)|fail[- ]?safe"),
+          ("Installation and access", r"access|shutdown|permit|route|cable|position|space|ceiling|power supply|install|pipe size|drain"),
           ("Existing equipment", r"existing|register|protocol|panel|breaker|\bct\b|model|output|integrat|vendor|nameplate|rating"),
           ("Commercial and connectivity", r"network|wi-?fi|sim\b|internet|price|budget|contract|warranty|cloud|gateway|cost"),
           ("Operation and measures of success", r""))
@@ -65,7 +66,7 @@ def layers(system, assets, devices):
     """[(layer, what is covered, benefit)] with counts instead of long name lists."""
     out, left, used = [], list(assets), set()
     for name, rx, benefit in LAYERS[system]:
-        mine = [a for a in left if re.search(rx, f"{a.get('name')} {a.get('type')}", re.I)]
+        mine = [a for a in left if re.search(rx, f"{a.get('name')} {a.get('type')}", re.I) and not (name == "Storage" and sc.is_line(a))]
         left = [a for a in left if a not in mine]
         tags = {a["tag"] for a in mine}
         kit = [d for d in devices if d.get("asset") in tags]
@@ -78,6 +79,8 @@ def layers(system, assets, devices):
             out[-1][2] = out[-1][2] + rest
         else:
             out.append([LAYERS[system][-1][0], [], rest, LAYERS[system][-1][2]])
+    if system == "water":
+        out.sort(key=lambda x: ("Source", "Treatment", "Storage", "Distribution", "Reuse").index(x[0]))
     return [[name, named(mine) or "Rooms or shared areas", named(kit, "description") or "To be chosen", benefit] for name, mine, kit, benefit in out]
 
 
@@ -104,9 +107,55 @@ def decisions(data, undecided):
         text = f"{item} {g.get('action')}"
         name = next(n for n, rx in GROUPS if re.search(rx, text, re.I))
         groups.setdefault(name, []).append((". ".join(x.rstrip(".") for x in (item, str(g.get("action") or "")) if x), g.get("why_it_matters") or "The design cannot be closed without it", owner))
+    said = " ".join(f"{g.get('item')} {g.get('action')}" for g in data["gaps"])
+    fresh, assets = [d for d in data["devices"] if d.get("status") == "new"], sc.index(data["assets"])
+
+    def ask(group, known, decision, effect):
+        if not re.search(known, said, re.I):
+            groups.setdefault(group, []).append((decision, effect, "Client"))
+    unsized = [d["tag"] for d in fresh if re.search(r"water meter|flow ?meter|btu meter|heat meter", sc.own_text(d), re.I) and "clamp" not in sc.own_text(d).lower()
+               and not sc.pipe_sizes(sc.own_text(d)) and not assets.get(d.get("asset"), {}).get("pipe_dn_mm")]
+    if unsized:
+        ask("Existing equipment", r"pipe size|diameter|\bdn\b", f"Give the pipe size for {sc.short_tags(unsized, 3)}", "These meters cannot be ordered before")
+    tanks = [assets[d["asset"]] for d in fresh if re.search(r"level", str(d.get("description")), re.I) and d.get("asset") in assets]
+    tanks = [a for a in tanks if not sc.is_line(a) and not (a.get("rating") or a.get("size_m"))]
+    if tanks:
+        ask("Existing equipment", r"tank|sump", f"Give the height and volume of {named(tanks)}", "The level cannot be shown as a volume without them")
+    if any(p.get("status") == "new" for p in data["panels"]):
+        ask("Installation and access", r"(gateway|panel).*(place|position|space|location)|(place|position|space|location).*(gateway|panel)", "Agree the place and power supply of each new panel or gateway", "Cable routes and radio coverage depend on it")
+    if fresh and not data["project"].get("access_limits"):
+        ask("Installation and access", r"access|shutdown", "Agree working times, permits and shutdowns", "The installation plan and its price depend on them")
+    for i, known, text in ((2, r"control (rule|logic|philosophy)|setpoint", "Agree how these are run, by setpoint, schedule or operator"), (3, r"override", "Name who may override the system for"),
+                           (4, r"link (fail|loss)|loss of (link|communication)|fail[- ]?safe", "Agree what these do when the link fails")):
+        open_ = [x[0] for x in controls(data) if not x[i]]
+        if open_:
+            ask("Control", known, f"{text}: {'; '.join(open_[:3])}{f' and {len(open_) - 3} more groups' if len(open_) > 3 else ''}", "No command is connected before this is agreed")
     if undecided:
         groups.setdefault("Operation and measures of success", []).append((f"Connect these or leave them out: {named(undecided)}", "They are not in the design or the price", "Client"))
     return {n: groups[n] for n, _ in GROUPS if n in groups}, ours
+
+
+def controls(data):
+    """[(equipment, what the system does, rule or '', who can override or '', what happens when the link fails or '')] from the command points and design.control_rules."""
+    devices, assets, out, told = sc.index(data["devices"]), sc.index(data["assets"]), [], set()
+    commands = {}
+    for p in data["points"]:
+        if p.get("signal") in ("AO", "DO") and p.get("device") in devices:
+            commands.setdefault(devices[p["device"]].get("asset") or p["device"], []).append(str(p.get("description") or p["tag"]))
+    rows = {**devices, **assets}
+    for r in data["design"].get("control_rules") or []:
+        tags = [t for t in r["assets"] if t in rows]
+        told |= set(tags)
+        done = list(dict.fromkeys(x for t in tags for x in commands.get(t, [])))
+        if done:
+            out.append((named([{"tag": t, "name": rows[t].get("name") or rows[t].get("description")} for t in tags]), r.get("action") or ", ".join(done[:4]), r.get("rule") or "", r.get("override") or "", r.get("on_link_loss") or ""))
+    alike = {}
+    for t, done in commands.items():
+        if t not in told:
+            alike.setdefault(tuple(sorted(set(done))), []).append({"tag": t, "name": rows[t].get("name") or rows[t].get("description")})
+    for done, items in alike.items():
+        out.append((named(items), ", ".join(done[:4]) + (f" and {len(done) - 4} more" if len(done) > 4 else ""), "", "", ""))
+    return out
 
 
 def rules(data, meters):

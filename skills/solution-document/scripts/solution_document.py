@@ -101,6 +101,10 @@ def main():
               "Check that the BOM leaves them out too.", file=sys.stderr)
         data["devices"] = [x for x in data["devices"] if x["tag"] not in dropped]
         data["points"] = [p for p in data["points"] if p.get("device") not in dropped]
+    # Life-safety equipment is only read, whatever the survey file says
+    kit, hosts = sc.index(data["devices"]), sc.index(data["assets"])
+    unsafe = [p for p in data["points"] if p.get("signal") in ("AO", "DO") and p.get("device") in kit and sc.is_life_safety(kit[p["device"]], hosts.get(kit[p["device"]].get("asset")))]
+    data["points"] = [p for p in data["points"] if p not in unsafe]
     pr = data["project"]
     _, prof = profile(pr)
 
@@ -126,6 +130,8 @@ def main():
             sys.exit(f"{len(errors)} error(s). Fix the ROI inputs and run again.")
     ready = bool(inputs) and not missing
     internal = []
+    if unsafe:
+        internal.append(f"Left out, because life-safety equipment is only monitored: {sc.short_tags(p['tag'] for p in unsafe)}. Remove these commands from the survey, so that the IO summary and the BOM agree.")
 
     try:
         from docx import Document
@@ -231,6 +237,8 @@ def main():
     connected = [x for x in data["assets"] if x["tag"] not in refused and (x["tag"] in linked or x.get("monitor") is True)]
     undecided = [x for x in data["assets"] if x["tag"] not in refused and x not in connected]
     systems = [s for s in sc.SYSTEMS if any((x.get("system") or "other") == s for x in connected + data["devices"])]
+    if "water" not in systems:
+        prof = {**prof, "measure": prof["measure"].replace("Energy and water", "Energy").replace(" energy and water", " energy")}
     names = [NAMES[s] if s == "hvac" else NAMES[s].lower() for s in systems if s != "other" or len(systems) == 1]
     listed = " and ".join(filter(None, [", ".join(names[:-1]), names[-1]])) if names else "the site's systems"
     # High priority also covers items that only block the design. "urgent": false marks those; without it, assume urgent.
@@ -337,6 +345,13 @@ def main():
     controls = sum(1 for p in data["points"] if p.get("signal") in ("AO", "DO"))
     if controls:
         para(f"{plural(controls, 'signal')} can start, stop or adjust equipment. The client must approve each one before it is connected.")
+        doc.add_heading("What the system controls", 2)
+        rows = content.controls(data)
+        table(["Equipment", "What the system can do", "How it decides", "Who can override", "If the link fails"],
+              [[x or "Client to decide" for x in row] for row in rows], [3.8, 3.8, 3.2, 3, 3.2])
+        para("The local controls at the equipment always have the last word. Life-safety equipment, such as fire pumps, smoke fans, lifts and medical gas, is only monitored.")
+        if any(not all(row) for row in rows):
+            internal.append("Control rules are missing. Ask how each item is run, who may override it and what it must do when the link fails, and write it in design.control_rules.")
 
     doc.add_heading("What is not included", 1)
     lines = [str(x) for x in pr.get("exclusions") or []]
@@ -458,9 +473,10 @@ def main():
     para("Benefits that are real but not counted in the return:" if ready else "Benefits to discuss with the client:")
     bullets(extra)
 
+    asks, ours = content.decisions(data, undecided)
     doc.add_heading("Delivery plan", 1)
     para("The client approves each stage before the next one starts.")
-    bullets((["Confirm that the high priority issues have been dealt with."] if high else []) + ["Close the decisions listed below.",
+    bullets((["Confirm that the high priority issues have been dealt with."] if high else []) + (["Close the decisions listed below."] if asks else []) + [
              f"Agree the baseline from 12 months of bills. Track it as: {prof['measure'][0].lower() + prof['measure'][1:]}.",
              "Finalise the IO summary and the bill of materials, then confirm the price.",
              "Install during agreed shutdowns and check every signal against a reading on site.",
@@ -473,7 +489,6 @@ def main():
     doc.add_heading("How the work is accepted", 1)
     table(["Activity", "Evidence"], [list(x) for x in content.acceptance({**data, "devices": everything}, controls)], [4, 13])
 
-    asks, ours = content.decisions(data, undecided)
     if asks:
         doc.add_heading("Decisions to close", 1)
         para("The design and price can be released when these are settled.")

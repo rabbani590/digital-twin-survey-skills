@@ -124,6 +124,33 @@ class Solution(unittest.TestCase):
         self.assertIn("Cable type: Measure", inside)
         self.assertIn("Laundry" if "Laundry" in inside else "laundry", inside)
 
+    def test_control_rules_decisions_and_water_layers(self):
+        survey = {"floors": [{"id": "G"}], "zones": [{"id": "Z", "floor": "G"}], "panels": [{"tag": "C1", "status": "new"}],
+                  "assets": [{"tag": "P1", "name": "Booster pump", "system": "water"}, {"tag": "F1", "name": "Exhaust fan", "system": "hvac"},
+                             {"tag": "T1", "name": "Fire tank", "system": "water"}, {"tag": "L1", "name": "Fire tank to garden line", "system": "water", "type": "pipe"}],
+                  "devices": [{"tag": "I1", "description": "Starter interface", "system": "water", "asset": "P1", "panel": "C1", "status": "new"},
+                              {"tag": "I2", "description": "Starter interface", "system": "hvac", "asset": "F1", "panel": "C1", "status": "new"},
+                              {"tag": "LT", "description": "Level sensor", "system": "water", "asset": "T1", "status": "new"},
+                              {"tag": "WM", "description": "Water meter", "system": "water", "asset": "L1", "status": "new"}],
+                  "points": [{"tag": "I1.S", "device": "I1", "signal": "DO", "description": "Start command"}, {"tag": "I2.S", "device": "I2", "signal": "DO", "description": "Start command"}],
+                  "design": {"control_rules": [{"assets": ["P1"], "rule": "Tank level below 40%", "on_link_loss": "Float switch runs the pump"}]}}
+        r, text = self.build(survey=survey)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        for want in ("What the system controls", "Tank level below 40%", "Float switch runs the pump", "Client to decide", "Agree how these are run, by setpoint, schedule or operator: Exhaust fan", "Name who may override the system for: Booster pump; Exhaust fan", "Give the pipe size for WM", "height and volume of Fire tank", "Agree working times"):
+            self.assertIn(want, text)
+        self.assertIn("control_rules", (self.dir / "o-internal.md").read_text(encoding="utf-8"))
+        layers = {x[0]: x[1] for x in sd.content.layers("water", survey["assets"][2:], [])}
+        self.assertEqual(layers, {"Storage": "Fire tank", "Distribution": "Fire tank to garden line"})
+        self.assertNotIn("What the system controls", self.build(survey={**survey, "points": [], "design": {}})[1])
+        survey["assets"][1]["name"] = "Smoke extract fan"
+        r, text = self.build(survey=survey)
+        self.assertNotIn("2 signals", text)
+        self.assertNotIn("Agree how these are run", text)
+        self.assertIn("Left out, because life-safety equipment is only monitored: I2.S", (self.dir / "o-internal.md").read_text(encoding="utf-8"))
+        self.assertIn("I2.S", r.stderr)
+        survey["design"]["control_rules"][0]["assets"] = ["NOPE"]
+        self.assertNotEqual(self.build(survey=survey)[0].returncode, 0)
+
     def test_nothing_is_proposed_for_refused_or_undecided_assets(self):
         r, text = self.build(survey={
             "assets": [{"tag": "A", "name": "Vendor machine", "monitor": False}, {"tag": "B", "name": "Pump"}, {"tag": "C", "name": "Fan"}],

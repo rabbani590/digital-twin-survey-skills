@@ -32,7 +32,7 @@ Turns a survey into a Word document that a client can approve: the need, the sol
 5. **Read the result as the client would.** Check that the site type wording fits, the story matches the findings, and the savings are believable for this site. Edit the Word file for tone, but change figures only in the inputs and build again.
 6. **Report** the base case, the low case, the figure that changes the return most and every assumed figure. If the project does not pay back, say so plainly and suggest a smaller first phase.
 
-What makes the document stronger, all in `survey.json`: two to four `project.objectives`, the `control_scope`, `project.exclusions`, options marked `"scope": "optional"`, and `project.savings_method` when no return can be shown yet.
+What makes the document stronger, all in `survey.json`: two to four `project.objectives`, the `control_scope`, `design.control_rules` when the system may control equipment (what it does, how it decides, who can override it, and what happens when the link fails). Write only what the client said; the rest becomes a decision for the client. Fire, smoke, lift and medical gas equipment is monitored only, `project.exclusions`, options marked `"scope": "optional"`, and `project.savings_method` when no return can be shown yet.
 
 ## Rules
 
