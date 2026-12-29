@@ -82,6 +82,6 @@ Spare is 20%. Modules are AI 8, AO 4, DI 16 and DO 8 channels, sized separately 
 
 The scripts need Python 3.9 or later and `openpyxl` (`pip install openpyxl`). LibreOffice is optional; it stores the formula results so that previews show numbers.
 
-The standard points were compared with published sources. [references/point-sources.md](references/point-sources.md) lists them, and says which points rest on common practice only. Use it when someone asks why a point is there.
+The standard points were compared with published sources. [references/point-sources.md](references/point-sources.md) lists them, and says which points rest on common practice only. Use it when someone asks why a point is there. For a site in India, [references/indian-standards.json](references/indian-standards.json) (`documents` has `io`) lists what a qualified person should check. Follow its `wording` and claim no compliance.
 
 This is a survey-stage estimate. A qualified engineer should check it before anything is ordered or wired, and nobody should open a live electrical panel to complete it.

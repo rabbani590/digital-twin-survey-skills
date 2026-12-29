@@ -42,6 +42,7 @@ What makes the document stronger, all in `survey.json`: two to four `project.obj
 - Nothing is proposed for an asset with `monitor: false`. The script also lists equipment that has no decision yet: ask about it before the client sees the document.
 - The yearly costs must cover the same area as the survey. Do not use the bill for a whole campus when one block was surveyed. If the script warns about coverage, settle it or lower the saving percent.
 - Do not present savings as guaranteed.
+- Never say that the design or site complies with a law or standard. For a site in India, name only what is "to be checked against", from [references/indian-standards.json](references/indian-standards.json) (`documents` has `solution`), and follow its `wording`.
 - Leave patient details, staff names, passwords and network addresses out of the document.
 
 Needs Python 3.9 or later and `python-docx`. `--bom` also needs `openpyxl`.
