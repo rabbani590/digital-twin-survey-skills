@@ -1,0 +1,386 @@
+{
+ "hospital": {
+  "match": [
+   "hospital",
+   "clinic",
+   "nursing home",
+   "medical",
+   "diagnostic",
+   "healthcare",
+   "care home"
+  ],
+  "label": "healthcare site",
+  "pains": [
+   "Air handling and chilled water run day and night, so small faults cost money every hour.",
+   "A pump, chiller or air handling failure can disturb patient care.",
+   "Room conditions are often checked by hand, which leaves gaps in the record."
+  ],
+  "measure": "Energy per m² or per occupied bed",
+  "not_counted": "Fewer disruptions in patient areas and easier audit records",
+  "story": "the facility team sees air handling, water and power on one screen, so a fault is found before a ward calls"
+ },
+ "pharma_lab": {
+  "match": [
+   "pharma",
+   "laborator",
+   "cleanroom",
+   "clean room",
+   "biotech",
+   "research"
+  ],
+  "label": "laboratory or cleanroom site",
+  "pains": [
+   "Ventilation runs at high rates all day, and is usually the largest load.",
+   "A temperature, humidity or pressure deviation can spoil work or stock.",
+   "Proving past room conditions takes staff time."
+  ],
+  "measure": "Energy per m² of controlled space",
+  "not_counted": "Batches or experiments protected and quicker deviation reviews",
+  "story": "the team sees a drift in room conditions early and can trace it to one unit"
+ },
+ "food_cold": {
+  "match": [
+   "food",
+   "dairy",
+   "beverage",
+   "bakery",
+   "cold storage",
+   "cold chain",
+   "meat",
+   "brewery",
+   "cold"
+  ],
+  "label": "food, beverage or cold storage site",
+  "pains": [
+   "Refrigeration is often the largest load and runs all day.",
+   "A cold room fault can spoil stock before anyone notices.",
+   "Cleaning and process water use is rarely split by line."
+  ],
+  "measure": "Energy and water per tonne produced or stored",
+  "not_counted": "Stock loss avoided and less time on temperature logs",
+  "story": "the team is told when a cold room drifts and can see which compressor is working too hard"
+ },
+ "continuous_process": {
+  "match": [
+   "chemical",
+   "cement",
+   "steel",
+   "metal",
+   "foundry",
+   "glass",
+   "paper",
+   "refinery",
+   "petro",
+   "fertili",
+   "ceramic",
+   "mining",
+   "mineral",
+   "oil",
+   "gas",
+   "fuel",
+   "paint"
+  ],
+  "label": "process plant",
+  "pains": [
+   "Furnaces, large motors and fans run for long periods without a check on energy per tonne.",
+   "An unplanned stop costs far more than the repair.",
+   "Losses in steam, air and water networks are hard to locate."
+  ],
+  "measure": "Energy per tonne produced",
+  "not_counted": "Lost production hours avoided",
+  "story": "operators see energy per tonne by area and spot the unit that has moved away from normal"
+ },
+ "textile": {
+  "match": [
+   "textile",
+   "garment",
+   "spinning",
+   "weaving",
+   "dyeing",
+   "apparel"
+  ],
+  "label": "textile site",
+  "pains": [
+   "Humidification, compressed air and motors run across every shift.",
+   "Dyeing and washing use large volumes of water and steam.",
+   "Energy use is rarely split by machine group or shift."
+  ],
+  "measure": "Energy and water per kg of product",
+  "not_counted": "Fewer quality losses from poor humidity control",
+  "story": "supervisors compare energy by shift and see which machine group stayed on"
+ },
+ "manufacturing": {
+  "match": [
+   "manufactur",
+   "factory",
+   "plant",
+   "automotive",
+   "engineering",
+   "assembly",
+   "electronics",
+   "plastic",
+   "semiconductor",
+   "machine shop",
+   "packaging",
+   "printing",
+   "workshop",
+   "industr"
+  ],
+  "label": "manufacturing unit",
+  "pains": [
+   "Compressed air leaks and idle machines use power when nothing is made.",
+   "A failed motor, compressor or pump can stop a line.",
+   "One energy bill for the site hides the cost of each line."
+  ],
+  "measure": "Energy per unit produced",
+  "not_counted": "Lost production hours avoided",
+  "story": "the team sees what each area uses, including at night and on days with no production"
+ },
+ "data_centre": {
+  "match": [
+   "data cent",
+   "server",
+   "telecom"
+  ],
+  "label": "data centre or server site",
+  "pains": [
+   "Cooling runs all day and is often set colder than needed.",
+   "A cooling or power fault can stop services within minutes.",
+   "Without power readings at each level, spare capacity is a guess."
+  ],
+  "measure": "Power usage effectiveness (PUE)",
+  "not_counted": "Outages avoided and capacity released",
+  "story": "the team sees cooling and IT load together and can raise set points safely"
+ },
+ "utility_water": {
+  "match": [
+   "water treatment",
+   "sewage",
+   "wastewater",
+   "effluent",
+   "stp",
+   "wtp",
+   "pumping station",
+   "utility"
+  ],
+  "label": "water or wastewater site",
+  "pains": [
+   "Pumps are usually the largest load and lose efficiency slowly.",
+   "Overflow, dry running or poor quality is often found late.",
+   "Remote stations need visits just to read a level."
+  ],
+  "measure": "Energy per m³ pumped or treated",
+  "not_counted": "Overflow, penalties and site visits avoided",
+  "story": "operators see the energy used for each cubic metre and which pump has slipped"
+ },
+ "power": {
+  "match": [
+   "power plant",
+   "power station",
+   "substation",
+   "solar",
+   "generation"
+  ],
+  "label": "power site",
+  "pains": [
+   "Auxiliary equipment uses power that is rarely tracked separately.",
+   "Transformer, cooling or battery faults can lead to an outage.",
+   "Remote sites need a visit to confirm their state."
+  ],
+  "measure": "Auxiliary energy as a share of energy handled",
+  "not_counted": "Outages and site visits avoided",
+  "story": "operators see the condition of remote equipment and the energy the site itself uses"
+ },
+ "hotel": {
+  "match": [
+   "kitchen",
+   "hotel",
+   "resort",
+   "hostel",
+   "restaurant",
+   "hospitality"
+  ],
+  "label": "hospitality site",
+  "pains": [
+   "Empty rooms and halls are often cooled and lit.",
+   "Hot water, laundry and kitchens use energy that nobody splits out.",
+   "Guests notice a failure before the engineering team does."
+  ],
+  "measure": "Energy and water per occupied room",
+  "not_counted": "Better guest comfort and fewer complaints",
+  "story": "engineering matches cooling and hot water to real occupancy"
+ },
+ "retail": {
+  "match": [
+   "mall",
+   "retail",
+   "shop",
+   "supermarket",
+   "store",
+   "cinema",
+   "market"
+  ],
+  "label": "retail site",
+  "pains": [
+   "Common-area cooling and lighting run on fixed hours, not footfall.",
+   "Tenant and landlord use is hard to separate.",
+   "Refrigeration or cooling faults quickly affect sales."
+  ],
+  "measure": "Energy per m² of trading area",
+  "not_counted": "Tenant charges that can be shown and explained",
+  "story": "the team matches running hours to opening hours and can show each tenant their use"
+ },
+ "education": {
+  "match": [
+   "school",
+   "college",
+   "university",
+   "campus",
+   "education",
+   "training"
+  ],
+  "label": "education site",
+  "pains": [
+   "Rooms are cooled, lit or ventilated when classes are over.",
+   "Many buildings share one bill.",
+   "High CO2 in full classrooms is rarely measured."
+  ],
+  "measure": "Energy per m² or per student",
+  "not_counted": "Better air in classrooms and data for teaching",
+  "story": "the campus team compares buildings and switches off what no class is using"
+ },
+ "warehouse": {
+  "match": [
+   "warehouse",
+   "logistics",
+   "distribution",
+   "depot"
+  ],
+  "label": "warehouse or logistics site",
+  "pains": [
+   "Large areas are lit and ventilated with few people in them.",
+   "Battery charging and dock equipment push up peak demand.",
+   "Leaks and door faults go unseen in a wide site."
+  ],
+  "measure": "Energy per m² or per pallet handled",
+  "not_counted": "Stock damage avoided",
+  "story": "the team sees peaks from charging and loads that run in empty areas"
+ },
+ "transport": {
+  "match": [
+   "rail",
+   "airport",
+   "station",
+   "metro",
+   "port",
+   "terminal",
+   "parking",
+   "transport"
+  ],
+  "label": "transport site",
+  "pains": [
+   "Ventilation, escalators and lighting run for long hours with changing crowds.",
+   "Equipment is spread out, so faults take time to find.",
+   "A failure affects the public straight away."
+  ],
+  "measure": "Energy per m² or per passenger",
+  "not_counted": "Fewer public disruptions",
+  "story": "one control desk sees the state of equipment across the whole site"
+ },
+ "residential": {
+  "match": [
+   "residential",
+   "apartment",
+   "housing",
+   "gated community",
+   "villa",
+   "township"
+  ],
+  "label": "residential site",
+  "pains": [
+   "Pumps, lifts and common lighting run without a clear record.",
+   "Leaks and tank overflow are often reported by residents.",
+   "Shared costs are hard to explain."
+  ],
+  "measure": "Common-area energy and water per home",
+  "not_counted": "Fewer complaints and clearer shared bills",
+  "story": "the manager sees a leak or pump fault first and can explain the shared bill"
+ },
+ "public": {
+  "match": [
+   "museum",
+   "theatre",
+   "heritage",
+   "convention",
+   "stadium",
+   "sports",
+   "gym",
+   "pool",
+   "temple",
+   "worship",
+   "library",
+   "auditorium",
+   "government"
+  ],
+  "label": "public building",
+  "pains": [
+   "Halls are cooled for full crowds even when they are nearly empty.",
+   "Use changes a lot by event and season.",
+   "Small teams look after complex equipment."
+  ],
+  "measure": "Energy per m² or per event",
+  "not_counted": "Better visitor comfort",
+  "story": "the team prepares the hall for each event and stops the plant when it ends"
+ },
+ "farm": {
+  "match": [
+   "greenhouse",
+   "farm",
+   "poultry",
+   "agri",
+   "dairy farm"
+  ],
+  "label": "farm or greenhouse site",
+  "pains": [
+   "Climate, pumping and lighting are adjusted by hand.",
+   "A ventilation or water failure can cause losses within hours.",
+   "Water and energy use is rarely linked to yield."
+  ],
+  "measure": "Energy and water per kg of yield",
+  "not_counted": "Crop or livestock losses avoided",
+  "story": "the grower is told when climate or water moves out of range"
+ },
+ "real_estate": {
+  "match": [
+   "mixed",
+   "office",
+   "commercial",
+   "real_estate",
+   "real estate",
+   "building",
+   "tower",
+   "business park"
+  ],
+  "label": "commercial building",
+  "pains": [
+   "Cooling and ventilation often run outside working hours.",
+   "One bill hides the difference between tenants, floors and common areas.",
+   "Comfort complaints arrive without data to explain them."
+  ],
+  "measure": "Energy per m²",
+  "not_counted": "Tenant comfort and bills that can be explained",
+  "story": "the team sees which floor runs at night and corrects the schedule"
+ },
+ "general": {
+  "match": [],
+  "label": "site",
+  "pains": [
+   "Separate meters and paper logs hide where energy and water are used.",
+   "Equipment faults are found when something stops.",
+   "Nobody can show whether a change saved money."
+  ],
+  "measure": "Energy and water per m² or per unit of output",
+  "not_counted": "Avoided breakdowns and easier reporting",
+  "story": "the team sees all systems in one place and acts on what has changed"
+ }
+}

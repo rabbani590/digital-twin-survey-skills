@@ -1,0 +1,190 @@
+"""Load and check a survey.json file. Standard library only.
+
+The master copy is shared/survey_common.py. Each skill carries its own copy so
+that it can be installed alone. Run `python3 tests/sync_shared.py` after a change.
+"""
+import json
+import math
+import sys
+
+SYSTEMS = ("electrical", "water", "hvac", "air_quality", "other")
+SIGNALS = ("AI", "AO", "DI", "DO", "COMM")
+HARDWIRED = ("AI", "AO", "DI", "DO")
+STATUSES = ("new", "existing", "unknown")
+DEFAULT_MODULES = {"AI": 8, "AO": 4, "DI": 16, "DO": 8}
+DEFAULT_SPARE = 20  # percent
+LISTS = ("floors", "zones", "assets", "panels", "devices", "points", "findings", "gaps")
+
+
+def load(path):
+    try:
+        with open(path, encoding="utf-8-sig") as f:
+            data = json.load(f)
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as e:
+        sys.exit(f"Cannot read {path}: {e}")
+    if not isinstance(data, dict):
+        sys.exit(f"{path}: the top level must be an object")
+    data["project"] = data.get("project") or {}
+    data["design"] = data.get("design") or {}
+    for key in LISTS:
+        value = data.get(key) or []
+        if not isinstance(value, list) or not all(isinstance(x, dict) for x in value):
+            sys.exit(f"{path}: '{key}' must be a list of objects")
+        data[key] = value
+    return data
+
+
+def is_num(v):
+    return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
+
+
+def index(rows, key="tag"):
+    return {r[key]: r for r in rows if r.get(key)}
+
+
+def check(data):
+    """Return (errors, warnings). Errors make totals or positions wrong."""
+    errors, warnings = [], []
+
+    def ids(name, key):
+        seen = set()
+        for i, row in enumerate(data[name]):
+            v = row.get(key)
+            if not v or not isinstance(v, str):
+                errors.append(f"{name}[{i}] has no text '{key}'")
+            elif v in seen:
+                errors.append(f"{name}: duplicate {key} '{v}'")
+            else:
+                seen.add(v)
+        return seen
+
+    floors, zones = ids("floors", "id"), ids("zones", "id")
+    assets, panels = ids("assets", "tag"), ids("panels", "tag")
+    devices = ids("devices", "tag")
+    ids("points", "tag")
+
+    def ref(kind, row, field, allowed, required=False):
+        v = row.get(field)
+        name = row.get("tag") or row.get("id") or "?"
+        if v in (None, ""):
+            if required:
+                errors.append(f"{kind} {name}: '{field}' is missing")
+        elif v not in allowed:
+            errors.append(f"{kind} {name}: {field} '{v}' is not defined")
+
+    def number(kind, row, field, minimum=None):
+        v = row.get(field)
+        if v is None:
+            return
+        if not is_num(v) or (minimum is not None and v < minimum):
+            name = row.get("tag") or row.get("id") or "?"
+            errors.append(f"{kind} {name}: '{field}' is not a valid number ({v!r})")
+
+    for f in data["floors"]:
+        number("floor", f, "elevation_m")
+        number("floor", f, "height_m", 0)
+    for z in data["zones"]:
+        ref("zone", z, "floor", floors, True)
+        for k in ("x", "y"):
+            number("zone", z, k)
+        for k in ("length_m", "width_m"):
+            number("zone", z, k, 0)
+    for kind, rows in (("asset", data["assets"]), ("panel", data["panels"]), ("device", data["devices"])):
+        for r in rows:
+            ref(kind, r, "zone", zones)
+            for k in ("x", "y", "z"):
+                number(kind, r, k)
+            if not r.get("zone"):
+                warnings.append(f"{kind} {r.get('tag')}: no zone recorded")
+    for a in data["assets"]:
+        size = a.get("size_m")
+        if size is not None and not (isinstance(size, list) and len(size) == 3 and all(is_num(s) and s > 0 for s in size)):
+            errors.append(f"asset {a.get('tag')}: size_m must be [length, width, height]")
+    for r in data["assets"] + data["devices"]:
+        if r.get("system") and r["system"] not in SYSTEMS:
+            errors.append(f"{r.get('tag')}: unknown system '{r['system']}' (use {', '.join(SYSTEMS)})")
+    for r in data["devices"] + data["panels"]:
+        if r.get("status", "unknown") not in STATUSES:
+            errors.append(f"{r.get('tag')}: unknown status '{r['status']}'")
+        elif r.get("status", "unknown") == "unknown":
+            warnings.append(f"{r.get('tag')}: status (new or existing) is not confirmed")
+    for a in data["assets"]:
+        for k in ("pipe_dn_mm", "breaker_a", "phases", "airflow_m3h"):
+            number("asset", a, k, 0)
+        ref("asset", a, "fed_by", assets | panels)
+    points_by_device = {}
+    for p in data["points"]:
+        ref("point", p, "device", devices, True)
+        if p.get("signal") not in SIGNALS:
+            errors.append(f"point {p.get('tag')}: signal '{p.get('signal')}' must be one of {', '.join(SIGNALS)}")
+        points_by_device.setdefault(p.get("device"), []).append(p)
+    for d in data["devices"]:
+        ref("device", d, "asset", assets)
+        ref("device", d, "panel", panels)
+        tag, pts = d.get("tag"), points_by_device.get(d.get("tag"), [])
+        if not pts:
+            warnings.append(f"device {tag}: no points")
+        if pts and not d.get("panel"):
+            warnings.append(f"device {tag}: no panel assigned")
+        if any(p.get("signal") == "COMM" for p in pts) and not d.get("protocol"):
+            warnings.append(f"device {tag}: COMM points but no protocol recorded")
+        cable = d.get("cable")
+        if cable is not None:
+            if not isinstance(cable, dict):
+                errors.append(f"device {tag}: cable must be an object")
+                continue
+            number(f"cable of", {"tag": tag, "length_m": cable.get("length_m")}, "length_m", 0)
+            if not cable.get("existing") and cable.get("length_m") is None:
+                warnings.append(f"device {tag}: cable length not measured")
+        elif d.get("status") != "existing" and str(d.get("protocol", "")).lower() not in ("lorawan", "wireless", "wi-fi", "wifi"):
+            warnings.append(f"device {tag}: no cable recorded")
+    design = data["design"]
+    for k in ("spare_percent", "cable_wastage_percent"):
+        if design.get(k) is not None and (not is_num(design[k]) or design[k] < 0):
+            errors.append(f"design.{k} must be zero or more")
+    mods = design.get("module_channels") or {}
+    if not isinstance(mods, dict):
+        errors.append("design.module_channels must be an object")
+    else:
+        for s, n in mods.items():
+            if s not in HARDWIRED or not isinstance(n, int) or isinstance(n, bool) or n < 1:
+                errors.append(f"design.module_channels.{s} must be a whole number for AI, AO, DI or DO")
+    return errors, warnings
+
+
+def report_checks(data, stream=sys.stderr):
+    errors, warnings = check(data)
+    for e in errors:
+        print("ERROR  ", e, file=stream)
+    for w in warnings:
+        print("WARNING", w, file=stream)
+    if errors:
+        sys.exit(f"{len(errors)} error(s). Fix survey.json and run again.")
+    return warnings
+
+
+def spare_percent(data):
+    v = data["design"].get("spare_percent")
+    return DEFAULT_SPARE if v is None else v
+
+
+def module_channels(data):
+    return {**DEFAULT_MODULES, **(data["design"].get("module_channels") or {})}
+
+
+def modules_needed(count, spare, channels):
+    """Whole modules for count channels plus spare. No channels, no modules."""
+    if not count:
+        return 0
+    # integer-safe: round before ceil so 10 * 1.2 does not become 12.0000001
+    return math.ceil(round(count * (1 + spare / 100), 6) / channels)
+
+
+def panel_counts(data):
+    """{panel tag or 'UNASSIGNED': {signal: count}}, in panel order."""
+    devices = index(data["devices"])
+    counts = {p["tag"]: dict.fromkeys(SIGNALS, 0) for p in data["panels"]}
+    for p in data["points"]:
+        panel = devices[p["device"]].get("panel") or "UNASSIGNED"
+        counts.setdefault(panel, dict.fromkeys(SIGNALS, 0))[p["signal"]] += 1
+    return counts

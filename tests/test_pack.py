@@ -55,6 +55,13 @@ class Pack(unittest.TestCase):
         run("bom-preparation/scripts/bom.py", filled, self.out / "b.xlsx")
         run("digital-twin-3d/scripts/build_3d_page.py", filled, "-o", self.out / "t.html")
 
+    def test_solution_document(self):
+        text = run("solution-document/scripts/solution_document.py", SURVEY, self.out / "s.docx",
+                   "--roi", ROOT / "examples" / "roi-inputs.json")
+        self.assertIn("payback 3.5 years", text)
+        text = run("solution-document/scripts/solution_document.py", SURVEY, self.out / "n.docx")
+        self.assertIn("ROI not calculated", text)
+
     def test_3d_page_is_offline(self):
         page = self.out / "twin.html"
         run("digital-twin-3d/scripts/build_3d_page.py", SURVEY, "-o", page)

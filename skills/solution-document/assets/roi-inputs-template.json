@@ -1,0 +1,20 @@
+{
+ "currency": "",
+ "period_years": 5,
+ "first_year_percent": 50,
+ "discount_percent": null,
+ "capital": [
+  {"name": "Equipment, installation and software setup", "amount": null, "basis": "quote", "source": ""}
+ ],
+ "running": [
+  {"name": "Hosting, licences and support", "amount": null, "basis": "quote", "source": ""}
+ ],
+ "savings": [
+  {"name": "Energy", "baseline": null, "basis": "client", "source": "",
+   "percent": {"low": 4, "base": 7, "high": 9}, "percent_basis": "published",
+   "percent_source": "US DOE and Berkeley Lab, Smart Energy Analytics Campaign. See references/roi-method.md"},
+  {"name": "Maintenance", "baseline": null, "basis": "client", "source": "",
+   "percent": {"low": 0, "base": 8, "high": 12}, "percent_basis": "published",
+   "percent_source": "PNNL, predictive over preventive maintenance. The zero low case is a cautious assumption"}
+ ]
+}

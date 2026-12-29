@@ -1,0 +1,21 @@
+{
+ "currency": "INR",
+ "display_unit": {"name": "lakh", "divide_by": 100000},
+ "period_years": 5,
+ "first_year_percent": 50,
+ "discount_percent": 10,
+ "capital": [
+  {"name": "Equipment, installation and software setup", "amount": 600000, "basis": "example", "source": "Made up for this example"}
+ ],
+ "running": [
+  {"name": "Hosting, licences and support", "amount": 80000, "basis": "example", "source": "Made up for this example"}
+ ],
+ "savings": [
+  {"name": "Energy", "baseline": 3000000, "basis": "example", "source": "Made up for this example",
+   "percent": {"low": 4, "base": 7, "high": 9}, "percent_basis": "published",
+   "percent_source": "US DOE and Berkeley Lab, Smart Energy Analytics Campaign"},
+  {"name": "Maintenance", "baseline": 1000000, "basis": "example", "source": "Made up for this example",
+   "percent": {"low": 0, "base": 8, "high": 12}, "percent_basis": "published",
+   "percent_source": "PNNL, predictive over preventive maintenance. The zero low case is a cautious assumption"}
+ ]
+}
