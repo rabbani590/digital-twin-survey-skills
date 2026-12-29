@@ -5,12 +5,12 @@ import sys
 
 root = pathlib.Path(__file__).resolve().parent.parent
 stale = []
-XLSX = ("io-summary", "bom-preparation")
+XLSX = ("io-summary", "bom-preparation", "engineering-design")
 SIZES = (*XLSX, "technical-specification", "implementation-plan", "system-architecture", "solution-document")  # skills that read the engineering results
 WORD = ("technical-specification", "implementation-plan")
 PDF = ("site-survey-report", "solution-document", *WORD)
-DRAWS = ("system-architecture", "solution-document")
-STANDARDS = ("site-survey-report", "io-summary", "bom-preparation", "solution-document", "final-check", "technical-specification")
+DRAWS = ("system-architecture", "solution-document", "engineering-design")
+STANDARDS = ("site-survey-report", "io-summary", "bom-preparation", "solution-document", "final-check", "technical-specification", "engineering-design")
 NO_STYLE = ("final-check", "photo-reader")  # skills that make no styled document
 NO_SURVEY = ("company-setup", "final-check")  # skills that never read a survey
 for skill in sorted((root / "skills").iterdir()):

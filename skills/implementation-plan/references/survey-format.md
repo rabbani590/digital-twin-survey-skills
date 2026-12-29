@@ -24,6 +24,8 @@ Rules:
 | `gaps[]` | `item`, `why_it_matters`, `action`, `owner` |
 | `boundaries[]` | What one energy or water balance covers: `id`, `name`, `includes` (asset tags), `meters` (device tags), `excludes` (list of text), `status` |
 | `network_nodes[]` | Network equipment and platforms that the site has or the design names: `tag`, `name`, `kind`, `status`, `scope`, `links` (tags that it sends data to, towards the dashboards), `protocol` (on those links), `zone`, `spec`, `notes`. Leave out what nobody has named: the architecture drawing shows it as "To confirm" |
+| `decisions[]` | A choice of solution or equipment, open or made: `id`, `question`, `status` (open, decided), `chosen` (name of an option), `reason`, `decided_by`, `date`, `based_on`, `results_in`, `criteria`, `options`. See below |
+| `risks[]` | Risks that a person named: `id`, `risk`, `cause`, `effect`, `likelihood`, `impact` (high, medium, low), `response`, `owner`, `status` (open, closed, accepted) |
 
 `protocol` may name several, separated by commas. Use these spellings: Modbus RTU, Modbus ASCII, Modbus TCP, BACnet MS/TP, BACnet/IP, OPC UA, MQTT, LoRaWAN, EnOcean, M-Bus. Leave it out when nobody has seen it.
 
@@ -61,8 +63,16 @@ Use these only when the source says so. Every one is optional.
 | `address` | On a device: its bus address or IP address, as seen on site. Leave it out when nobody read it. Never record a password |
 | `power_w` | On a device: its power use in watts, from the nameplate or the datasheet. Watts of a mains device or an electrical meter stay out of the 24 V panel supply, unless its `spec` says 24 V |
 | `register` | On a `COMM` point: its register, object or topic, from the maker's list |
+| `data_type`, `scale`, `byte_order` | On a `COMM` point: from the maker's list, such as `FLOAT32`, `0.1` and `high word first` |
+| `alarm` | On a point: `{"low": 1.5, "high": 6, "delay_s": 60, "priority": "high"}`. Only limits that the client or a datasheet gave |
+| `phase` | On a device: the project phase as a whole number, 1 for the first |
+| `id` | On a finding or gap: a fixed number such as `F-03`, so that it stays the same in the next revision |
+| `leads_to` | On a finding: tags of the items, or ids of the decisions, that answer it |
+| `history_days`, `buffer_hours` | In `design`: how long history is kept, and how long a gateway must store readings when the link is down, when the client has agreed it |
 | `poll_seconds` | In `design`: seconds between two readings sent to the platform, when the client has agreed it |
 | `protocol` on a panel | Every protocol that the panel can read, with commas between them. Only what its label or manual says |
+
+`decisions[]` keeps the reason for each choice. `based_on` lists finding ids, gap ids or tags. `results_in` lists the tags that the choice brings. A criterion is `{"name": "Running cost", "weight": 3, "needed": "what the site requires"}`. An option is `{"name", "description", "gains", "limits", "evidence", "scores": {"Running cost": 4}, "values": {"Running cost": "2 batteries in 10 years"}, "cost", "cost_source"}`. Scores run from 1 (poor) to 5 (good). `scores` and `weight` come only from a person. A score that Claude proposes goes into `suggested_scores`, needs `evidence`, and never decides alone. A `cost` needs a `cost_source`, and a decided question needs `decided_by`.
 
 `cable` is `{"type": "2-core shielded 1.0 mm²", "length_m": 35, "existing": false}`. Use the measured route length, not the straight line. For a daisy-chained bus, give each device only the length from the previous device.
 
