@@ -6,8 +6,9 @@ import sys
 root = pathlib.Path(__file__).resolve().parent.parent
 stale = []
 XLSX = ("io-summary", "bom-preparation")
+XLSX_ONLY = ("engineering-calculations", "document-reader")  # workbooks, without the network calculations
 DRAWS = ("system-architecture", "solution-document")
-NO_STYLE = ("final-check", "photo-reader")  # skills that make no styled document
+NO_STYLE = ("final-check", "photo-reader", "document-reader", "engineering-calculations")  # skills that make no styled document
 NO_SURVEY = ("company-setup", "final-check")  # skills that never read a survey
 for skill in sorted((root / "skills").iterdir()):
     files = [("house_style.py", "scripts")] if skill.name not in NO_STYLE else []
@@ -15,6 +16,8 @@ for skill in sorted((root / "skills").iterdir()):
         files += [("survey_common.py", "scripts"), ("survey-format.md", "references")]
     if skill.name in XLSX:
         files += [("xlsx_common.py", "scripts"), ("engineering.py", "scripts")]
+    if skill.name in XLSX_ONLY:
+        files.append(("xlsx_common.py", "scripts"))
     if skill.name in DRAWS:
         files.append(("architecture.py", "scripts"))
     for src, dst in files:
