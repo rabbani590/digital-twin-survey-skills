@@ -200,7 +200,7 @@ def build(data, readings=None):
     virtual = [r["tag"] for r in data["devices"] if r.get("source") == "calculated"]
     if virtual:
         notes.append(f"{sc.compress_tags(virtual)}: calculated from other readings, so there is no device to draw.")
-    swapped = {r["replaces"]: r["tag"] for r in data["devices"] if r.get("replaces")}
+    swapped = sc.replaced(data)
     for r in data["devices"]:
         if r["tag"] in virtual:
             continue

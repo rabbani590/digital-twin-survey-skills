@@ -44,9 +44,14 @@ def load(path):
     return data
 
 
+def read_by(data):
+    """{meter tag: the converter or pulse counter that reads it}"""
+    return {t: d for d in data["devices"] for t in d.get("reads") or []}
+
+
 def replaced(data):
-    """{old tag: new tag} for devices that a new device takes the place of."""
-    return {d["replaces"]: d.get("tag") for d in data["devices"] if isinstance(d.get("replaces"), str) and d["replaces"]}
+    """{old tag: new tag} for devices that a new device takes the place of. An optional or conditional device leaves the old one in use."""
+    return {d["replaces"]: d.get("tag") for d in data["devices"] if in_base(d) and isinstance(d.get("replaces"), str) and d["replaces"]}
 
 
 def not_a_device(d):

@@ -90,6 +90,9 @@ def main():
     data = sc.without_options(data)
     everything = data["devices"]
     data["devices"] = [d for d in data["devices"] if d["tag"] not in old and not sc.not_a_device(d)]
+    # An asset that only an option would connect is shown with the options, not in the base scope
+    only_option = {d.get("asset") for d in options} - {d.get("asset") for d in data["devices"]}
+    data["assets"] = [x for x in data["assets"] if x["tag"] not in only_option or x.get("monitor") is False]
     # The client's "no" wins: nothing is proposed for an asset marked monitor: false.
     refused = {x["tag"] for x in data["assets"] if x.get("monitor") is False}
     dropped = {x["tag"] for x in data["devices"] if x.get("asset") in refused}

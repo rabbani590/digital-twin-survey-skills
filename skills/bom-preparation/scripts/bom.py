@@ -167,8 +167,9 @@ def controller_plan(data, counts, spare, frames):
                 for n in range(int(e.get("max", 0)) + 1):
                     have = {s: f.get(s, 0) + n * e.get(s, 0) for s in sc.HARDWIRED}
                     universal = f.get("universal", 0) + n * e.get("universal", 0)
-                    short = sum(max(0, need[s] - have[s]) for s in sc.HARDWIRED)
-                    if short <= universal:
+                    short = {s: max(0, need[s] - have[s]) for s in sc.HARDWIRED}
+                    # A universal channel is an input, unless the profile says that it can also be an output
+                    if sum(short.values()) <= universal and (f.get("universal_outputs") or not short["AO"] + short["DO"]):
                         total = sum(have.values()) + universal
                         fits.append((n, total, f, total - sum(c[s] for s in sc.HARDWIRED)))
                         break
@@ -178,6 +179,15 @@ def controller_plan(data, counts, spare, frames):
                 row.update(frame=f["name"], spec=show(f), expansions=n, expansion_spec=show(f.get("expansion") or {}), free=free)
         rows.append(row)
     return rows
+
+
+def bus_floors(data):
+    """{panel: number of floors with devices on its wired bus}. A meter behind a converter is on the converter's side."""
+    zones, levels, behind = sc.index(data["zones"], "id"), {}, sc.read_by(data)
+    for d in data["devices"]:
+        if d["tag"] not in behind and d.get("protocol") and not is_wireless(d) and re.search(r"rtu|ms/tp|m-bus|485", d["protocol"], re.I):
+            levels.setdefault(d.get("panel") or "UNASSIGNED", set()).add(zones.get(d.get("zone"), {}).get("floor"))
+    return {k: len(v - {None}) for k, v in levels.items()}
 
 
 def survey_lines(data, counts, spare, channels, assumed, drum=0, frames=()):
@@ -251,25 +261,28 @@ def survey_lines(data, counts, spare, channels, assumed, drum=0, frames=()):
             notes.append(f"Suggested from standard practice, not surveyed: {sc.compress_tags(guess)}.")
         lines.append(line(FIELD, d.get("description") or d["tag"], d.get("spec"), len(ds), "No.",
                           CONFIRM if notes else SURVEY, sc.compress_tags(x["tag"] for x in ds), " ".join(notes)))
+    plan, tall = controller_plan(data, counts, spare, frames), {k for k, v in bus_floors(data).items() if v > 3}
+    framed = {r["panel"] for r in plan if r["frame"]}
     alike = {}
     for p in data["panels"]:
         if is_new(p):
             name = re.sub(r"[\s#-]*(no\.?\s*)?\d+[a-z]?$", "", p.get("name") or "", flags=re.I) or p.get("name") or "Controller panel"
-            alike.setdefault((name, p.get("spec")), []).append(p)
+            alike.setdefault((name, p.get("spec"), p["tag"] in framed, p["tag"] in tall), []).append(p)
         else:
             left_out.append([p["tag"], p.get("name", ""),
                              "Already on site" if p.get("status") == "existing" else "New or existing not confirmed"])
-    for (name, spec), ps in alike.items():
-        lines.append(line(PANEL, name if len(ps) > 1 else ps[0].get("name") or name, spec, len(ps), "No.", SURVEY if spec else CONFIRM, sc.compress_tags(p["tag"] for p in ps),
+    for (name, spec, frame, spread), ps in alike.items():
+        lines.append(line(PANEL, name if len(ps) > 1 else ps[0].get("name") or name, spec, len(ps), "No.", SURVEY if spec and not spread else CONFIRM, sc.compress_tags(p["tag"] for p in ps),
                           "Check its enclosure rating, device limit and supply." if is_bridge_box(ps[0]) else
-                          "Enclosure, controller and wiring. Controller must support the protocols in Checks."))
+                          ("Enclosure and wiring only. The controller is listed separately." if frame else "Enclosure, controller and wiring.") + " Controller must support the protocols in Checks."
+                          + (" Its bus devices are on more than three floors, so more gateways may be needed." if spread else "")))
     panels = sc.index(data["panels"])
     by_tag, open_points = sc.index(data["devices"]), {}
     for p in data["points"]:
         if p["device"] in undecided:
             k = (by_tag[p["device"]].get("panel") or "UNASSIGNED", p["signal"])
             open_points[k] = open_points.get(k, 0) + 1
-    merged_io, plan = {}, controller_plan(data, counts, spare, frames)
+    merged_io = {}
     data["controllers"] = plan
     chosen = {}
     for row in plan:
@@ -285,7 +298,6 @@ def survey_lines(data, counts, spare, channels, assumed, drum=0, frames=()):
         if n:
             lines.append(line(IO, f"Expansion module for {name}", rows[0]["expansion_spec"], n, "No.", CONFIRM if guess or old_panel else SURVEY,
                               ", ".join(f"{r['panel']}: {r['expansions']}" for r in rows if r["expansions"]), ""))
-    framed = {r["panel"] for rows in chosen.values() for r in rows}
     for panel, c in counts.items():
         if panel in framed:
             continue
@@ -448,8 +460,16 @@ def allowance_lines(data, counts, spare, rules):
     for p in data["points"]:
         by_dev.setdefault(p["device"], []).append(p)
     started = [d["tag"] for d in data["devices"] if any(p["signal"] == "DO" and re.search(r"start|on/off|enable|command", str(p.get("description")), re.I) for p in by_dev.get(d["tag"], []))]
+    # A relay that the survey already lists is not bought again
+    is_relay = lambda d: re.search(r"interposing|\brelays?\b", str(d.get("description")), re.I) and not re.search(r"protection|protective|overload|relay (output|contact)", str(d.get("description")), re.I)
+    relays, by_panel = [d for d in new if is_relay(d)], {}
+    for t in started:
+        if not is_relay(devices[t]):
+            by_panel.setdefault(devices[t].get("panel"), []).append(t)
+    no_relay = [t for p, tags in by_panel.items() for t in tags[sum(r["tag"] not in started and r.get("panel") == p for r in relays):]]
+    if no_relay:
+        lines.append(line(ACCESSORY, "Interposing relay for motor start", "Coil and contacts to suit the starter", len(no_relay), "No.", CONFIRM, sc.compress_tags(no_relay), "Starter type and control voltage must be recorded first."))
     if started:
-        lines.append(line(ACCESSORY, "Interposing relay for motor start", "Coil and contacts to suit the starter", len(started), "No.", CONFIRM, sc.compress_tags(started), "Starter type and control voltage must be recorded first."))
         lines.append(line(ACCESSORY, "Local/remote selector for motor start", "Local position always wins", len(started), "No.", CONFIRM, sc.compress_tags(started), "Omit if the starter already has one."))
     drives = [d for d in data["devices"] if re.search(r"actuator", str(d.get("description")), re.I) and d["tag"] not in replaced]
     if drives:
@@ -475,12 +495,13 @@ def allowance_lines(data, counts, spare, rules):
         lines.append(line(NET, "Analog input channel on the wireless I/O box", "4-20 mA or 0-10 V, to suit the sensors", len(analog), "Ch.", CONFIRM,
                           sc.compress_tags(analog), "These sensors have an analog output, so the radio box needs one input for each."))
 
-    buses = {}
+    buses, behind = {}, sc.read_by(data)
     for d in data["devices"]:
-        if d["tag"] in replaced or sc.not_a_device(d):
+        reader = behind.get(d["tag"])
+        if d["tag"] in replaced or sc.not_a_device(d) or reader and re.search(r"pulse", sc.own_text(reader), re.I):
             continue
         if "rtu" in str(d.get("protocol") or "").lower() or "ms/tp" in str(d.get("protocol") or "").lower():
-            buses.setdefault((d.get("panel") or "UNASSIGNED", d["protocol"]), []).append(d["tag"])
+            buses.setdefault((reader["tag"] if reader else d.get("panel") or "UNASSIGNED", d["protocol"]), []).append(d["tag"])
     buses = {k: v for k, v in buses.items() if len(v) > 1}
     if buses:
         segments = {k: math.ceil(len(v) / BUS_LIMIT) for k, v in buses.items()}
@@ -501,6 +522,10 @@ def allowance_lines(data, counts, spare, rules):
         if tags:
             sites = {floors.get(zones.get(t.get("zone"), {}).get("floor"), {}).get("building") for t in tags}
             given = data["design"].get("gateway_count") if proto == "lora" else None
+            if proto == "lora" and "cellular" in (data["project"].get("network") or []):
+                served = {floors.get(zones.get(p.get("zone"), {}).get("floor"), {}).get("building") for p in data["panels"] if p["tag"] in online}
+                if sites - served:
+                    lines += [line(NET, it["description"], it["spec"], len(sites - served), it["unit"], CONFIRM, "One for each building with a LoRaWAN gateway and no other panel", it["note"]) for it in rules["network"].get("cellular", [])]
             lines.append(line(NET, item, "", given or max(1, len(sites)), "No.", CONFIRM, f"{len(tags)} devices: {sc.compress_tags(t['tag'] for t in tags)}",
                               "Number given in the survey. Prove it with a radio test, with cold room and plant room doors closed." if given else
                               "One for each building assumed. A radio test with cold room and plant room doors closed sets the number." if proto == "lora" else
@@ -737,20 +762,16 @@ def checks(data, warnings, notes, unused, counts, spare, channels):
     for (panel, sig), (used, free) in free_channels(counts, spare, channels).items():
         if free < 2:
             out.append(["Spare I/O", f"{panel}: {count(free, 'free ' + sig + ' channel')} after {used} used. Many specifications ask for at least two of each type."])
-    protocols = {}
+    protocols, behind = {}, sc.read_by(data)
     for d in data["devices"]:
-        if d.get("protocol"):
+        if d.get("protocol") and d["tag"] not in behind:
             protocols.setdefault((d.get("panel") or "UNASSIGNED", d["protocol"]), []).append(d["tag"])
     out += [["Protocol", f"{k[0]} must support {k[1]} for {sc.compress_tags(v)}"] for k, v in protocols.items()]
     out += [["Protocol", f"{k[0]} {k[1]}: {len(v)} devices is above {BUS_LIMIT} on one RS-485 segment"]
             for k, v in protocols.items() if "rtu" in k[1].lower() and len(v) > BUS_LIMIT]
     out += [["Protocol", f"{k[0]} {k[1]}: {len(v)} devices on one bus. Give each its own address and the same baud rate and parity, and check the maker's limits for devices and cable length."]
             for k, v in protocols.items() if 5 < len(v) <= BUS_LIMIT and re.search(r"rtu|ms/tp", k[1], re.I)]
-    zones, levels = sc.index(data["zones"], "id"), {}
-    for d in data["devices"]:
-        if d.get("protocol") and not is_wireless(d) and re.search(r"rtu|ms/tp|m-bus|485", d["protocol"], re.I):
-            levels.setdefault(d.get("panel") or "UNASSIGNED", set()).add(zones.get(d.get("zone"), {}).get("floor"))
-    out += [["Protocol", f"{k}: its wired bus devices are on {len(v)} floors. Group them by floor or riser and record the route, or plan more gateways."] for k, v in levels.items() if len(v - {None}) > 3]
+    out += [["Protocol", f"{k}: its wired bus devices are on {v} floors. Group them by floor or riser and record the route, or plan more gateways."] for k, v in bus_floors(data).items() if v > 3]
     bus = [d["tag"] for d in data["devices"] if is_new(d) and d.get("protocol") and not is_wireless(d)]
     if bus:
         out.append(["Power", f"Power cable is not counted for {sc.compress_tags(bus)}. Confirm how each is supplied."])
@@ -762,18 +783,21 @@ def checks(data, warnings, notes, unused, counts, spare, channels):
 def existing_rows(data):
     """Every device that stays: what is known, and what someone must confirm before it can be read."""
     assets, zones, old, rows = sc.index(data["assets"]), sc.index(data["zones"], "id"), sc.replaced(data), []
+    behind = sc.read_by(data)
     for d in data["devices"]:
         if d.get("status") != "existing" or d["tag"] in old or sc.not_a_device(d):
             continue
         a, proto = assets.get(d.get("asset"), {}), str(d.get("protocol") or "")
-        ask = ("Register map, address, baud rate, parity and free terminals" if re.search(r"rtu|485|ms/tp|m-bus", proto, re.I) else
+        reader = behind.get(d["tag"])
+        ask = ("Pulse value and a free pulse output" if reader and re.search(r"pulse", sc.own_text(reader), re.I) else
+               "Register map, address, baud rate, parity and free terminals" if re.search(r"rtu|485|ms/tp|m-bus", proto, re.I) else
                "Point list, address, and permission from the network owner" if re.search(r"bacnet|tcp|bms", proto, re.I) else
                "Which contacts are free, their type, and that they switch" if re.search(r"contact", str(d.get("spec")), re.I) else
                "Pulse value and a free output" if re.search(r"pulse", f"{proto} {d.get('spec')}", re.I) else
                "Whether it has an output at all. Photograph the back, the terminals and the label")
         rows.append([d["tag"], d.get("description"), ", ".join(str(x) for x in (a.get("name"), zones.get(d.get("zone"), {}).get("name")) if x),
                      " ".join(str(x) for x in (d.get("make"), d.get("model")) if x) or "Not recorded",
-                     proto or d.get("spec") or "Not recorded", d.get("panel") or "Not chosen", d.get("existing_condition") or "", ask])
+                     proto or d.get("spec") or "Not recorded", f"Read by {reader['tag']}" if reader else d.get("panel") or "Not chosen", d.get("existing_condition") or "", ask])
     return rows
 
 
@@ -1092,6 +1116,7 @@ def main():
         extra_devices = [d for d in full["devices"] if d.get("scope") == scope]
         if extra_devices:
             tags = {d["tag"] for d in extra_devices}
+            extra_devices = [{**d, "scope": "base"} for d in extra_devices]  # counted on their own here
             part = {**full, "devices": extra_devices + [d for d in full["devices"] if d["tag"] in {x.get("replaces") for x in extra_devices}], "panels": [],
                     "points": [p for p in full["points"] if p["device"] in tags]}
             got = survey_lines(part, {}, spare, channels, {})[0]

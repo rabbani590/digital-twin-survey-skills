@@ -60,7 +60,7 @@
           "qty": 1,
           "unit": "No.",
           "note": "Omit if the meter maker does not ask for one or a strainer is already fitted.",
-          "unless": "sewage|sewer|waste ?water|effluent|sludge|drain|\\bstp\\b|\\betp\\b|circulation|recirculat|return line|treated water|chilled|condenser|sump"
+          "unless": "sewage|reactor|\\bmbr\\b|\\bsbr\\b|collection tank|collection sump|reject|gr[ea]y ?water|black ?water|sewer|waste ?water|effluent|sludge|drain|\\bstp\\b|\\betp\\b|circulation|recirculat|return line|treated water|chilled|condenser|sump"
         },
         {
           "category": "Meters and field accessories",

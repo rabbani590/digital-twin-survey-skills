@@ -56,6 +56,8 @@ def load(path, categories, statuses, known):
         parts = [f] + ([f["expansion"]] if isinstance(f.get("expansion"), dict) else [])
         if not f.get("name") or any(type(x.get(k, 0)) is not int or x.get(k, 0) < 0 for x in parts for k in (*sc.HARDWIRED, "universal", "max")):
             bad.append(f"controller_frames {i} needs a name, and whole numbers for AI, AO, DI, DO, universal and expansion")
+        if type(f.get("universal_outputs", False)) is not bool:
+            bad.append(f"controller_frames {i}: universal_outputs must be true or false")
     acc = p.get("accessories") or {}
     if not isinstance(acc, dict):
         bad.append("accessories must be an object")

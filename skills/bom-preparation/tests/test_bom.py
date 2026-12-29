@@ -232,6 +232,58 @@ class EndToEnd(unittest.TestCase):
         routers = [x for x in lines(d)[0] + list(allowances(d).values()) if "router" in x["description"].lower()]
         self.assertLessEqual(sum(x["qty"] for x in routers), 1)
 
+    def test_lorawan_gateway_gets_internet(self):
+        d = survey(project={"name": "T", "network": ["cellular"]}, panels=[], devices=[dev("S1", panel=None, protocol="LoRaWAN")])
+        self.assertEqual([x["qty"] for x in allowances(d).values() if "router" in x["description"].lower()], [1])
+        d["panels"] = [{"tag": "P1", "zone": "Z", "status": "new"}]  # its router serves the gateway too
+        self.assertEqual([x["qty"] for x in allowances(d).values() if "router" in x["description"].lower()], [1])
+
+    def test_surveyed_relay_is_not_bought_twice(self):
+        start = lambda t: {"tag": f"{t}.S", "device": t, "signal": "DO", "description": "Start command"}
+        name = "Interposing relay for motor start"
+        d = survey(devices=[dev("R1", description="Interposing relay")], points=[start("R1")])
+        self.assertNotIn(name, allowances(d))
+        d = survey(devices=[dev("R1", description="Interposing relay"), dev("M1", description="Starter interface"), dev("M2", description="Starter interface")], points=[start("M1"), start("M2")])
+        self.assertEqual(allowances(d)[name]["qty"], 1)
+
+    def test_frames_universal_channels_and_panel_text(self):
+        d = survey(devices=[dev("A")], points=[{"tag": f"A.{i}", "device": "A", "signal": "DO"} for i in range(6)])
+        d["panels"][0]["spec"] = "IP54"
+        small, big = {"name": "Small", "DO": 4, "universal": 4}, {"name": "Big", "DO": 8, "universal": 8}
+        pick = lambda frames: bom.controller_plan(d, sc.panel_counts(d), 20, frames)[0]["frame"]
+        self.assertEqual(pick([small, big]), "Big")
+        self.assertEqual(pick([{**small, "universal_outputs": True}, big]), "Small")
+        got = bom.survey_lines(d, sc.panel_counts(d), 20, sc.module_channels(d), {}, 0, [big])[0]
+        self.assertIn("listed separately", next(x["note"] for x in got if x["category"] == bom.PANEL))
+
+    def test_no_strainer_on_reactor_or_reject_lines(self):
+        for name in ("Bioreactor feed", "Collection tank outlet", "RO reject line"):
+            d = survey(assets=[{"tag": "S", "name": name}], devices=[dev("A", description="Flow meter", spec="DN50", asset="S")])
+            self.assertFalse(any(k.startswith("Strainer") for k in allowances(d)), name)
+
+    def test_bus_on_many_floors_holds_the_gateway(self):
+        d = survey(floors=[{"id": f"F{i}"} for i in range(5)], zones=[{"id": f"Z{i}", "floor": f"F{i}"} for i in range(5)] + [{"id": "Z", "floor": "F0"}],
+                   devices=[dev(f"E{i}", system="electrical", zone=f"Z{i}", protocol="Modbus RTU") for i in range(5)])
+        d["panels"][0]["spec"] = "IP54"
+        panel = lambda: next(x["status"] for x in lines(d)[0] if x["category"] == bom.PANEL)
+        self.assertEqual(panel(), bom.CONFIRM)
+        d["devices"] = d["devices"][:3]
+        self.assertEqual(panel(), bom.SURVEY)
+
+    def test_meter_read_by_pulse_counter_needs_no_bus(self):
+        d = survey(devices=[dev(f"E{i}", "existing", system="electrical", panel=None, protocol="Modbus RTU") for i in range(3)]
+                   + [dev("PC", description="Pulse counter", protocol="LoRaWAN", reads=["E0", "E1", "E2"])])
+        self.assertNotIn("RS-485 end-of-line resistor", allowances(d))
+        row = bom.existing_rows(d)[0]
+        self.assertIn("Read by PC", row)
+        self.assertIn("pulse", row[-1].lower())
+
+    def test_conditional_replacement_keeps_the_old_meter(self):
+        d = survey(devices=[dev("OLD", "existing"), dev("NEW", replaces="OLD", scope="conditional")])
+        self.assertEqual(sc.replaced(d), {})
+        d["devices"][1]["scope"] = "base"
+        self.assertEqual(sc.replaced(d), {"OLD": "NEW"})
+
     def test_client_copy_hides_prices_and_makes(self):
         import zipfile
         d = survey(devices=[dev("A", description="Water meter", spec="DN50, pulse", make="SecretMake")])

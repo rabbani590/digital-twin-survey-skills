@@ -23,7 +23,7 @@ These are common industry starting points, not a design standard. The project sp
 | Any device named in a survey gap or finding, by its tag or inside a range such as FM-01 to FM-28, that questions its size, type or rating | Same quantity | Confirm first, with the question in the note |
 | Devices on an asset marked `"monitor": false` | Never bought or counted. Listed in Not Counted | None |
 | CTs | One per phase for meters described as CT operated | Confirm first, because the ratio needs an electrician |
-| Inline water meters | Two isolation valves, one strainer and fittings set. No strainer on sewage, wastewater or drain lines, because it blocks. A full-bore meter type suits these lines | Allowance; Confirm first without a pipe size |
+| Inline water meters | Two isolation valves, one strainer and fittings set. No strainer on sewage, wastewater, reactor, collection tank, reject or drain lines, because it blocks. A full-bore meter type suits these lines | Allowance; Confirm first without a pipe size |
 | Terminal blocks | Two per hardwired channel with spare | Allowance |
 | Conduit or tray | Sum of the measured routes. This is an upper limit because cables share routes | Confirm first |
 | Cable glands | Two per new cable run | Allowance |
@@ -141,7 +141,7 @@ Checked in December 2026. These sources support the kind of item and, where stat
 |---|---|
 | `company`, `currency` | Shown in the workbook |
 | `spare_percent`, `cable_wastage_percent`, `module_channels` | Used when the survey's `design` section leaves them out. A project value wins, and values in an IO summary workbook win over both |
-| `controller_frames` | The company's controllers: `name`, channels (`AI`, `AO`, `DI`, `DO`, `universal`) and `expansion` with `max`. The BOM then picks one frame per panel instead of separate modules |
+| `controller_frames` | The company's controllers: `name`, channels (`AI`, `AO`, `DI`, `DO`, `universal`) and `expansion` with `max`. Universal channels count as inputs. Add `"universal_outputs": true` only if the maker says they can also be outputs. The BOM then picks one frame per panel instead of separate modules |
 | `labels_per_cable` | Default 2, one at each end |
 | `labour_norms`, `coordination_percent`, `hours_per_day` | Hours for each device that matches `match`, for the Man-hours sheet. No norms are shipped |
 | `document` | Logo, document number, colour, font and footer text for every output |
