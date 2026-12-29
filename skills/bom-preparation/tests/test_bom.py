@@ -197,6 +197,71 @@ class EndToEnd(unittest.TestCase):
             r = self.run_bom(tmp, survey(devices=[dev("A")]), "--profile", str(ROOT / "assets/company-profile.example.json"))
             self.assertEqual(r.returncode, 0, r.stderr)
 
+    def held(self, d):
+        return {x["basis"].split(";")[0].split(",")[0].strip(): x["status"] == bom.CONFIRM for x in lines(d)[0] if x["category"] == bom.FIELD}
+
+    def test_ammonia_lines_wait_for_the_specialist(self):
+        d = survey(assets=[{"tag": "C1", "name": "Ammonia compressor", "system": "hvac", "zone": "Z", "medium": "ammonia"}],
+                   devices=[dev("PT", system="hvac", asset="C1", description="Pressure transmitter", spec="0-25 bar, 4-20 mA"),
+                            dev("GD", system="air_quality", description="Ammonia gas detector", spec="0-100 ppm, 4-20 mA"),
+                            dev("RT", system="air_quality", description="Room temperature sensor", spec="0-50 °C, 4-20 mA")])
+        got = self.held(d)
+        self.assertEqual((got["PT"], got["GD"], got["RT"]), (True, False, False))
+
+    def test_options_and_replaced_meters(self):
+        from openpyxl import load_workbook
+        d = survey(devices=[dev(f"M{i}", description="Water meter", spec="DN50, pulse") for i in range(3)]
+                   + [dev("OPT", description="Water meter", spec="DN50, pulse", scope="optional"),
+                      dev("KEEP", "existing", description="Pressure switch"), dev("OLD", "existing", description="Dial water meter", spec="DN50"),
+                      dev("NEW", description="Water meter", spec="DN50, pulse", replaces="OLD"),
+                      dev("SUM", description="Total water", source="calculated", formula="M0 + M1")])
+        with tempfile.TemporaryDirectory() as tmp:
+            r = self.run_bom(tmp, d)
+            self.assertEqual(r.returncode, 0, r.stderr)
+            wb = load_workbook(pathlib.Path(tmp, "b.xlsx"))
+            text = {n: " | ".join(str(c) for row in wb[n].iter_rows(values_only=True) for c in row if c is not None) for n in wb.sheetnames}
+            self.assertIn("4 No.  Water meter", r.stdout)  # three plus the replacement, without the option
+            self.assertIn("OPT", text["Options"])
+            self.assertIn("KEEP", text["Existing Equipment"])
+            self.assertNotIn("OLD", text["Existing Equipment"])
+            self.assertNotIn("Total water", text["BOM"])
+
+    def test_one_router_for_many_bridges(self):
+        d = survey(panels=[], devices=[dev(f"BR{i}", panel=None, protocol="LoRaWAN", description="Modbus to LoRaWAN converter", spec="RS-485", reads=[f"EM{i}"]) for i in range(18)]
+                   + [dev(f"EM{i}", "existing", system="electrical", panel=None, description="Energy meter") for i in range(18)])
+        routers = [x for x in lines(d)[0] + list(allowances(d).values()) if "router" in x["description"].lower()]
+        self.assertLessEqual(sum(x["qty"] for x in routers), 1)
+
+    def test_client_copy_hides_prices_and_makes(self):
+        import zipfile
+        d = survey(devices=[dev("A", description="Water meter", spec="DN50, pulse", make="SecretMake")])
+        with tempfile.TemporaryDirectory() as tmp:
+            rfq, client = pathlib.Path(tmp, "r.csv"), pathlib.Path(tmp, "c.xlsx")
+            self.run_bom(tmp, d, "--rfq", str(rfq))
+            with rfq.open(encoding="utf-8-sig") as f:
+                rows = list(csv.DictReader(f))
+            for x in rows:
+                x["unit_price"] = "98765.43"
+            with rfq.open("w", newline="", encoding="utf-8") as f:
+                w = csv.DictWriter(f, rows[0])
+                w.writeheader()
+                w.writerows(rows)
+            r = self.run_bom(tmp, d, "--prices", str(rfq), "--client", str(client))
+            self.assertEqual(r.returncode, 0, r.stderr)
+            with zipfile.ZipFile(client) as z:
+                raw = " ".join(z.read(n).decode("utf-8", "ignore") for n in z.namelist())
+            self.assertIn("Water meter", raw)
+            for secret in ("98765", "SecretMake", "<f>"):
+                self.assertNotIn(secret, raw)
+
+    def test_no_labour_norms_means_empty_hours(self):
+        from openpyxl import load_workbook
+        with tempfile.TemporaryDirectory() as tmp:
+            self.run_bom(tmp, survey(devices=[dev("A", description="Water meter", spec="DN50, pulse")]), "--no-profile")
+            wb = load_workbook(pathlib.Path(tmp, "b.xlsx"))
+            numbers = [c for row in wb["Man-hours"].iter_rows(values_only=True) for c in row if isinstance(c, float)]
+            self.assertEqual(numbers, [])
+
     def test_extras(self):
         d = survey(devices=[dev("A", cable={"type": "C", "length_m": 10})])
         with tempfile.TemporaryDirectory() as tmp:

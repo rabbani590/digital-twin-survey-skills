@@ -41,7 +41,7 @@ If nothing describes the site, ask for the survey. Do not invent a site.
 | Options | Items the client has not decided on, apart from the base total |
 | Controllers | Signals against the channels of each controller, with spare |
 | Point Map | Which panel or gateway carries each device |
-| Existing Equipment | What stays, is connected, is checked or is replaced |
+| Existing Equipment | Devices that stay, and what to confirm before connecting each one |
 | Holds | Every line that cannot be ordered, why, and what settles it |
 | Man-hours | Hours by activity. Hours stay empty without the company's own norms, and rates always start empty |
 | Not Counted | Existing items, unconfirmed items, unmeasured cable, and what is outside the BOM |

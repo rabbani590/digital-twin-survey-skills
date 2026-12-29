@@ -12,7 +12,8 @@ import sys
 REFS = pathlib.Path(__file__).resolve().parent.parent / "references"
 SYSTEMS = {"electrical": "Electrical", "water": "Water", "hvac": "HVAC", "air_quality": "Air quality", "other": "Other utilities"}
 ALWAYS = ("Before you go", "Safety rules for the visit", "Every site")
-HEALTH = "Hospital and clinic extras"
+EXTRAS = (({"hospital"}, "Hospital and clinic extras"), ({"clinic"}, "Hospital and clinic extras"), ({"hospital"}, "Medical gas extras"),
+          ({"dairy", "food", "cold"}, "Refrigeration and process plant extras"), ({"hotel"}, "Hotel extras"), ({"office"}, "Office extras"))
 
 
 def sections(path):
@@ -110,8 +111,8 @@ def main():
     for t in chosen:
         look, critical, watch = types[t]
         block(f"This type of site: {t}", [f"Watch out for: {watch}", f"Critical or controlled areas: {critical}", f"Equipment to look for: {look}"])
-    if any(words(t) & {"hospital", "clinic"} for t in chosen):
-        block(HEALTH, base[HEALTH])
+    for title in dict.fromkeys(title for t in chosen for keys, title in EXTRAS if words(t) & keys):
+        block(title, base[title])
     if general:
         block("Questions for the site contact", sections(REFS / "industries.md")["Any other site"])
     block(ALWAYS[2], base[ALWAYS[2]])
