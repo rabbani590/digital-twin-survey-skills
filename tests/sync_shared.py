@@ -6,7 +6,7 @@ import sys
 root = pathlib.Path(__file__).resolve().parent.parent
 stale = []
 XLSX = ("io-summary", "bom-preparation", "engineering-design", "testing-handover")
-XLSX_ONLY = ("engineering-calculations", "document-reader")  # workbooks, without the network calculations
+XLSX_ONLY = ("engineering-calculations", "document-reader", "engineering-hours")  # workbooks, without the network calculations
 SIZES = (*XLSX, "technical-specification", "implementation-plan", "system-architecture", "solution-document")  # skills that read the engineering results
 WORD = ("technical-specification", "implementation-plan", "engineering-design")
 PDF = ("site-survey-report", "solution-document", *WORD, "testing-handover")
