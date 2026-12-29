@@ -36,6 +36,12 @@ def lines(d):
 
 
 class Counting(unittest.TestCase):
+    def test_listed_m_bus_converter_is_not_bought_twice(self):
+        meter = dev("H", "existing", description="Heat meter", protocol="M-Bus")
+        self.assertIn("M-Bus level converter", allowances(survey(devices=[meter])))
+        converter = dev("C", description="M-Bus converter", protocol="Modbus RTU", reads=["H"])
+        self.assertNotIn("M-Bus level converter", allowances(survey(devices=[meter, converter])))
+
     def test_only_new_devices_are_bought(self):
         got, left = lines(survey(devices=[dev("A"), dev("B"), dev("C", "existing"), dev("D", "unknown")]))
         self.assertEqual([x["qty"] for x in got if x["category"] == bom.FIELD], [2])

@@ -60,7 +60,7 @@
    "name": "Gateway panel",
    "zone": "PL",
    "status": "new",
-   "protocol": "MQTT",
+   "protocol": "Modbus RTU, MQTT",
    "connects_to": "SW-01"
   },
   {

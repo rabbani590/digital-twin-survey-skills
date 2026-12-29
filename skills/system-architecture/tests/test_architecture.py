@@ -99,6 +99,33 @@ class Model(unittest.TestCase):
         said = " ".join(texts(c) for _, c, _ in ar.drawings(m))
         self.assertIn("through C1", said)
 
+    def test_missing_converter_and_enocean(self):
+        m = model(floors=[{"id": "A"}, {"id": "B"}], zones=[{"id": "ZA", "floor": "A"}, {"id": "ZB", "floor": "B"}], panels=[{"tag": "D", "protocol": "BACnet/IP", "status": "new"}],
+                  devices=[{"tag": "M1", "description": "Meter", "protocol": "Modbus RTU", "panel": "D"}, *({"tag": f"E{z}", "description": "Switch", "protocol": "EnOcean", "zone": z, "panel": "D"} for z in ("ZA", "ZB"))])
+        conv = "Protocol converter, Modbus RTU to BACnet/IP, D"
+        self.assertEqual((m["nodes"][conv]["status"], m["nodes"]["EnOcean gateway"]["status"]), ("confirm", "confirm"))
+        self.assertTrue(m["nodes"]["EnOcean gateway"]["name"].startswith("2 x"))
+        way = {x["from"]: (x["to"], x["link"]) for x in m["links"]}
+        self.assertEqual((way["M1"][0], way[conv]), (conv, ("D", "BACnet/IP")))
+        ar.drawings(m)
+
+    def test_gateway_only_for_an_option(self):
+        m = model(panels=[{"tag": "G"}], devices=[{"tag": "L", "description": "Meter", "protocol": "LoRaWAN", "panel": "G", "scope": "optional"}])
+        self.assertEqual(m["nodes"]["LoRaWAN gateway"]["status"], "optional")
+
+    def test_load_comes_from_the_sizing(self):
+        import engineering as en
+        data = {**copy.deepcopy(BLANK), **copy.deepcopy(WORKS)}
+        want = {g["panel"]: g for g in en.gateways(sc.without_options(data))}
+        m = ar.build(data)
+        self.assertEqual(m["loads"]["GW-01"], want["GW-01"])
+        self.assertIn("Network load", " ".join(texts(c) for _, c, _ in ar.drawings(m)))
+
+    def test_uplink_is_not_the_field_bus(self):
+        self.assertEqual(ar.uplink({"protocol": "Modbus RTU, MQTT"}, False), "MQTT")
+        self.assertEqual(ar.uplink({"protocol": "Modbus RTU"}, False), ar.OPEN)
+        self.assertEqual(ar.uplink({"protocol": "Modbus RTU"}, True), "Modbus RTU")
+
     def test_the_survey_is_not_changed(self):
         data = {**copy.deepcopy(BLANK), **copy.deepcopy(WORKS)}
         before = copy.deepcopy(data)

@@ -227,10 +227,13 @@ th,td{border:1px solid #c9d1d8;padding:6px 8px;text-align:left;vertical-align:to
 <polyline points="640,1125 758,1125" fill="none" stroke="#4F5963" stroke-width="2"/>
 <polygon points="758,1125 747,1119 747,1131" fill="#4F5963"/>
 <rect x="760" y="20" width="420" height="1158" fill="#E6F1F8" stroke="#00609A" stroke-width="2"/>
-<text x="772" y="566.9" font-size="15" fill="#00609A">PROPOSED</text>
-<text x="772" y="591.2" font-size="20" fill="#1D252C">DDC-01 New controller panel</text>
-<text x="772" y="613.62" font-size="17" fill="#1D252C">Signals: AI 5, AO 1, DI 6, DO 2, COMM 16</text>
-<text x="772" y="635.62" font-size="17" fill="#1D252C">Reports to Site network (to confirm)</text>
+<text x="772" y="533.9" font-size="15" fill="#00609A">PROPOSED</text>
+<text x="772" y="558.2" font-size="20" fill="#1D252C">DDC-01 New controller panel</text>
+<text x="772" y="580.62" font-size="17" fill="#1D252C">Signals: AI 5, AO 1, DI 6, DO 2, COMM 16</text>
+<text x="772" y="602.62" font-size="17" fill="#1D252C">Network load: 4 devices, 20 points with 20%</text>
+<text x="772" y="624.62" font-size="17" fill="#1D252C">spare</text>
+<text x="772" y="646.62" font-size="17" fill="#1D252C">Carries: 1 RS-485 port</text>
+<text x="772" y="668.62" font-size="17" fill="#1D252C">Reports to Site network (to confirm)</text>
 <rect x="20" y="1202" width="26" height="16" fill="#F0F2F4" stroke="#4F5963" stroke-width="2"/>
 <text x="54" y="1214.62" font-size="17" fill="#1D252C">Existing</text>
 <rect x="147" y="1202" width="26" height="16" fill="#E6F1F8" stroke="#00609A" stroke-width="2"/>
@@ -257,6 +260,9 @@ th,td{border:1px solid #c9d1d8;padding:6px 8px;text-align:left;vertical-align:to
 <tr><td>Site network</td><td>1</td><td>Digital twin platform</td><td>Link to confirm</td><td>Not recorded</td><td>Data</td><td>To confirm</td></tr>
 <tr><td>DDC-01  New controller panel</td><td>1</td><td>Site network</td><td>Link to confirm</td><td>Not recorded</td><td>Data</td><td>To confirm</td></tr>
 <tr><td>Digital twin platform</td><td>1</td><td>Dashboards and alerts</td><td>Link to confirm</td><td>Not recorded</td><td>Data</td><td>To confirm</td></tr>
+</tbody></table></div>
+<h2>Load on each panel</h2><p>Base scope. The spare is 20%. Compare these with the limits in the maker's datasheet.</p><div class="scroll"><table><thead><tr><th>Panel</th><th>Network devices</th><th>Network points</th><th>Points with spare</th><th>RS-485 ports</th><th>IP devices</th><th>Radio devices</th><th>Does the panel read it?</th></tr></thead><tbody>
+<tr><td>DDC-01  New controller panel</td><td>4</td><td>16</td><td>20</td><td>1</td><td>0</td><td>0</td><td>Modbus RTU: to confirm</td></tr>
 </tbody></table></div>
 <h2>To confirm</h2><ul><li>Platform: cloud or on site, who hosts it, and the protocol that it accepts.</li><li>Site network: the port, address and approval from site IT.</li><li>Dashboards and alerts: who uses them, and who acts on an alert.</li></ul>
 <p>An engineer must check this architecture before anything is ordered or connected.</p>

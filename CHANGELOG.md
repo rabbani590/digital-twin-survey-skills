@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.2.0 (2026-12-29)
+
+### New
+- **3D page:** colour the model by project status, condition, findings, monitoring or loaded readings. A slider and charts show the history in a loaded file, and old values are marked as old. There is still no live data.
+- **3D page checks:** measured equipment that overlaps or is taller than its floor, and rooms that are too full.
+- **Architecture drawings:** the network load of each panel, and the gateways and converters that are still needed.
+
+### Changed results
+- Items without a surveyed position stand in other places on the 3D page: cabinets and room sensors at a wall, like equipment in a row. Surveyed positions do not change.
+- The BOM no longer adds an M-Bus converter for meters that a listed converter already reads.
+- The BOM no longer counts a replaced meter as a reason for a LoRaWAN gateway or an M-Bus converter.
+
 ## 1.1.0 (2026-12-29)
 
 ### New

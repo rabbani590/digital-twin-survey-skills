@@ -16,7 +16,7 @@ Claude skills that turn a building or plant survey into the documents a digital 
 | [photo-reader](skills/photo-reader) | An equipment list from your site photos and nameplates, with a confidence level for each value, a check sheet for doubtful ones, and repeated photos pointed out |
 | [io-summary](skills/io-summary) | An Excel IO list with totals by panel, spare capacity and module counts, with standard points for 96 equipment types, gateway sizing and a communication map |
 | [bom-preparation](skills/bom-preparation) | An Excel bill of materials that shows where each quantity came from, a price request list, a BOQ with separate supply and installation rates, and a copy for the client. It also sizes controllers and 24 V supplies and lists the cables. Options, replaced meters and items on hold are kept apart. Your company's makes, controllers and settings can be saved |
-| [digital-twin-3d](skills/digital-twin-3d) | One offline HTML page with a 3D view of rooms, equipment and sensors, for one or several buildings, with optional readings from a file. No live data |
+| [digital-twin-3d](skills/digital-twin-3d) | One offline HTML page with a 3D view of rooms, equipment and sensors, for one or several buildings, with status colours and the history of readings loaded from a file. No live data |
 | [system-architecture](skills/system-architecture) | Drawings of the system, the network and the field devices, with existing, proposed, optional and unconfirmed items marked |
 | [solution-document](skills/solution-document) | A Word proposal for the client with an ROI story: cost, savings and payback in a low, base and high case |
 | [revision-update](skills/revision-update) | All documents made again after a change, with a list of what changed from one revision to the next |
@@ -161,6 +161,8 @@ The form works without a signal and keeps the survey on the phone until you save
 - "Make a 3D view of the plant room from this floor plan with dimensions."
 - "Show the main building and the utility block side by side."
 - "Put the readings from this CSV on the 3D page."
+- "Show which equipment is existing, new or optional in the 3D view."
+- "Colour the 3D page by condition and show the urgent findings."
 
 ### System architecture
 
