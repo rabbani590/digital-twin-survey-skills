@@ -1,0 +1,426 @@
+{
+ "about": "Questions for a first look at the security of a building or plant control network. Written for this skill, with the source that each question draws on. The priority is a proposal from general practice. Checked on 29 December 2026.",
+ "questions": [
+  {
+   "id": "GOV-01",
+   "subject": "Responsibility",
+   "question": "Is one named person responsible for the security of the control network?",
+   "why": "Without an owner, no weakness is closed",
+   "action": "Name one person on the client's side who is responsible for security, with a deputy",
+   "priority": "high",
+   "source": "NIST SP 800-82r3, 6.1.2",
+   "applies": ""
+  },
+  {
+   "id": "GOV-02",
+   "subject": "Responsibility",
+   "question": "Have site IT and the facility team agreed who looks after which part of the network?",
+   "why": "Work falls between the two teams",
+   "action": "Write down who runs the switches, the gateways and the servers",
+   "priority": "medium",
+   "source": "NIST SP 800-82r3, 6.1.2",
+   "applies": ""
+  },
+  {
+   "id": "INV-01",
+   "subject": "List of equipment",
+   "question": "Is there an up-to-date list of all controllers, gateways, servers and network equipment, with firmware versions?",
+   "why": "Nobody can protect or repair what is not known",
+   "action": "Complete the equipment list from the as-built sheet, and name who keeps it",
+   "priority": "high",
+   "source": "NIST SP 800-82r3, 6.1.1",
+   "applies": ""
+  },
+  {
+   "id": "INV-02",
+   "subject": "List of equipment",
+   "question": "Is there a current drawing of the control network and of every connection to other networks?",
+   "why": "Forgotten connections stay open",
+   "action": "Correct the network drawing on site and have site IT confirm it",
+   "priority": "medium",
+   "source": "NIST SP 800-82r3, 6.1.1",
+   "applies": ""
+  },
+  {
+   "id": "NET-01",
+   "subject": "Network separation",
+   "question": "Is the control network separated from office, guest and CCTV networks, with a firewall or equal rules between them?",
+   "why": "A problem in one network reaches the controllers",
+   "action": "Separate the networks and allow only the needed connections",
+   "priority": "high",
+   "source": "NIST SP 800-82r3, 5.2.3; CISA 4",
+   "applies": ""
+  },
+  {
+   "id": "NET-02",
+   "subject": "Network separation",
+   "question": "Has site IT checked that no controller, gateway or web page of the system can be reached directly from the internet?",
+   "why": "Equipment on the open internet is found and misused",
+   "action": "Site IT removes the open port or public address, and confirms it in writing",
+   "priority": "high",
+   "source": "CISA 1",
+   "applies": ""
+  },
+  {
+   "id": "NET-03",
+   "subject": "Network separation",
+   "question": "Does a written list say which connections may cross the border of the control network, and is all else blocked?",
+   "why": "Open rules grow over the years",
+   "action": "Write the list with site IT, and block the rest",
+   "priority": "medium",
+   "source": "NIST SP 800-82r3, 5.2.3",
+   "applies": ""
+  },
+  {
+   "id": "NET-04",
+   "subject": "Network separation",
+   "question": "Are Modbus and BACnet kept inside the control network, so that they never cross to other networks unprotected?",
+   "why": "These protocols, as commonly installed, accept commands without a login",
+   "action": "Keep Modbus and BACnet inside the control network, and pass data on through a gateway with an encrypted link",
+   "priority": "high",
+   "source": "Modbus/TCP Security; ASHRAE BACnet/SC",
+   "applies": "plain"
+  },
+  {
+   "id": "REM-01",
+   "subject": "Remote access",
+   "question": "Does remote access go only through a way that site IT controls, with a second factor at login?",
+   "why": "Remote access is a common way in",
+   "action": "Replace direct remote access by a controlled way with a second factor",
+   "priority": "high",
+   "source": "NIST SP 800-82r3, 6.2.10; CISA 3",
+   "applies": ""
+  },
+  {
+   "id": "REM-02",
+   "subject": "Remote access",
+   "question": "Is remote access by suppliers switched on only when it is needed, and is each use recorded?",
+   "why": "An open supplier access is an open door for everybody who gets its login",
+   "action": "Switch supplier access off by default, and record who used it and when",
+   "priority": "high",
+   "source": "NIST SP 800-82r3, 6.2.10",
+   "applies": ""
+  },
+  {
+   "id": "REM-03",
+   "subject": "Remote access",
+   "question": "Is it known that no modem, SIM router or remote-desktop tool was installed without site IT?",
+   "why": "Hidden ways in bypass the firewall",
+   "action": "Look for them at each panel and operator PC with site IT",
+   "priority": "medium",
+   "source": "CISA 3",
+   "applies": ""
+  },
+  {
+   "id": "ACC-01",
+   "subject": "Accounts",
+   "question": "Have all factory passwords been changed on controllers, gateways, meters with a web page, and servers?",
+   "why": "Factory passwords are public",
+   "action": "Change every factory password. The owner does it, and no project file holds the new ones",
+   "priority": "high",
+   "source": "CISA 2",
+   "applies": ""
+  },
+  {
+   "id": "ACC-02",
+   "subject": "Accounts",
+   "question": "Does each person have an own account, with only the rights needed?",
+   "why": "With a shared login nobody can see who did what",
+   "action": "Set up personal accounts, with separate rights for viewing, operating and engineering",
+   "priority": "medium",
+   "source": "NIST SP 800-82r3, 6.2.1",
+   "applies": ""
+  },
+  {
+   "id": "ACC-03",
+   "subject": "Accounts",
+   "question": "Are accounts removed at once when staff or suppliers leave?",
+   "why": "Old accounts stay usable",
+   "action": "Compare the account list with the staff list, now and at a fixed interval",
+   "priority": "medium",
+   "source": "NIST SP 800-82r3, 6.2.1",
+   "applies": ""
+  },
+  {
+   "id": "DEV-01",
+   "subject": "Devices",
+   "question": "Are unused services, network ports and USB ports on panels, switches and operator PCs switched off or closed?",
+   "why": "Each open port is a way in",
+   "action": "Close what nobody uses, and note it on the drawing",
+   "priority": "medium",
+   "source": "NIST SP 800-82r3, 5.2.4",
+   "applies": ""
+  },
+  {
+   "id": "DEV-02",
+   "subject": "Devices",
+   "question": "Are panels and network cabinets locked, and is it known who has the keys?",
+   "why": "Whoever reaches the panel reaches the network",
+   "action": "Lock them, and keep a list of the keys",
+   "priority": "medium",
+   "source": "NIST SP 800-82r3, 5.2.2",
+   "applies": ""
+  },
+  {
+   "id": "DEV-03",
+   "subject": "Devices",
+   "question": "Is there a rule for service laptops and USB sticks that connect to the control network?",
+   "why": "A supplier's laptop can bring malware in",
+   "action": "Use a checked laptop, or have site IT check each one first",
+   "priority": "medium",
+   "source": "NIST SP 800-82r3, 6.2.7",
+   "applies": ""
+  },
+  {
+   "id": "UPD-01",
+   "subject": "Updates",
+   "question": "Does somebody follow the makers' security notices for the installed models, and decide what to do?",
+   "why": "Known weaknesses stay open",
+   "action": "Name the person, and list the makers and models to follow",
+   "priority": "medium",
+   "source": "NIST SP 800-82r3, 6.2.11",
+   "applies": ""
+  },
+  {
+   "id": "UPD-02",
+   "subject": "Updates",
+   "question": "Is it known which equipment no longer gets updates from its maker, and is it specially shielded?",
+   "why": "It cannot be repaired, only shielded",
+   "action": "List it, and plan shielding or replacement",
+   "priority": "medium",
+   "source": "NIST SP 800-82r3, 6.2.11",
+   "applies": ""
+  },
+  {
+   "id": "BAK-01",
+   "subject": "Backup and recovery",
+   "question": "Is there a current backup of all controller, gateway and platform settings, with one copy away from the network?",
+   "why": "After a fault or attack, the settings are lost",
+   "action": "Make a backup of all settings, and store one copy offline",
+   "priority": "high",
+   "source": "NIST SP 800-82r3, 6.2.4",
+   "applies": ""
+  },
+  {
+   "id": "BAK-02",
+   "subject": "Backup and recovery",
+   "question": "Has a backup been restored as a test?",
+   "why": "An untested backup may not work",
+   "action": "Restore one controller on a spare or a test system",
+   "priority": "medium",
+   "source": "NIST SP 800-82r3, 6.5.1",
+   "applies": ""
+  },
+  {
+   "id": "BAK-03",
+   "subject": "Backup and recovery",
+   "question": "Can the plant be run by hand when the system is down, and have the operators practised it?",
+   "why": "Cooling, water or ventilation stop with the network",
+   "action": "Write the steps for hand operation, and practise them",
+   "priority": "high",
+   "source": "CISA 5",
+   "applies": ""
+  },
+  {
+   "id": "LOG-01",
+   "subject": "Records and watching",
+   "question": "Are logins and changes recorded, and does somebody look at them?",
+   "why": "An attack stays unseen",
+   "action": "Switch the records on, and name who looks at them and how often",
+   "priority": "medium",
+   "source": "NIST SP 800-82r3, 6.3.2",
+   "applies": ""
+  },
+  {
+   "id": "LOG-02",
+   "subject": "Records and watching",
+   "question": "Is it settled for how long records are kept and where, and have the legal duties been checked?",
+   "why": "Records are missing when they are needed",
+   "action": "Have the client's legal or IT adviser check the CERT-In directions: they name a rolling period of 180 days, within India",
+   "priority": "medium",
+   "source": "CERT-In 2022",
+   "applies": ""
+  },
+  {
+   "id": "LOG-03",
+   "subject": "Records and watching",
+   "question": "Do all controllers, gateways and servers take their time from one agreed source?",
+   "why": "Events cannot be put in order",
+   "action": "Set one time source. The CERT-In directions name the sources that covered organisations use",
+   "priority": "medium",
+   "source": "NIST SP 800-82r3, 6.2.12; CERT-In 2022",
+   "applies": ""
+  },
+  {
+   "id": "INC-01",
+   "subject": "Incidents",
+   "question": "Is there a written plan for an incident in the control system: who is called, what is switched off, what goes on by hand?",
+   "why": "The first hour is lost",
+   "action": "Write a one-page incident plan with names and phone numbers, and keep a paper copy",
+   "priority": "high",
+   "source": "NIST SP 800-82r3, 6.4.1",
+   "applies": ""
+  },
+  {
+   "id": "INC-02",
+   "subject": "Incidents",
+   "question": "Does the client know if it must report an incident to CERT-In, who does it and how fast?",
+   "why": "The directions name 6 hours, which is too short to start asking",
+   "action": "Have the legal duty checked, and put the contact in the plan",
+   "priority": "medium",
+   "source": "CERT-In 2022",
+   "applies": ""
+  },
+  {
+   "id": "SUP-01",
+   "subject": "Suppliers",
+   "question": "Do contracts with suppliers and service companies say how they must protect access, data and passwords?",
+   "why": "The supplier's weakness becomes the site's",
+   "action": "Add the points to the next contract or order",
+   "priority": "medium",
+   "source": "NIST SP 800-82r3, 6.1.5",
+   "applies": ""
+  },
+  {
+   "id": "SUP-02",
+   "subject": "Suppliers",
+   "question": "Do new devices get chosen with support time, updates and encrypted connections in mind?",
+   "why": "Equipment stays for 15 years or more",
+   "action": "Add these points to the technical specification",
+   "priority": "low",
+   "source": "NIST SP 800-82r3, 6.1.5",
+   "applies": ""
+  },
+  {
+   "id": "TRN-01",
+   "subject": "People",
+   "question": "Do operators and technicians know how to notice and report something suspicious?",
+   "why": "Most first signs are seen by people",
+   "action": "A short briefing with examples from this site",
+   "priority": "low",
+   "source": "NIST SP 800-82r3, 6.2.2",
+   "applies": ""
+  },
+  {
+   "id": "CLD-01",
+   "subject": "Platform and cloud",
+   "question": "Is each link from the site to the platform encrypted, with the certificate checked, and always started from the site?",
+   "why": "Readings and logins can be read or changed on the way",
+   "action": "Encrypt each link to the platform, and test that a wrong certificate is refused",
+   "priority": "high",
+   "source": "NIST SP 800-82r3, 6.2.3",
+   "applies": "cloud"
+  },
+  {
+   "id": "CLD-02",
+   "subject": "Platform and cloud",
+   "question": "Does each gateway have its own identity at the platform, so that one can be blocked alone?",
+   "why": "One lost gateway opens all",
+   "action": "Give each gateway its own certificate or key",
+   "priority": "medium",
+   "source": "NIST SP 800-82r3, 6.2.1",
+   "applies": "cloud"
+  },
+  {
+   "id": "CLD-03",
+   "subject": "Platform and cloud",
+   "question": "Is it agreed who owns the data, where it is stored and who may see it?",
+   "why": "Occupancy and production can be read from it",
+   "action": "Put it in the contract",
+   "priority": "medium",
+   "source": "NIST SP 800-82r3, 6.2.3",
+   "applies": "cloud"
+  },
+  {
+   "id": "WIR-01",
+   "subject": "Wireless",
+   "question": "Do all wireless devices use encryption with keys of their own, and are the keys kept safe?",
+   "why": "Radio can be received outside the building",
+   "action": "Check the join keys and settings with the supplier. Keep keys out of project files",
+   "priority": "medium",
+   "source": "NIST SP 800-82r3, 6.2.9",
+   "applies": "wireless"
+  },
+  {
+   "id": "CTL-01",
+   "subject": "Commands",
+   "question": "Is it settled which points the system may write, and is writing blocked for all others?",
+   "why": "A mistake or attack can switch equipment",
+   "action": "Allow writing point by point, only for approved commands",
+   "priority": "high",
+   "source": "NIST SP 800-82r3, 5.3.1",
+   "applies": "control"
+  },
+  {
+   "id": "CTL-02",
+   "subject": "Commands",
+   "question": "Do local safety limits, stop buttons and hand switches work without the network?",
+   "why": "The network must never be the only protection",
+   "action": "Test each local safety function with the network unplugged, in the site acceptance test",
+   "priority": "high",
+   "source": "NIST SP 800-82r3, 5.3.1",
+   "applies": "control"
+  },
+  {
+   "id": "SAF-01",
+   "subject": "Life safety",
+   "question": "Can the system only read the fire alarm and other life-safety equipment, by its wiring or settings and not only by agreement?",
+   "why": "A fault in the building system must not touch life safety",
+   "action": "Read life-safety equipment through volt-free contacts or a read-only interface, agreed with the safety contractor",
+   "priority": "high",
+   "source": "NIST SP 800-82r3, 5.3.1",
+   "applies": "safety"
+  }
+ ],
+ "sources": [
+  {
+   "id": "NIST SP 800-82r3",
+   "name": "Guide to Operational Technology (OT) Security, September 2023",
+   "link": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-82r3.pdf",
+   "checked": true,
+   "note": "United States guidance. The section titles were read, not every section text"
+  },
+  {
+   "id": "CISA 1 to 5",
+   "name": "Primary Mitigations to Reduce Cyber Threats to Operational Technology",
+   "link": "https://www.cisa.gov/resources-tools/resources/primary-mitigations-reduce-cyber-threats-operational-technology",
+   "checked": true,
+   "note": "United States guidance with five measures, numbered here in their order"
+  },
+  {
+   "id": "CERT-In 2022",
+   "name": "Directions under section 70B(6) of the Information Technology Act, 28 April 2022",
+   "link": "https://www.cert-in.org.in/PDF/CERT-In_Directions_70B_28.04.2022.pdf",
+   "checked": true,
+   "note": "Indian law. It names service providers, intermediaries, data centres, body corporate and Government organisations. The client's adviser must say if and how it applies"
+  },
+  {
+   "id": "Modbus/TCP Security",
+   "name": "MODBUS/TCP Security Protocol Specification, 30 July 2021",
+   "link": "https://www.modbus.org/docs/MB-TCP-Security-v36_2021-07-30.pdf",
+   "checked": true,
+   "note": "Describes the protected version, which adds authentication and encryption by TLS"
+  },
+  {
+   "id": "ASHRAE BACnet/SC",
+   "name": "BACnet Secure Connect white paper, 21 May 2019",
+   "link": "https://www.ashrae.org/File%20Library/Technical%20Resources/Bookstore/BACnet-SC-Whitepaper-v15_Final_20190521.pdf",
+   "checked": true,
+   "note": "Describes the protected version of BACnet"
+  },
+  {
+   "id": "IS/IEC 62443",
+   "name": "Security for industrial automation and control systems, series",
+   "link": "https://www.services.bis.gov.in/php/BIS_2.0/bisconnect/pow_details?tecd=65&tc=252",
+   "checked": false,
+   "note": "Paid standard, not read for this list. No question here stands for one of its requirements. A specialist must be asked if the client wants to follow it"
+  },
+  {
+   "id": "CEA cyber security 2026",
+   "name": "Central Electricity Authority (Cyber Security in Power Sector) Regulations, 2026",
+   "link": "https://ccc-consultants.org/cea-cyber-security-regulations-2026/",
+   "checked": false,
+   "note": "Not verified: only a consultant's summary was read, not the gazette. It speaks of power companies and captive plants from 50 MW, with full effect from 1 April 2027. Ask only when the site has its own power plant or is a power company"
+  }
+ ]
+}

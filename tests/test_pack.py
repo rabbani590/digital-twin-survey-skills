@@ -126,6 +126,20 @@ class Pack(unittest.TestCase):
                 if path == source:
                     self.assertEqual(bought, [("EnOcean gateway", 2), ("LoRaWAN gateway", 2), ("M-Bus level converter", 2), ("Protocol converter", 1)])
 
+    def test_protocol_kit_uses_the_numbers_of_the_test_record(self):
+        """The protocol test names its evidence by the test numbers of testing-handover, so both must make the same ones."""
+        code = ("import sys, json; sys.path[:0] = [sys.argv[1] + '/protocol-test/scripts', sys.argv[1] + '/testing-handover/scripts']; import make_test_kit as m, test_list as t, survey_common as sc; d = sc.load(sys.argv[2]); "
+                "a, b, _ = m.rows(d); print(json.dumps([sorted({r['Test no.'] for r in a + b}), [r['no'] for rows in t.all_tests(t.Scope(d)).values() for r in rows]]))")
+        filled = self.out / "filled.json"
+        for path in (SURVEY, *(ROOT / "tests/trials" / s / "survey.json" for s in ("airport", "hotel", "hospital", "mixed-use"))):
+            with self.subTest(survey=path.parent.name):
+                run("io-summary/scripts/suggest_points.py", path, filled)
+                r = subprocess.run([sys.executable, "-c", code, str(ROOT / "skills"), str(filled)], capture_output=True, text=True)
+                self.assertEqual(r.returncode, 0, r.stderr)
+                mine, theirs = json.loads(r.stdout)
+                self.assertTrue(mine)
+                self.assertFalse(set(mine) - set(theirs))
+
     def test_solution_document(self):
         text = run("solution-document/scripts/solution_document.py", SURVEY, self.out / "s.docx",
                    "--roi", ROOT / "examples" / "roi-inputs.json")

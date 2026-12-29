@@ -24,7 +24,7 @@ Two steps with a site visit between them. First the survey gives the schedule, t
 
 ## After the site work
 
-1. **Put the results in the workbook.** The team fills the yellow cells. If they send notes or photos instead, copy each value to its own test number, and list what you could not place.
+1. **Put the results in the workbook.** The team fills the yellow cells. If they send notes or photos instead, copy each value to its own test number, and list what you could not place. Readings from the `protocol-test` skill are evidence for "Measured or seen", never a result.
 2. **Make the reports.**
 
    ```bash

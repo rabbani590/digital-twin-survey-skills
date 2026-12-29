@@ -48,6 +48,7 @@ Turns `survey.json` into five documents that agree with the IO summary, the BOM 
 - The 3D page has no live connection. Never describe it as part of the data path.
 - Name standards only as something to check. The detailed design takes them from [references/indian-standards.json](references/indian-standards.json). Never write that the design meets one.
 - Write no password, join key or certificate in any file.
+- To check the register mapping on real devices, use the `protocol-test` skill. For the security of the control network, use `ot-security`.
 - The technical specification, implementation plan, FAT, SAT and handover documents have their own skills. Refer to them, and do not repeat them.
 
 Needs Python 3.9 or later, `python-docx`, `openpyxl` and `pillow`.
