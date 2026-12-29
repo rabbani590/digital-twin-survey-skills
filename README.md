@@ -1,4 +1,4 @@
-# Site survey skills
+# Digital twin survey skills
 
 Claude skills that turn a building or plant survey into the documents a digital twin project needs. They cover electrical, water, HVAC and air quality systems in factories, hospitals, offices, hotels and other sites.
 
@@ -20,9 +20,11 @@ All of them read the same `survey.json`, so the outputs agree with each other. Y
 
 Each skill folder works alone. Copy the ones you want.
 
-For Claude Code, from this folder:
+For Claude Code:
 
 ```bash
+git clone https://github.com/rabbani590/digital-twin-survey-skills.git
+cd digital-twin-survey-skills
 mkdir -p ~/.claude/skills
 cp -r skills/* ~/.claude/skills/
 pip install -r requirements.txt
