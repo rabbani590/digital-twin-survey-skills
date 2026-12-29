@@ -1,0 +1,1306 @@
+{
+ "about": "Indian standards, codes, laws and guidance to check on surveys, IO summaries, BOMs, solution documents and specifications. A list of what to look up, not legal advice and not a full list. Titles may be shortened. No text of a paid standard is copied here. Links to committee pages of BIS show all standards of that committee.",
+ "wording": {
+  "rule": "Name a standard only as something to check. A qualified person must confirm the edition, the amendments and what the state, local body and client have adopted.",
+  "allowed": [
+   "to be checked against",
+   "to be designed to",
+   "for the qualified engineer to confirm against",
+   "quote with evidence of conformity to"
+  ],
+  "forbidden": [
+   "complies with",
+   "compliant with",
+   "conforms to",
+   "in accordance with",
+   "meets the requirements of",
+   "certified to"
+  ],
+  "exception": "A forbidden phrase is possible only for an item with recorded evidence, such as a certificate or test report. Name that evidence in the same sentence.",
+  "unverified": "When verified is false, write 'not verified' beside the standard."
+ },
+ "entries": [
+  {
+   "id": "SP7",
+   "number": "SP 7:2026",
+   "title": "National Building Construction Standards 2026",
+   "edition": "2026",
+   "publisher": "Bureau of Indian Standards",
+   "kind": "code",
+   "status": "current",
+   "replaces": [
+    "SP 7:2016",
+    "NBC 2016",
+    "National Building Code of India 2016",
+    "National Building Code 2016"
+   ],
+   "domains": [
+    "electrical",
+    "water",
+    "hvac",
+    "fire",
+    "automation"
+   ],
+   "used_for": "Building services, plumbing, and fire and life safety questions that a survey raises",
+   "documents": [
+    "report",
+    "solution",
+    "spec"
+   ],
+   "link": "https://egazette.gov.in/WriteReadData/2026/272177.pdf",
+   "checked_on": "2026-12-29",
+   "verified": true,
+   "evidence": "Gazette notification of 30 April 2026 read: SP 7:2026 established and SP 7:2016 withdrawn on the same day",
+   "note": "Successor of the National Building Code of India 2016. It binds only where a state or local body has adopted it, and local bye-laws may still name the 2016 code: ask which applies. The part and section numbers were not checked."
+  },
+  {
+   "id": "CEA-SAFETY",
+   "number": "CEA (Measures relating to Safety and Electric Supply) Regulations, 2023",
+   "title": "Central Electricity Authority (Measures relating to Safety and Electric Supply) Regulations, 2023",
+   "edition": "2023, amended 2026",
+   "publisher": "Central Electricity Authority",
+   "kind": "law",
+   "status": "current",
+   "replaces": [
+    "CEA (Measures relating to Safety and Electric Supply) Regulations, 2010",
+    "CEA Regulations 2010"
+   ],
+   "domains": [
+    "electrical"
+   ],
+   "used_for": "Safety of electrical installations: who may work on them, inspection, earthing, isolation",
+   "documents": [
+    "report",
+    "bom",
+    "solution",
+    "spec"
+   ],
+   "link": "https://cea.nic.in/notification/central-electricity-authority-measures-relating-to-safety-and-electric-supply-regulations-2023/?lang=en",
+   "checked_on": "2026-12-29",
+   "verified": true,
+   "evidence": "CEA page with title and date (16 June 2023) read. The text of the regulations could not be opened",
+   "note": "The regulation numbers for each topic, and the repeal of the 2010 regulations, were not checked."
+  },
+  {
+   "id": "CEA-SAFETY-A1",
+   "number": "CEA (Measures relating to Safety and Electric Supply) Amendment Regulations, 2026",
+   "title": "Central Electricity Authority (Measures relating to Safety and Electric Supply) Amendment Regulations, 2026",
+   "edition": "2026, in force from 1 April 2027",
+   "publisher": "Central Electricity Authority",
+   "kind": "law",
+   "status": "current",
+   "replaces": [],
+   "domains": [
+    "electrical",
+    "energy",
+    "fire"
+   ],
+   "used_for": "Sites with battery energy storage",
+   "documents": [
+    "report",
+    "solution",
+    "spec"
+   ],
+   "link": "https://egazette.gov.in/WriteReadData/2026/271455.pdf",
+   "checked_on": "2026-12-29",
+   "verified": true,
+   "evidence": "Gazette notification No. 231 of 30 March 2026 read",
+   "note": "Adds a chapter on battery energy storage. Not in force before 1 April 2027."
+  },
+  {
+   "id": "CEA-METERS",
+   "number": "CEA (Installation and Operation of Meters) Regulations, 2006",
+   "title": "Central Electricity Authority (Installation and Operation of Meters) Regulations, 2006",
+   "edition": "2006, last amendment found 1 April 2026",
+   "publisher": "Central Electricity Authority",
+   "kind": "law",
+   "status": "current",
+   "replaces": [],
+   "domains": [
+    "electrical",
+    "energy"
+   ],
+   "used_for": "Utility revenue, check and open access meters. Keep them apart from the sub-meters of the project",
+   "documents": [
+    "report",
+    "bom",
+    "solution",
+    "spec"
+   ],
+   "link": "https://egazette.gov.in/WriteReadData/2026/271483.pdf",
+   "checked_on": "2026-12-29",
+   "verified": true,
+   "evidence": "2026 amendment read in the Gazette. The 2006 text and the amendments before 2022 were not read",
+   "note": "Never plan to connect to or open the utility's own meter without its consent."
+  },
+  {
+   "id": "CGWA",
+   "number": "S.O. 3289(E) of 24 September 2020, amended by S.O. 1509(E) of 29 March 2023",
+   "title": "Guidelines to regulate and control ground water extraction in India",
+   "edition": "2020, amended 2023",
+   "publisher": "Central Ground Water Authority, Ministry of Jal Shakti",
+   "kind": "guideline",
+   "status": "current",
+   "replaces": [],
+   "domains": [
+    "water"
+   ],
+   "used_for": "Sites with borewells: digital flow meter with telemetry on each abstraction structure where a No Objection Certificate applies",
+   "documents": [
+    "report",
+    "bom",
+    "solution",
+    "spec"
+   ],
+   "link": "https://cgwa-noc.gov.in/landingpage/Guidlines/ConsolidateGuidline.pdf",
+   "checked_on": "2026-12-29",
+   "verified": true,
+   "evidence": "Consolidated guidelines on the CGWA portal read",
+   "note": "Some states have their own ground water authority. Ask for the site's certificate and its conditions."
+  },
+  {
+   "id": "NAAQS",
+   "number": "National Ambient Air Quality Standards",
+   "title": "National Ambient Air Quality Standards",
+   "edition": "2009",
+   "publisher": "Central Pollution Control Board",
+   "kind": "standard",
+   "status": "current",
+   "replaces": [],
+   "domains": [
+    "air_quality"
+   ],
+   "used_for": "Outdoor air reference values. They are not limits for indoor air",
+   "documents": [
+    "report",
+    "solution",
+    "spec"
+   ],
+   "link": "https://static.pib.gov.in/WriteReadData/userfiles/NAAQS.pdf",
+   "checked_on": "2026-12-29",
+   "verified": true,
+   "evidence": "CPCB document on the Press Information Bureau site read in part: Gazette notification dated 18 November 2009",
+   "note": "Confirm that no revision is in force."
+  },
+  {
+   "id": "ECSBC",
+   "number": "ECSBC 2024",
+   "title": "Energy Conservation and Sustainable Building Code 2024, for commercial and office buildings",
+   "edition": "2024",
+   "publisher": "Bureau of Energy Efficiency",
+   "kind": "code",
+   "status": "current",
+   "replaces": [
+    "ECBC 2017",
+    "Energy Conservation Building Code 2017"
+   ],
+   "domains": [
+    "energy",
+    "hvac",
+    "electrical",
+    "water",
+    "air_quality",
+    "automation"
+   ],
+   "used_for": "Metering, HVAC controls, water management and indoor environment in large commercial buildings",
+   "documents": [
+    "report",
+    "io",
+    "solution",
+    "spec"
+   ],
+   "link": "https://beeindia.gov.in/sites/default/files/BEE_ECSBC_2024.pdf",
+   "checked_on": "2026-12-29",
+   "verified": true,
+   "evidence": "BEE document read in part: title, contents, chapters on metering, controls, water and indoor environment",
+   "note": "Applies through state adoption, mainly to new buildings above a load threshold. Draft rules on mandatory ratings were published for comment in 2026. Confirm the state's position."
+  },
+  {
+   "id": "SP30",
+   "number": "SP 30:2023",
+   "title": "National Electrical Code of India 2023",
+   "edition": "2023 (second revision)",
+   "publisher": "Bureau of Indian Standards",
+   "kind": "code",
+   "status": "current",
+   "replaces": [
+    "SP 30:2011",
+    "NEC 2011"
+   ],
+   "domains": [
+    "electrical"
+   ],
+   "used_for": "General electrical installation practice by type of building",
+   "documents": [
+    "report",
+    "bom",
+    "solution",
+    "spec"
+   ],
+   "link": "https://www.services.bis.gov.in/php/BIS_2.0/bisconnect/pow_details?tecd=65&tc=254",
+   "checked_on": "2026-12-29",
+   "verified": true,
+   "evidence": "Listed as published in the BIS programme of work of committee ETD 20",
+   "note": ""
+  },
+  {
+   "id": "IS732",
+   "number": "IS 732:2019",
+   "title": "Code of practice for electrical wiring installations",
+   "edition": "2019",
+   "publisher": "Bureau of Indian Standards",
+   "kind": "standard",
+   "status": "current",
+   "replaces": [],
+   "domains": [
+    "electrical"
+   ],
+   "used_for": "Wiring, protection and testing of new circuits for panels and meters",
+   "documents": [
+    "report",
+    "bom",
+    "solution",
+    "spec"
+   ],
+   "link": "https://www.services.bis.gov.in/php/BIS_2.0/bisconnect/pow_details?tecd=65&tc=254",
+   "checked_on": "2026-12-29",
+   "verified": true,
+   "evidence": "Listed as published in the BIS programme of work of committee ETD 20",
+   "note": "A new draft was in the print stage. Check for a newer edition."
+  },
+  {
+   "id": "IS3043",
+   "number": "IS 3043:2018",
+   "title": "Code of practice for earthing",
+   "edition": "2018",
+   "publisher": "Bureau of Indian Standards",
+   "kind": "standard",
+   "status": "current",
+   "replaces": [
+    "IS 3043:1987"
+   ],
+   "domains": [
+    "electrical"
+   ],
+   "used_for": "Earthing of panels, meters and instruments",
+   "documents": [
+    "report",
+    "bom",
+    "solution",
+    "spec"
+   ],
+   "link": "https://www.services.bis.gov.in/php/BIS_2.0/bisconnect/pow_details?tecd=65&tc=254",
+   "checked_on": "2026-12-29",
+   "verified": true,
+   "evidence": "Listed as published in the BIS programme of work of committee ETD 20",
+   "note": "A revision was in the print stage. Check for a newer edition."
+  },
+  {
+   "id": "IS62305",
+   "number": "IS/IEC 62305 (Parts 1 to 4):2010",
+   "title": "Protection against lightning",
+   "edition": "2010",
+   "publisher": "Bureau of Indian Standards",
+   "kind": "standard",
+   "status": "current",
+   "replaces": [],
+   "domains": [
+    "electrical"
+   ],
+   "used_for": "Surge and lightning protection for roof devices, antennas and outdoor cabling",
+   "documents": [
+    "report",
+    "bom",
+    "solution",
+    "spec"
+   ],
+   "link": "https://www.services.bis.gov.in/php/BIS_2.0/bisconnect/pow_details?tecd=65&tc=254",
+   "checked_on": "2026-12-29",
+   "verified": true,
+   "evidence": "Listed as published in the BIS programme of work of committee ETD 20 (Part 1 is numbered IS 62305)",
+   "note": "Revisions of all four parts were in the print stage. Check for newer editions."
+  },
+  {
+   "id": "IS5216",
+   "number": "IS 5216 (Parts 1 and 2):1982",
+   "title": "Safety procedures and practices in electrical work",
+   "edition": "1982",
+   "publisher": "Bureau of Indian Standards",
+   "kind": "standard",
+   "status": "current",
+   "replaces": [],
+   "domains": [
+    "electrical"
+   ],
+   "used_for": "Safe working around electrical equipment during the survey and installation",
+   "documents": [
+    "report",
+    "spec"
+   ],
+   "link": "https://www.services.bis.gov.in/php/BIS_2.0/bisconnect/pow_details?tecd=65&tc=254",
+   "checked_on": "2026-12-29",
+   "verified": true,
+   "evidence": "Listed as published in the BIS programme of work of committee ETD 20",
+   "note": "Revisions were in the print stage. The CEA regulations and the site's own permit system come first."
+  },
+  {
+   "id": "IS17512",
+   "number": "IS 17512:2021",
+   "title": "Electrical installations in medical locations",
+   "edition": "2021",
+   "publisher": "Bureau of Indian Standards",
+   "kind": "standard",
+   "status": "current",
+   "replaces": [],
+   "domains": [
+    "electrical"
+   ],
+   "used_for": "Hospitals: operating theatres, ICU and other rooms where supply and earthing need a specialist",
+   "documents": [
+    "report",
+    "solution",
+    "spec"
+   ],
+   "link": "https://www.services.bis.gov.in/php/BIS_2.0/bisconnect/pow_details?tecd=65&tc=254",
+   "checked_on": "2026-12-29",
+   "verified": true,
+   "evidence": "Listed as published in the BIS programme of work of committee ETD 20",
+   "note": "Title paraphrased. A first revision was being drafted."
+  },
+  {
+   "id": "IS12360",
+   "number": "IS 12360:2026",
+   "title": "Voltage bands for electrical installations, including preferred voltages and frequency",
+   "edition": "2026",
+   "publisher": "Bureau of Indian Standards",
+   "kind": "standard",
+   "status": "current",
+   "replaces": [],
+   "domains": [
+    "electrical"
+   ],
+   "used_for": "Nominal supply voltage and frequency in schedules",
+   "documents": [
+    "report",
+    "bom",
+    "spec"
+   ],
+   "link": "https://www.services.bis.gov.in/php/BIS_2.0/bisconnect/pow_details?tecd=65&tc=236",
+   "checked_on": "2026-12-29",
+   "verified": true,
+   "evidence": "Listed as published in the BIS programme of work of committee ETD 1",
+   "note": ""
+  },
+  {
+   "id": "IS60529",
+   "number": "IS/IEC 60529:2001",
+   "title": "Degrees of protection provided by enclosures (IP Code)",
+   "edition": "2001, reaffirmed 2025",
+   "publisher": "Bureau of Indian Standards",
+   "kind": "standard",
+   "status": "current",
+   "replaces": [],
+   "domains": [
+    "electrical",
+    "water",
+    "hvac",
+    "air_quality",
+    "automation"
+   ],
+   "used_for": "IP rating of panels, sensors and meters",
+   "documents": [
+    "bom",
+    "spec"
+   ],
+   "link": "https://www.services.bis.gov.in/php/BIS_2.0/bisconnect/pow_details?tecd=65&tc=236",
+   "checked_on": "2026-12-29",
+   "verified": true,
+   "evidence": "Listed as published in the BIS programme of work of committee ETD 1, with one amendment",
+   "note": ""
+  },
+  {
+   "id": "IS61439",
+   "number": "IS/IEC 61439 series: Part 1:2020 and Part 2:2020",
+   "title": "Low-voltage switchgear and controlgear assemblies",
+   "edition": "2020 (Parts 1 and 2)",
+   "publisher": "Bureau of Indian Standards",
+   "kind": "standard",
+   "status": "current",
+   "replaces": [],
+   "domains": [
+    "electrical"
+   ],
+   "used_for": "New control and distribution panels",
+   "documents": [
+    "bom",
+    "spec"
+   ],
+   "link": "https://www.services.bis.gov.in/php/BIS_2.0/bisconnect/pow_new/Pow/download_pow_pdf_dept_commtt/65/241/",
+   "checked_on": "2026-12-29",
+   "verified": true,
+   "evidence": "Listed as published in the BIS programme of work of committee ETD 7, page dated July 2024. A newer page could not be opened",
+   "note": "Check for a newer edition. Other parts have other years."
+  },
+  {
+   "id": "IS694",
+   "number": "IS 694:2010",
+   "title": "PVC insulated unsheathed and sheathed cables and cords, up to 1 100 V",
+   "edition": "2010 (fourth revision)",
+   "publisher": "Bureau of Indian Standards",
+   "kind": "standard",
+   "status": "current",
+   "replaces": [],
+   "domains": [
+    "electrical"
+   ],
+   "used_for": "Small power and control wiring",
+   "documents": [
+    "bom",
+    "spec"
+   ],
+   "link": "https://www.services.bis.gov.in/php/BIS_2.0/bisconnect/pow_details?tecd=65&tc=243",
+   "checked_on": "2026-12-29",
+   "verified": true,
+   "evidence": "Listed as published in the BIS programme of work of committee ETD 9",
+   "note": ""
+  },
+  {
+   "id": "IS1554-1",
+   "number": "IS 1554 (Part 1):1988",
+   "title": "PVC insulated heavy duty cables, up to 1 100 V",
+   "edition": "1988 (third revision)",
+   "publisher": "Bureau of Indian Standards",
+   "kind": "standard",
+   "status": "current",
+   "replaces": [],
+   "domains": [
+    "electrical"
+   ],
+   "used_for": "Armoured power and control cable",
+   "documents": [
+    "bom",
+    "spec"
+   ],
+   "link": "https://www.services.bis.gov.in/php/BIS_2.0/bisconnect/pow_details?tecd=65&tc=243",
+   "checked_on": "2026-12-29",
+   "verified": true,
+   "evidence": "Listed as published in the BIS programme of work of committee ETD 9",
+   "note": ""
+  },
+  {
+   "id": "IS7098-1",
+   "number": "IS 7098 (Part 1):2025",
+   "title": "Crosslinked polyethylene insulated thermoplastic sheathed cables, up to 1 100 V",
+   "edition": "2025 (second revision)",
+   "publisher": "Bureau of Indian Standards",
+   "kind": "standard",
+   "status": "current",
+   "replaces": [
+    "IS 7098 (Part 1):1988"
+   ],
+   "domains": [
+    "electrical"
+   ],
+   "used_for": "XLPE power cable",
+   "documents": [
+    "bom",
+    "spec"
+   ],
+   "link": "https://www.services.bis.gov.in/php/BIS_2.0/bisconnect/pow_details?tecd=65&tc=243",
+   "checked_on": "2026-12-29",
+   "verified": true,
+   "evidence": "Listed as published in the BIS programme of work of committee ETD 9",
+   "note": ""
+  },
+  {
+   "id": "IS17048",
+   "number": "IS 17048:2018",
+   "title": "Halogen free flame retardant (HFFR) cables, up to 1 100 V",
+   "edition": "2018",
+   "publisher": "Bureau of Indian Standards",
+   "kind": "standard",
+   "status": "current",
+   "replaces": [],
+   "domains": [
+    "electrical",
+    "fire"
+   ],
+   "used_for": "Cable in escape routes and crowded buildings, where the project asks for low smoke",
+   "documents": [
+    "bom",
+    "spec"
+   ],
+   "link": "https://www.services.bis.gov.in/php/BIS_2.0/bisconnect/pow_details?tecd=65&tc=243",
+   "checked_on": "2026-12-29",
+   "verified": true,
+   "evidence": "Listed as published in the BIS programme of work of committee ETD 9",
+   "note": ""
+  },
+  {
+   "id": "IS16227",
+   "number": "IS 16227 (Part 1):2016 and (Part 2):2016",
+   "title": "Instrument transformers: general requirements, and additional requirements for current transformers",
+   "edition": "2016",
+   "publisher": "Bureau of Indian Standards",
+   "kind": "standard",
+   "status": "current",
+   "replaces": [
+    "IS 2705",
+    "IS 2705:1992"
+   ],
+   "domains": [
+    "electrical",
+    "energy"
+   ],
+   "used_for": "Current transformers for energy meters",
+   "documents": [
+    "bom",
+    "spec"
+   ],
+   "link": "https://www.services.bis.gov.in/php/BIS_2.0/bisconnect/pow_details?tecd=65&tc=267",
+   "checked_on": "2026-12-29",
+   "verified": true,
+   "evidence": "Listed as published in the BIS programme of work of committee ETD 34. The IS 2705 parts are in its withdrawn list",
+   "note": ""
+  },
+  {
+   "id": "IS13779",
+   "number": "IS 13779:2020",
+   "title": "AC static watthour meters, class 1 and 2",
+   "edition": "2020",
+   "publisher": "Bureau of Indian Standards",
+   "kind": "standard",
+   "status": "current",
+   "replaces": [
+    "IS 13779:1999"
+   ],
+   "domains": [
+    "electrical",
+    "energy"
+   ],
+   "used_for": "Direct connected energy meters",
+   "documents": [
+    "bom",
+    "spec"
+   ],
+   "link": "https://www.services.bis.gov.in/php/BIS_2.0/bisconnect/pow_new/Pow/download_pow_pdf_dept_commtt/65/247/",
+   "checked_on": "2026-12-29",
+   "verified": true,
+   "evidence": "Listed as published in the BIS programme of work of committee ETD 13, page dated December 2026",
+   "note": "An amendment was being drafted."
+  },
+  {
+   "id": "IS14697",
+   "number": "IS 14697:2021",
+   "title": "AC static transformer operated watthour and var-hour meters",
+   "edition": "2021",
+   "publisher": "Bureau of Indian Standards",
+   "kind": "standard",
+   "status": "current",
+   "replaces": [
+    "IS 14697:1999"
+   ],
+   "domains": [
+    "electrical",
+    "energy"
+   ],
+   "used_for": "CT operated energy meters",
+   "documents": [
+    "bom",
+    "spec"
+   ],
+   "link": "https://www.services.bis.gov.in/php/BIS_2.0/bisconnect/pow_new/Pow/download_pow_pdf_dept_commtt/65/247/",
+   "checked_on": "2026-12-29",
+   "verified": true,
+   "evidence": "Listed as published in the BIS programme of work of committee ETD 13, page dated December 2026",
+   "note": ""
+  },
+  {
+   "id": "IS15884",
+   "number": "IS 15884:2024",
+   "title": "AC direct connected static prepayment meters for active energy, class 1 and 2",
+   "edition": "2024",
+   "publisher": "Bureau of Indian Standards",
+   "kind": "standard",
+   "status": "current",
+   "replaces": [
+    "IS 15884:2010"
+   ],
+   "domains": [
+    "electrical",
+    "energy"
+   ],
+   "used_for": "Prepaid tenant metering",
+   "documents": [
+    "bom",
+    "spec"
+   ],
+   "link": "https://www.services.bis.gov.in/php/BIS_2.0/bisconnect/knowyourstandards/Indian_standards/isdetails_mnd/31889",
+   "checked_on": "2026-12-29",
+   "verified": true,
+   "evidence": "BIS record of the standard read",
+   "note": ""
+  },
+  {
+   "id": "IS16444",
+   "number": "IS 16444 (Part 1):2015 and (Part 2):2017",
+   "title": "AC static smart meters: direct connected (Part 1) and transformer operated (Part 2)",
+   "edition": "2015 and 2017, with amendments",
+   "publisher": "Bureau of Indian Standards",
+   "kind": "standard",
+   "status": "current",
+   "replaces": [],
+   "domains": [
+    "electrical",
+    "energy"
+   ],
+   "used_for": "Smart electricity meters",
+   "documents": [
+    "bom",
+    "spec"
+   ],
+   "link": "https://www.services.bis.gov.in/php/BIS_2.0/bisconnect/pow_new/Pow/download_pow_pdf_dept_commtt/65/247/",
+   "checked_on": "2026-12-29",
+   "verified": true,
+   "evidence": "Listed as published in the BIS programme of work of committee ETD 13, page dated December 2026",
+   "note": "A further amendment to Part 1 was in the print stage."
+  },
+  {
+   "id": "IS15959",
+   "number": "IS 15959 (Part 1):2011, (Part 2):2016 and (Part 3):2017",
+   "title": "Data exchange for electricity meter reading, tariff and load control: companion specification",
+   "edition": "2011, 2016 and 2017, with amendments",
+   "publisher": "Bureau of Indian Standards",
+   "kind": "standard",
+   "status": "current",
+   "replaces": [],
+   "domains": [
+    "electrical",
+    "energy",
+    "automation"
+   ],
+   "used_for": "Reading utility type meters over DLMS/COSEM. It does not describe Modbus meters",
+   "documents": [
+    "io",
+    "bom",
+    "spec"
+   ],
+   "link": "https://www.services.bis.gov.in/php/BIS_2.0/bisconnect/pow_new/Pow/download_pow_pdf_dept_commtt/65/247/",
+   "checked_on": "2026-12-29",
+   "verified": true,
+   "evidence": "Listed as published in the BIS programme of work of committee ETD 13, page dated December 2026",
+   "note": ""
+  },
+  {
+   "id": "IS15707",
+   "number": "IS 15707:2006",
+   "title": "Testing, evaluation, installation and maintenance of AC electricity meters: code of practice",
+   "edition": "2006, reaffirmed 2016",
+   "publisher": "Bureau of Indian Standards",
+   "kind": "standard",
+   "status": "current",
+   "replaces": [],
+   "domains": [
+    "electrical",
+    "energy"
+   ],
+   "used_for": "Installation and checking of energy meters",
+   "documents": [
+    "report",
+    "spec"
+   ],
+   "link": "https://www.services.bis.gov.in/php/BIS_2.0/bisconnect/pow_new/Pow/download_pow_pdf_dept_commtt/65/247/",
+   "checked_on": "2026-12-29",
+   "verified": true,
+   "evidence": "Listed as published in the BIS programme of work of committee ETD 13, page dated December 2026",
+   "note": ""
+  },
+  {
+   "id": "CPHEEO-WATER",
+   "number": "Manual on Water Supply and Treatment Systems (Drink from Tap)",
+   "title": "Manual on Water Supply and Treatment Systems (Drink from Tap), Parts A, B and C",
+   "edition": "First edition, March 2024",
+   "publisher": "CPHEEO, Ministry of Housing and Urban Affairs",
+   "kind": "manual",
+   "status": "current",
+   "replaces": [
+    "CPHEEO Manual on Water Supply and Treatment 1999",
+    "Manual on Water Supply and Treatment, 1999"
+   ],
+   "domains": [
+    "water",
+    "automation"
+   ],
+   "used_for": "Public water supply: metering, instrumentation, SCADA, operation. Background for private sites",
+   "documents": [
+    "report",
+    "io",
+    "bom",
+    "solution",
+    "spec"
+   ],
+   "link": "https://mohua.gov.in/upload/uploadfiles/files/Part-C-Manual-Management(4).pdf",
+   "checked_on": "2026-12-29",
+   "verified": true,
+   "evidence": "Cover of Part C read. Part A chapters 13 (water meters) and 14 (automation) read in part",
+   "note": "Guidance, not a law. It still names IS 2401:1973, which BIS lists as withdrawn. That it takes the place of the 1999 manual was not confirmed."
+  },
+  {
+   "id": "CPHEEO-SEWER",
+   "number": "Manual on Sewerage and Sewage Treatment Systems",
+   "title": "Manual on Sewerage and Sewage Treatment Systems",
+   "edition": "2013",
+   "publisher": "CPHEEO, Ministry of Housing and Urban Affairs",
+   "kind": "manual",
+   "status": "current",
+   "replaces": [],
+   "domains": [
+    "water"
+   ],
+   "used_for": "Sewage treatment plants: flow and quality monitoring",
+   "documents": [
+    "report",
+    "io",
+    "solution",
+    "spec"
+   ],
+   "link": "https://cpheeo.gov.in/view_all_related_links.php",
+   "checked_on": "2026-12-29",
+   "verified": true,
+   "evidence": "Title and year read in the CPHEEO list of manuals. The manual itself was not read",
+   "note": "Guidance, not a law. Discharge limits come from the site's pollution control board consent."
+  },
+  {
+   "id": "CPHEEO-SCADA",
+   "number": "Advisory on Water Meters, Instrumentation and SCADA",
+   "title": "Advisory on Water Meters, Instrumentation and SCADA",
+   "edition": "2020",
+   "publisher": "CPHEEO, Ministry of Housing and Urban Affairs",
+   "kind": "guideline",
+   "status": "current",
+   "replaces": [],
+   "domains": [
+    "water",
+    "automation"
+   ],
+   "used_for": "Choice of water meters and instruments",
+   "documents": [
+    "bom",
+    "solution",
+    "spec"
+   ],
+   "link": "https://mohua.gov.in/pdf/624eb39d8c545Advisory-on-Water-Meters-Instrumentation-and-SCADA.pdf",
+   "checked_on": "2026-12-29",
+   "verified": false,
+   "evidence": "Not verified: the CPHEEO list names an addendum of June 2020, but the advisory itself could not be read",
+   "note": ""
+  },
+  {
+   "id": "IS10500",
+   "number": "IS 10500:2012",
+   "title": "Drinking water: specification",
+   "edition": "2012 (second revision)",
+   "publisher": "Bureau of Indian Standards",
+   "kind": "standard",
+   "status": "current",
+   "replaces": [],
+   "domains": [
+    "water"
+   ],
+   "used_for": "Which drinking water parameters to ask about. Online sensors do not replace laboratory tests",
+   "documents": [
+    "report",
+    "io",
+    "solution",
+    "spec"
+   ],
+   "link": "https://www.bis.gov.in/other/DrinWatIS10500.pdf",
+   "checked_on": "2026-12-29",
+   "verified": true,
+   "evidence": "Title page on the BIS site read. Later amendments could not be listed",
+   "note": "Check for amendments."
+  },
+  {
+   "id": "IS1172",
+   "number": "IS 1172:1993",
+   "title": "Code of basic requirements for water supply, drainage and sanitation",
+   "edition": "1993, reaffirmed 2022",
+   "publisher": "Bureau of Indian Standards",
+   "kind": "standard",
+   "status": "current",
+   "replaces": [],
+   "domains": [
+    "water"
+   ],
+   "used_for": "Water demand by building use, as a check on metered use",
+   "documents": [
+    "report",
+    "solution",
+    "spec"
+   ],
+   "link": "https://www.services.bis.gov.in/php/BIS_2.0/bisconnect/pow_details?tecd=63&tc=203",
+   "checked_on": "2026-12-29",
+   "verified": true,
+   "evidence": "Listed as published in the BIS programme of work of committee CED 24",
+   "note": ""
+  },
+  {
+   "id": "IS2065",
+   "number": "IS 2065:1983",
+   "title": "Code of practice for water supply in buildings",
+   "edition": "1983, reaffirmed 2022",
+   "publisher": "Bureau of Indian Standards",
+   "kind": "standard",
+   "status": "current",
+   "replaces": [],
+   "domains": [
+    "water"
+   ],
+   "used_for": "Tanks, pumps and pipework in buildings",
+   "documents": [
+    "report",
+    "bom",
+    "spec"
+   ],
+   "link": "https://www.services.bis.gov.in/php/BIS_2.0/bisconnect/pow_details?tecd=63&tc=203",
+   "checked_on": "2026-12-29",
+   "verified": true,
+   "evidence": "Listed as published in the BIS programme of work of committee CED 24",
+   "note": ""
+  },
+  {
+   "id": "IS779",
+   "number": "IS 779:1994",
+   "title": "Water meters (domestic type)",
+   "edition": "1994 (sixth revision), reaffirmed 2020",
+   "publisher": "Bureau of Indian Standards",
+   "kind": "standard",
+   "status": "current",
+   "replaces": [],
+   "domains": [
+    "water"
+   ],
+   "used_for": "Small water meters",
+   "documents": [
+    "bom",
+    "spec"
+   ],
+   "link": "https://www.services.bis.gov.in/php/BIS_2.0/bisconnect/pow_details?tecd=63&tc=191",
+   "checked_on": "2026-12-29",
+   "verified": true,
+   "evidence": "Listed as published in the BIS programme of work of committee CED 3, with five amendments",
+   "note": "No Indian Standard for smart or ultrasonic water meters was found in this committee's list."
+  },
+  {
+   "id": "IS2373",
+   "number": "IS 2373:1981",
+   "title": "Water meters (bulk type)",
+   "edition": "1981 (third revision), reaffirmed 2022",
+   "publisher": "Bureau of Indian Standards",
+   "kind": "standard",
+   "status": "current",
+   "replaces": [],
+   "domains": [
+    "water"
+   ],
+   "used_for": "Larger water meters",
+   "documents": [
+    "bom",
+    "spec"
+   ],
+   "link": "https://www.services.bis.gov.in/php/BIS_2.0/bisconnect/pow_details?tecd=63&tc=191",
+   "checked_on": "2026-12-29",
+   "verified": true,
+   "evidence": "Listed as published in the BIS programme of work of committee CED 3, with three amendments",
+   "note": ""
+  },
+  {
+   "id": "IS2401",
+   "number": "IS 2401:1973",
+   "title": "Code of practice for domestic water meters",
+   "edition": "1973",
+   "publisher": "Bureau of Indian Standards",
+   "kind": "standard",
+   "status": "superseded",
+   "replaces": [],
+   "domains": [
+    "water"
+   ],
+   "used_for": "Do not cite. Older documents and the 2024 water supply manual still name it",
+   "documents": [
+    "report",
+    "bom",
+    "spec"
+   ],
+   "link": "https://www.services.bis.gov.in/php/BIS_2.0/bisconnect/pow_details?tecd=63&tc=191",
+   "checked_on": "2026-12-29",
+   "verified": true,
+   "evidence": "In the withdrawn list of BIS committee CED 3",
+   "note": "Withdrawn. No replacement was found; use the meter maker's instructions."
+  },
+  {
+   "id": "IS16590",
+   "number": "IS 16590:2023",
+   "title": "Liquid chilling package units",
+   "edition": "2023 (first revision)",
+   "publisher": "Bureau of Indian Standards",
+   "kind": "standard",
+   "status": "current",
+   "replaces": [
+    "IS 16590:2017"
+   ],
+   "domains": [
+    "hvac",
+    "energy"
+   ],
+   "used_for": "Chillers",
+   "documents": [
+    "report",
+    "spec"
+   ],
+   "link": "https://www.services.bis.gov.in/php/BIS_2.0/bisconnect/pow_details?tecd=68&tc=290",
+   "checked_on": "2026-12-29",
+   "verified": true,
+   "evidence": "Listed as published in the BIS programme of work of committee MED 3",
+   "note": ""
+  },
+  {
+   "id": "IS18794",
+   "number": "IS 18794:2024",
+   "title": "Air handling units",
+   "edition": "2024",
+   "publisher": "Bureau of Indian Standards",
+   "kind": "standard",
+   "status": "current",
+   "replaces": [],
+   "domains": [
+    "hvac"
+   ],
+   "used_for": "Air handling units",
+   "documents": [
+    "report",
+    "spec"
+   ],
+   "link": "https://www.services.bis.gov.in/php/BIS_2.0/bisconnect/pow_details?tecd=68&tc=290",
+   "checked_on": "2026-12-29",
+   "verified": true,
+   "evidence": "Listed as published in the BIS programme of work of committee MED 3",
+   "note": ""
+  },
+  {
+   "id": "IS8148",
+   "number": "IS 8148:2018",
+   "title": "Ducted and package air conditioners",
+   "edition": "2018 (second revision)",
+   "publisher": "Bureau of Indian Standards",
+   "kind": "standard",
+   "status": "current",
+   "replaces": [],
+   "domains": [
+    "hvac"
+   ],
+   "used_for": "Package units",
+   "documents": [
+    "report",
+    "spec"
+   ],
+   "link": "https://www.services.bis.gov.in/php/BIS_2.0/bisconnect/pow_details?tecd=68&tc=290",
+   "checked_on": "2026-12-29",
+   "verified": true,
+   "evidence": "Listed as published in the BIS programme of work of committee MED 3",
+   "note": ""
+  },
+  {
+   "id": "IS18728",
+   "number": "IS 18728:2024",
+   "title": "Multiple split-system air conditioners and air-to-air heat pumps (VRF)",
+   "edition": "2024",
+   "publisher": "Bureau of Indian Standards",
+   "kind": "standard",
+   "status": "current",
+   "replaces": [],
+   "domains": [
+    "hvac"
+   ],
+   "used_for": "VRF systems",
+   "documents": [
+    "report",
+    "spec"
+   ],
+   "link": "https://www.services.bis.gov.in/php/BIS_2.0/bisconnect/pow_details?tecd=68&tc=290",
+   "checked_on": "2026-12-29",
+   "verified": true,
+   "evidence": "Listed as published in the BIS programme of work of committee MED 3",
+   "note": ""
+  },
+  {
+   "id": "IS655",
+   "number": "IS 655:2006",
+   "title": "Air ducts",
+   "edition": "2006 (second revision)",
+   "publisher": "Bureau of Indian Standards",
+   "kind": "standard",
+   "status": "current",
+   "replaces": [],
+   "domains": [
+    "hvac"
+   ],
+   "used_for": "Ducts where sensors are fitted",
+   "documents": [
+    "report",
+    "spec"
+   ],
+   "link": "https://www.services.bis.gov.in/php/BIS_2.0/bisconnect/pow_details?tecd=68&tc=290",
+   "checked_on": "2026-12-29",
+   "verified": true,
+   "evidence": "Listed as published in the BIS programme of work of committee MED 3",
+   "note": ""
+  },
+  {
+   "id": "IS17570",
+   "number": "IS 17570 (Parts 1 to 4)",
+   "title": "Air filters for general ventilation",
+   "edition": "Parts 1 and 3: 2021, Parts 2 and 4: 2025",
+   "publisher": "Bureau of Indian Standards",
+   "kind": "standard",
+   "status": "current",
+   "replaces": [
+    "IS 17570 (Part 2):2021",
+    "IS 17570 (Part 4):2021"
+   ],
+   "domains": [
+    "hvac",
+    "air_quality"
+   ],
+   "used_for": "Filter classes and filter pressure monitoring",
+   "documents": [
+    "report",
+    "io",
+    "spec"
+   ],
+   "link": "https://www.services.bis.gov.in/php/BIS_2.0/bisconnect/pow_details?tecd=68&tc=290",
+   "checked_on": "2026-12-29",
+   "verified": true,
+   "evidence": "Listed as published in the BIS programme of work of committee MED 3",
+   "note": ""
+  },
+  {
+   "id": "IS5182",
+   "number": "IS 5182 (Part 23):2006 and (Part 24):2019",
+   "title": "Methods for measurement of air pollution: PM10 (Part 23) and PM2.5 (Part 24)",
+   "edition": "2006 and 2019",
+   "publisher": "Bureau of Indian Standards",
+   "kind": "standard",
+   "status": "current",
+   "replaces": [],
+   "domains": [
+    "air_quality"
+   ],
+   "used_for": "Reference methods for outdoor particles. Low-cost sensors give indications only",
+   "documents": [
+    "report",
+    "solution",
+    "spec"
+   ],
+   "link": "https://www.services.bis.gov.in/php/BIS_2.0/bisconnect/pow_new/Pow/download_pow_pdf_dept_commtt/62/350/",
+   "checked_on": "2026-12-29",
+   "verified": true,
+   "evidence": "Listed as published in the BIS programme of work of committee CHD 35, page dated December 2026",
+   "note": "Other pollutants have their own parts."
+  },
+  {
+   "id": "IS17118",
+   "number": "IS 17118 (Part 1):2022, (Part 26):2019 and (Part 37):2022",
+   "title": "Indoor air: sampling strategy, sampling of CO2, and measurement of PM2.5",
+   "edition": "2019 and 2022",
+   "publisher": "Bureau of Indian Standards",
+   "kind": "standard",
+   "status": "current",
+   "replaces": [],
+   "domains": [
+    "air_quality",
+    "hvac"
+   ],
+   "used_for": "Where and how to measure indoor air",
+   "documents": [
+    "report",
+    "io",
+    "solution",
+    "spec"
+   ],
+   "link": "https://www.services.bis.gov.in/php/BIS_2.0/bisconnect/pow_new/Pow/download_pow_pdf_dept_commtt/62/350/",
+   "checked_on": "2026-12-29",
+   "verified": true,
+   "evidence": "Listed as published in the BIS programme of work of committee CHD 35, page dated December 2026",
+   "note": "These are measuring methods, not limits. No published Indian Standard for sensor based monitors was found; one was in the print stage."
+  },
+  {
+   "id": "IS2189",
+   "number": "IS 2189:2026",
+   "title": "Selection, installation and maintenance of automatic fire detection and alarm system: code of practice",
+   "edition": "2026 (fifth revision)",
+   "publisher": "Bureau of Indian Standards",
+   "kind": "standard",
+   "status": "current",
+   "replaces": [
+    "IS 2189:2008"
+   ],
+   "domains": [
+    "fire",
+    "automation"
+   ],
+   "used_for": "Fire alarm panels. The project may only read their status",
+   "documents": [
+    "report",
+    "io",
+    "solution",
+    "spec"
+   ],
+   "link": "https://egazette.gov.in/WriteReadData/2026/271241.pdf",
+   "checked_on": "2026-12-29",
+   "verified": true,
+   "evidence": "Gazette notification of 18 March 2026 read: the 2008 edition was withdrawn on 17 September 2026",
+   "note": "Work on the fire system belongs to its own contractor."
+  },
+  {
+   "id": "IS62443-4-2",
+   "number": "IS/IEC 62443-4-2:2019",
+   "title": "Security for industrial automation and control systems: technical security requirements for components",
+   "edition": "2019",
+   "publisher": "Bureau of Indian Standards",
+   "kind": "standard",
+   "status": "current",
+   "replaces": [],
+   "domains": [
+    "automation"
+   ],
+   "used_for": "Security of controllers and gateways",
+   "documents": [
+    "solution",
+    "spec"
+   ],
+   "link": "https://www.services.bis.gov.in/php/BIS_2.0/bisconnect/pow_details?tecd=65&tc=252",
+   "checked_on": "2026-12-29",
+   "verified": true,
+   "evidence": "Listed as published in the BIS programme of work of committee ETD 18",
+   "note": ""
+  },
+  {
+   "id": "IS62443-3-3",
+   "number": "IS/IEC 62443-3-3:2013",
+   "title": "Industrial communication networks, network and system security: system security requirements and security levels",
+   "edition": "2013",
+   "publisher": "Bureau of Indian Standards",
+   "kind": "standard",
+   "status": "current",
+   "replaces": [],
+   "domains": [
+    "automation"
+   ],
+   "used_for": "Security of the monitoring network",
+   "documents": [
+    "solution",
+    "spec"
+   ],
+   "link": "https://www.services.bis.gov.in/php/BIS_2.0/bisconnect/pow_details?tecd=65&tc=252",
+   "checked_on": "2026-12-29",
+   "verified": false,
+   "evidence": "Not verified: listed on a July 2024 page of ETD 18, but not found on the newer page",
+   "note": "Look up its current status before use."
+  },
+  {
+   "id": "IS14254",
+   "number": "IS 14254 (Part 1):2006 and (Part 2):2021",
+   "title": "Programmable controllers: general information, and equipment requirements and tests",
+   "edition": "2006 and 2021",
+   "publisher": "Bureau of Indian Standards",
+   "kind": "standard",
+   "status": "current",
+   "replaces": [],
+   "domains": [
+    "automation"
+   ],
+   "used_for": "PLC and controller hardware",
+   "documents": [
+    "bom",
+    "spec"
+   ],
+   "link": "https://www.services.bis.gov.in/php/BIS_2.0/bisconnect/pow_details?tecd=65&tc=252",
+   "checked_on": "2026-12-29",
+   "verified": true,
+   "evidence": "Listed as published in the BIS programme of work of committee ETD 18",
+   "note": "The Indian number for parts of IEC 61131."
+  },
+  {
+   "id": "ISO16484",
+   "number": "ISO 16484 series",
+   "title": "Building automation and control systems (BACS)",
+   "edition": "Not verified",
+   "publisher": "International Organization for Standardization",
+   "kind": "standard",
+   "status": "current",
+   "replaces": [],
+   "domains": [
+    "automation",
+    "hvac"
+   ],
+   "used_for": "BMS functions, and BACnet in Part 5",
+   "documents": [
+    "io",
+    "solution",
+    "spec"
+   ],
+   "link": "https://www.iso.org/",
+   "checked_on": "2026-12-29",
+   "verified": false,
+   "evidence": "Not verified: no Indian Standard on building automation was found in the BIS lists that were read",
+   "note": "International standard, not an Indian one. Look up the edition before use."
+  },
+  {
+   "id": "IS18004-1",
+   "number": "IS 18004 (Part 1):2021",
+   "title": "IoT system: reference architecture",
+   "edition": "2021",
+   "publisher": "Bureau of Indian Standards",
+   "kind": "standard",
+   "status": "current",
+   "replaces": [],
+   "domains": [
+    "automation"
+   ],
+   "used_for": "Terms and layers for the IoT architecture",
+   "documents": [
+    "solution",
+    "spec"
+   ],
+   "link": "https://www.services.bis.gov.in/tmp/compendium_2025-06-09-11-02-21.pdf",
+   "checked_on": "2026-12-29",
+   "verified": true,
+   "evidence": "Listed in the BIS compendium on IoT of June 2025",
+   "note": ""
+  },
+  {
+   "id": "IS19394",
+   "number": "IS 19394:2025",
+   "title": "Digital twin: concepts and terminology",
+   "edition": "2025",
+   "publisher": "Bureau of Indian Standards",
+   "kind": "standard",
+   "status": "current",
+   "replaces": [],
+   "domains": [
+    "automation"
+   ],
+   "used_for": "Meaning of the term digital twin in proposals",
+   "documents": [
+    "solution",
+    "spec"
+   ],
+   "link": "https://www.services.bis.gov.in/php/BIS_2.0/bisconnect/pow_details?tecd=67&tc=376",
+   "checked_on": "2026-12-29",
+   "verified": true,
+   "evidence": "Listed as published in the BIS programme of work of committee LITD 27",
+   "note": "A page without a data connection is not a digital twin in every definition. Describe what is delivered."
+  }
+ ]
+}
