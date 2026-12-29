@@ -1,0 +1,370 @@
+{
+ "project": {
+  "name": "Example Works",
+  "site": "Example Works",
+  "site_type": "manufacturing",
+  "example": true,
+  "network": [
+   "lan"
+  ]
+ },
+ "floors": [
+  {
+   "id": "G",
+   "name": "Ground"
+  }
+ ],
+ "zones": [
+  {
+   "id": "PL",
+   "floor": "G",
+   "name": "Plant room"
+  }
+ ],
+ "assets": [
+  {
+   "tag": "MDB-01",
+   "name": "Main board",
+   "system": "electrical",
+   "zone": "PL"
+  },
+  {
+   "tag": "P-01",
+   "name": "Booster pump",
+   "system": "water",
+   "zone": "PL"
+  },
+  {
+   "tag": "AHU-01",
+   "name": "Air handling unit",
+   "system": "hvac",
+   "zone": "PL"
+  },
+  {
+   "tag": "FP-01",
+   "name": "Fire pump",
+   "system": "other",
+   "zone": "PL"
+  },
+  {
+   "tag": "OLD-AC",
+   "name": "Old split unit",
+   "system": "hvac",
+   "zone": "PL",
+   "monitor": false
+  }
+ ],
+ "panels": [
+  {
+   "tag": "GW-01",
+   "name": "Gateway panel",
+   "zone": "PL",
+   "status": "new",
+   "protocol": "MQTT",
+   "connects_to": "SW-01"
+  },
+  {
+   "tag": "DDC-01",
+   "name": "Pump and air controller",
+   "zone": "PL",
+   "status": "existing",
+   "protocol": "BACnet/IP",
+   "connects_to": "SW-01"
+  }
+ ],
+ "devices": [
+  {
+   "tag": "EM-01",
+   "description": "Energy meter",
+   "system": "electrical",
+   "status": "existing",
+   "zone": "PL",
+   "panel": "GW-01",
+   "protocol": "Modbus RTU",
+   "asset": "MDB-01"
+  },
+  {
+   "tag": "EM-02",
+   "description": "Energy meter",
+   "system": "electrical",
+   "status": "existing",
+   "zone": "PL",
+   "panel": "GW-01",
+   "protocol": "Modbus RTU",
+   "asset": "MDB-01"
+  },
+  {
+   "tag": "EM-03",
+   "description": "Energy meter",
+   "system": "electrical",
+   "status": "existing",
+   "zone": "PL",
+   "panel": "GW-01",
+   "protocol": "Modbus RTU",
+   "asset": "MDB-01"
+  },
+  {
+   "tag": "EM-04",
+   "description": "Energy meter",
+   "system": "electrical",
+   "status": "new",
+   "zone": "PL",
+   "panel": "GW-01",
+   "protocol": "Modbus RTU",
+   "asset": "MDB-01",
+   "replaces": "EM-OLD"
+  },
+  {
+   "tag": "EM-OLD",
+   "description": "Energy meter",
+   "system": "electrical",
+   "status": "existing",
+   "zone": "PL",
+   "asset": "MDB-01"
+  },
+  {
+   "tag": "PC-01",
+   "description": "Pulse converter",
+   "system": "water",
+   "status": "new",
+   "zone": "PL",
+   "panel": "GW-01",
+   "protocol": "Modbus RTU",
+   "reads": [
+    "WM-01",
+    "WM-02",
+    "WM-03"
+   ]
+  },
+  {
+   "tag": "WM-01",
+   "description": "Water meter",
+   "system": "water",
+   "status": "existing",
+   "zone": "PL",
+   "spec": "DN50, pulse output",
+   "asset": "P-01"
+  },
+  {
+   "tag": "WM-02",
+   "description": "Water meter",
+   "system": "water",
+   "status": "existing",
+   "zone": "PL",
+   "spec": "DN50, pulse output",
+   "asset": "P-01"
+  },
+  {
+   "tag": "WM-03",
+   "description": "Water meter",
+   "system": "water",
+   "status": "existing",
+   "zone": "PL",
+   "spec": "DN50, pulse output",
+   "asset": "P-01"
+  },
+  {
+   "tag": "LM-01",
+   "description": "Tenant water meter",
+   "system": "water",
+   "status": "new",
+   "zone": "PL",
+   "panel": "GW-01",
+   "protocol": "LoRaWAN"
+  },
+  {
+   "tag": "LM-02",
+   "description": "Tenant water meter",
+   "system": "water",
+   "status": "new",
+   "zone": "PL",
+   "panel": "GW-01",
+   "protocol": "LoRaWAN",
+   "scope": "optional"
+  },
+  {
+   "tag": "IF-P01",
+   "description": "Pump starter interface",
+   "system": "water",
+   "status": "existing",
+   "zone": "PL",
+   "panel": "DDC-01",
+   "asset": "P-01"
+  },
+  {
+   "tag": "TT-01",
+   "description": "Room temperature sensor",
+   "system": "hvac",
+   "status": "unknown",
+   "zone": "PL",
+   "panel": "DDC-01",
+   "asset": "AHU-01"
+  },
+  {
+   "tag": "IF-FP",
+   "description": "Fire pump interface",
+   "system": "other",
+   "status": "existing",
+   "zone": "PL",
+   "panel": "DDC-01",
+   "asset": "FP-01"
+  },
+  {
+   "tag": "XX-01",
+   "description": "Sensor on refused equipment",
+   "system": "hvac",
+   "status": "new",
+   "zone": "PL",
+   "panel": "DDC-01",
+   "asset": "OLD-AC"
+  }
+ ],
+ "points": [
+  {
+   "tag": "EM-01.KWH",
+   "device": "EM-01",
+   "description": "KWH",
+   "signal": "COMM"
+  },
+  {
+   "tag": "EM-02.KWH",
+   "device": "EM-02",
+   "description": "KWH",
+   "signal": "COMM"
+  },
+  {
+   "tag": "EM-03.KWH",
+   "device": "EM-03",
+   "description": "KWH",
+   "signal": "COMM"
+  },
+  {
+   "tag": "EM-04.KWH",
+   "device": "EM-04",
+   "description": "KWH",
+   "signal": "COMM"
+  },
+  {
+   "tag": "PC-01.KWH",
+   "device": "PC-01",
+   "description": "KWH",
+   "signal": "COMM"
+  },
+  {
+   "tag": "WM-01.VOL",
+   "device": "WM-01",
+   "description": "VOL",
+   "signal": "DI"
+  },
+  {
+   "tag": "WM-02.VOL",
+   "device": "WM-02",
+   "description": "VOL",
+   "signal": "DI"
+  },
+  {
+   "tag": "WM-03.VOL",
+   "device": "WM-03",
+   "description": "VOL",
+   "signal": "DI"
+  },
+  {
+   "tag": "LM-01.VOL",
+   "device": "LM-01",
+   "description": "VOL",
+   "signal": "COMM"
+  },
+  {
+   "tag": "LM-02.VOL",
+   "device": "LM-02",
+   "description": "VOL",
+   "signal": "COMM"
+  },
+  {
+   "tag": "IF-P01.RUN",
+   "device": "IF-P01",
+   "description": "RUN",
+   "signal": "DI"
+  },
+  {
+   "tag": "IF-P01.CMD",
+   "device": "IF-P01",
+   "description": "CMD",
+   "signal": "DO"
+  },
+  {
+   "tag": "TT-01.T",
+   "device": "TT-01",
+   "description": "T",
+   "signal": "AI"
+  },
+  {
+   "tag": "IF-FP.RUN",
+   "device": "IF-FP",
+   "description": "RUN",
+   "signal": "DI"
+  },
+  {
+   "tag": "IF-FP.CMD",
+   "device": "IF-FP",
+   "description": "CMD",
+   "signal": "DO"
+  }
+ ],
+ "network_nodes": [
+  {
+   "tag": "SW-01",
+   "name": "Plant switch",
+   "kind": "switch",
+   "status": "existing",
+   "links": [
+    "EDGE-01",
+    "FW-01"
+   ],
+   "protocol": "Ethernet"
+  },
+  {
+   "tag": "EDGE-01",
+   "name": "Edge computer",
+   "kind": "edge",
+   "status": "new",
+   "links": [
+    "FW-01"
+   ],
+   "protocol": "MQTT"
+  },
+  {
+   "tag": "FW-01",
+   "name": "Site firewall",
+   "kind": "firewall",
+   "status": "existing",
+   "links": [
+    "CLOUD-01"
+   ],
+   "protocol": "MQTT over TLS"
+  },
+  {
+   "tag": "CLOUD-01",
+   "name": "Cloud platform",
+   "kind": "cloud",
+   "status": "new",
+   "links": [
+    "APP-01",
+    "APP-02"
+   ]
+  },
+  {
+   "tag": "APP-01",
+   "name": "Energy dashboard",
+   "kind": "application",
+   "status": "new"
+  },
+  {
+   "tag": "APP-02",
+   "name": "Maintenance app",
+   "kind": "application",
+   "status": "new",
+   "scope": "optional"
+  }
+ ]
+}

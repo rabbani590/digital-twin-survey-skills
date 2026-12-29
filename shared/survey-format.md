@@ -17,12 +17,13 @@ Rules:
 | `floors[]` | `id`, `name`, `elevation_m`, `height_m`, `building`, `mezzanine_of` (id of the floor that it stands in) |
 | `zones[]` | `id`, `floor`, `name`, `x`, `y`, `length_m`, `width_m`, `polygon` (only for rooms that are not rectangles) |
 | `assets[]` | `tag`, `name`, `system`, `type`, `zone`, `x`, `y`, `z`, `size_m` [length, width, height], `fed_by` (tag of the asset that supplies it), `make`, `model`, `rating`, `pipe_dn_mm`, `medium`, `breaker_a`, `phases`, `airflow_m3h`, `condition` (good, fair, poor, unknown), `monitor` (true or false), `group`, `pipe_material`, `rating_conditions`, `integration`, `wanted_points`, `photos`, `notes`. Use `type: "pipe"` for a pipe that is itself measured |
-| `panels[]` | Control or gateway panels: `tag`, `name`, `zone`, `x`, `y`, `z`, `status`, `spec`, `protocol`, `network_zone`, `spare_space`, `power_available`, `notes` |
+| `panels[]` | Control or gateway panels: `tag`, `name`, `zone`, `x`, `y`, `z`, `status`, `spec`, `protocol`, `network_zone`, `connects_to` (tag of the panel or network node that it reports to), `spare_space`, `power_available`, `notes` |
 | `devices[]` | Sensors, meters, actuators, interfaces: `tag`, `description`, `spec`, `system`, `asset`, `zone`, `x`, `y`, `z`, `status`, `panel`, `protocol`, `cable`, `purpose`, `priority` (high, medium, low), `make`, `model`, `group`, `action`, `replaces`, `scope`, `reads`, `source`, `formula`, `covered_by`, `existing_condition`, `photos`, `notes` |
 | `points[]` | Signals: `tag`, `device`, `description`, `signal`, `unit`, `range`, `reading` (value seen during the survey), `assumed` (true when the point was added from standard practice, not from the survey) |
 | `findings[]` | `system`, `location`, `observation`, `evidence`, `priority` (high, medium, low), `urgent` (true or false), `recommendation`, `photos` |
 | `gaps[]` | `item`, `why_it_matters`, `action`, `owner` |
 | `boundaries[]` | What one energy or water balance covers: `id`, `name`, `includes` (asset tags), `meters` (device tags), `excludes` (list of text), `status` |
+| `network_nodes[]` | Network equipment and platforms that the site has or the design names: `tag`, `name`, `kind`, `status`, `scope`, `links` (tags that it sends data to, towards the dashboards), `protocol` (on those links), `zone`, `spec`, `notes`. Leave out what nobody has named: the architecture drawing shows it as "To confirm" |
 
 `protocol` may name several, separated by commas. Use these spellings: Modbus RTU, Modbus ASCII, Modbus TCP, BACnet MS/TP, BACnet/IP, OPC UA, MQTT, LoRaWAN, EnOcean, M-Bus. Leave it out when nobody has seen it.
 
@@ -31,6 +32,7 @@ Values with a fixed list:
 - `system`: `electrical`, `water`, `hvac`, `air_quality`, `other`
 - `status`: `new` (to be supplied), `existing` (already on site), `unknown`
 - `signal`: `AI`, `AO`, `DI`, `DO` for hardwired signals, seen from the controller. `COMM` for values read over a network such as Modbus or BACnet. `COMM` points use no I/O channel.
+- `kind` of a network node: `switch`, `router`, `firewall`, `network`, `gateway`, `edge`, `server`, `cloud`, `application`
 
 `purpose` says in a few words why the device is wanted, such as "Find night water leaks". `priority` is the client's order of importance. Both appear in the metering schedule of the report. For a meter on an outgoing feeder, write the rating of that feeder in the device `spec`, such as "200 A circuit". The `breaker_a` of a panel is its main breaker.
 
